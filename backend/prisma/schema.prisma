@@ -1,0 +1,76 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  CUSTOMER
+}
+
+enum Category {
+  WEDDING
+  BIRTHDAY
+  ENGAGEMENT
+  ANNIVERSARY
+  CORPORATE
+}
+
+enum RsvpStatus {
+  ATTENDING
+  DECLINED
+  MAYBE
+}
+
+model User {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  name         String
+  passwordHash String
+  role         Role     @default(CUSTOMER)
+  active       Boolean  @default(true)
+  events       Event[]
+  createdAt    DateTime @default(now())
+}
+
+model InvitationTemplate {
+  id       String   @id @default(uuid())
+  name     String
+  category Category
+  renderer String
+  events   Event[]
+}
+
+model Event {
+  id         String             @id @default(uuid())
+  slug       String             @unique
+  title      String
+  date       DateTime
+  venue      String
+  data       Json               @default("{}")
+  published  Boolean            @default(false)
+  customerId String
+  templateId String
+  customer   User               @relation(fields: [customerId], references: [id])
+  template   InvitationTemplate @relation(fields: [templateId], references: [id])
+  rsvps      Rsvp[]
+  createdAt  DateTime           @default(now())
+}
+
+model Rsvp {
+  id         String     @id @default(uuid())
+  eventId    String
+  event      Event      @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  guestName  String
+  email      String?
+  phone      String?
+  status     RsvpStatus
+  guestCount Int        @default(1)
+  dietary    String?
+  message    String?
+  createdAt  DateTime   @default(now())
+}

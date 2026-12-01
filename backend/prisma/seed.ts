@@ -1,0 +1,61 @@
+import 'dotenv/config';
+import { PrismaClient } from '@prisma/client';
+import * as bcrypt from 'bcryptjs';
+
+const prisma = new PrismaClient();
+const categories = ['WEDDING', 'BIRTHDAY', 'ENGAGEMENT', 'ANNIVERSARY', 'CORPORATE'] as const;
+
+async function main() {
+  const adminSeedPassword = process.env.SEED_ADMIN_PASSWORD;
+  const customerSeedPassword = process.env.SEED_CUSTOMER_PASSWORD;
+  if (!adminSeedPassword || adminSeedPassword.length < 12 || !customerSeedPassword || customerSeedPassword.length < 12) {
+    throw new Error('Set SEED_ADMIN_PASSWORD and SEED_CUSTOMER_PASSWORD to values with at least 12 characters before seeding.');
+  }
+  const adminPassword = await bcrypt.hash(adminSeedPassword, 10);
+  const customerPassword = await bcrypt.hash(customerSeedPassword, 10);
+  await prisma.user.upsert({
+    where: { email: 'admin@demo.com' },
+    update: { passwordHash: adminPassword },
+    create: { email: 'admin@demo.com', name: 'Admin', passwordHash: adminPassword, role: 'ADMIN' },
+  });
+  const alice = await prisma.user.upsert({
+    where: { email: 'alice@demo.com' },
+    update: { passwordHash: customerPassword },
+    create: { email: 'alice@demo.com', name: 'Alice', passwordHash: customerPassword },
+  });
+  await prisma.user.upsert({
+    where: { email: 'bob@demo.com' },
+    update: { passwordHash: customerPassword },
+    create: { email: 'bob@demo.com', name: 'Bob', passwordHash: customerPassword },
+  });
+
+  const templates = new Map<(typeof categories)[number], string>();
+  for (const category of categories) {
+    const template = await prisma.invitationTemplate.upsert({
+      where: { id: `seed-${category.toLowerCase()}` },
+      update: { name: `${category} 3D`, renderer: `${category.toLowerCase()}-3d` },
+      create: { id: `seed-${category.toLowerCase()}`, name: `${category} 3D`, category, renderer: `${category.toLowerCase()}-3d` },
+    });
+    templates.set(category, template.id);
+  }
+
+  const event = await prisma.event.upsert({
+    where: { slug: 'alice-wedding' },
+    update: {},
+    create: {
+      slug: 'alice-wedding', title: 'Alice & Sam', date: new Date('2027-03-20T16:00:00Z'),
+      venue: 'Grand Hall', published: true, customerId: alice.id,
+      templateId: templates.get('WEDDING')!, data: { color: '#b8860b', message: 'Join us!' },
+    },
+  });
+  await prisma.rsvp.upsert({
+    where: { id: 'seed-alice-wedding-jo' },
+    update: {},
+    create: { id: 'seed-alice-wedding-jo', eventId: event.id, guestName: 'Jo', status: 'ATTENDING', guestCount: 2 },
+  });
+}
+
+main().catch((error: unknown) => {
+  console.error('Database seed failed:', error);
+  process.exitCode = 1;
+}).finally(async () => prisma.$disconnect());
