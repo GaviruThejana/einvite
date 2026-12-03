@@ -5,6 +5,7 @@ export type EventData = Record<string, unknown> & {
   dress?: string;
   agenda?: string | string[];
   imageUrl?: string;
+  musicUrl?: string;
   gallery?: string[];
   age?: string | number;
   years?: string | number;
@@ -38,7 +39,7 @@ export type Guest = {
 };
 
 export type Customer = { id: string; name: string; email: string; active: boolean };
-export type Template = { id: string; name: string; category: string; renderer: string };
+export type Template = { id: string; name: string; category: string; renderer: string; active: boolean; description?: string | null; previewImage?: string | null; config?: Record<string, unknown> | null; _count?: { events: number } };
 
 export type EventDraft = {
   customerId: string;
@@ -50,6 +51,7 @@ export type EventDraft = {
   message: string;
   mapUrl: string;
   imageUrl: string;
+  musicUrl: string;
   gallery: string[];
   age: string;
   years: string;
@@ -58,9 +60,9 @@ export type EventDraft = {
 };
 
 export type WorkspaceView = 'Overview' | 'Events' | 'Customers' | 'Templates' | 'Guest list' | 'Settings';
-export type WorkspaceModal = '' | 'event' | 'customer' | 'reset' | 'notifications' | 'help';
+export type WorkspaceModal = '' | 'event' | 'customer' | 'reset' | 'notifications' | 'help' | 'template';
 
 export const BLANK_EVENT_DRAFT: EventDraft = {
   customerId: '', templateId: '', title: '', date: '', venue: '', color: '#71856a',
-  message: '', mapUrl: '', imageUrl: '', gallery: [], age: '', years: '', dress: '', agenda: '',
+  message: '', mapUrl: '', imageUrl: '', musicUrl: '', gallery: [], age: '', years: '', dress: '', agenda: '',
 };

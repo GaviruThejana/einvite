@@ -11,6 +11,10 @@ export async function listTemplates() {
   return data;
 }
 
+export async function createTemplate(payload: Record<string, unknown>) { return api.post('/events/templates', payload); }
+export async function updateTemplate(id: string, payload: Record<string, unknown>) { return api.patch(`/events/templates/${encodeURIComponent(id)}`, payload); }
+export async function deleteTemplate(id: string) { return api.delete(`/events/templates/${encodeURIComponent(id)}`); }
+
 export async function createEvent(payload: Record<string, unknown>) {
   return api.post('/events', payload);
 }

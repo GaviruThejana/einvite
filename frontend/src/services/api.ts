@@ -12,7 +12,8 @@ api.interceptors.request.use(config => {
 
 api.interceptors.response.use(response => response, error => {
   if (error.response?.status === 401 && !String(error.config?.url).includes('auth/login')) {
-    localStorage.clear();
+    localStorage.removeItem('token');
+    localStorage.removeItem('user');
     window.location.href = '/';
   }
   return Promise.reject(error);

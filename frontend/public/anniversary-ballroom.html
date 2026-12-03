@@ -1,0 +1,1755 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>25th Royal Ballroom Anniversary Invitation</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Luxury Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700;900&family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400;1,600&family=Great+Vibes&family=Plus+Jakarta+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            midnight: '#060d14',
+            emeraldDeep: '#091f1c',
+            emeraldRich: '#0e332d',
+            goldLight: '#fff3b8',
+            goldBase: '#e6c26e',
+            goldRich: '#c69320',
+            goldDark: '#7a540b',
+            champagne: '#f6e7c6'
+          },
+          fontFamily: {
+            cinzel: ['"Cinzel Decorative"', 'serif'],
+            cormorant: ['"Cormorant Garamond"', 'serif'],
+            script: ['"Great Vibes"', 'cursive'],
+            sans: ['"Plus Jakarta Sans"', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* ========================================================================
+       ROYAL BALLROOM ANIMATIONS, GOLD FOIL SHIMMER & 3D DEPTH STYLING
+       ======================================================================== */
+    :root {
+      --gold-foil: linear-gradient(125deg, #b88728 0%, #fff6c7 26%, #d9ad46 50%, #fff4be 74%, #9c6e17 100%);
+      --velvet-curtain: radial-gradient(circle at 50% 30%, #14443b 0%, #09201d 58%, #040c0d 100%);
+      --invitation-hero-height: 100svh;
+      --invitation-accent: #e6c26e;
+    }
+
+    #heroBallroom { min-height: var(--invitation-hero-height) !important; }
+    #heroVenue, #heroDressCode { color: var(--invitation-accent) !important; }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto !important; }
+      *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; transition-duration: .01ms !important; }
+    }
+
+    body {
+      background-color: #050c12;
+      color: #fbf5e6;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      overflow-x: hidden;
+    }
+
+    /* Gold Foil Text Effect */
+    .gold-foil {
+      background: var(--gold-foil);
+      background-size: 220% auto;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      animation: foilSweep 6s linear infinite;
+      filter: drop-shadow(0 3px 14px rgba(230, 194, 110, 0.25));
+    }
+
+    @keyframes foilSweep {
+      0% { background-position: 0% center; }
+      100% { background-position: 220% center; }
+    }
+
+    /* Chandelier Swaying & Fairy Light Twinkle */
+    @keyframes swaySlow {
+      0%, 100% { transform: rotate(-1.5deg) translateY(0); }
+      50% { transform: rotate(1.5deg) translateY(3px); }
+    }
+    .chandelier-sway {
+      transform-origin: top center;
+      animation: swaySlow 7.5s ease-in-out infinite;
+    }
+    .chandelier-sway-alt {
+      transform-origin: top center;
+      animation: swaySlow 9s ease-in-out 1.4s infinite;
+    }
+
+    @keyframes twinkleBulb {
+      0%, 100% { opacity: 0.35; transform: scale(0.85); }
+      50% { opacity: 1; transform: scale(1.25); filter: drop-shadow(0 0 6px #fff3b8); }
+    }
+    .twinkle-bulb {
+      animation: twinkleBulb var(--t-dur, 3.2s) ease-in-out var(--t-delay, 0s) infinite;
+    }
+
+    /* Wax Seal & Filigree Animations */
+    @keyframes sealGlow {
+      0%, 100% {
+        box-shadow: 0 0 28px rgba(230, 194, 110, 0.45), inset 0 0 18px rgba(255, 243, 184, 0.45);
+        transform: scale(1);
+      }
+      50% {
+        box-shadow: 0 0 52px rgba(255, 236, 158, 0.8), inset 0 0 24px rgba(255, 255, 255, 0.7);
+        transform: scale(1.03);
+      }
+    }
+    .wax-seal-btn {
+      background: radial-gradient(circle at 32% 28%, #fff1be 0%, #d8b056 48%, #8f6514 88%, #593c06 100%);
+      animation: sealGlow 3.2s ease-in-out infinite;
+    }
+
+    @keyframes spinRing {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .spin-ring {
+      animation: spinRing 30s linear infinite;
+    }
+
+    /* Curtain Parting & Overlay Fade Transitions */
+    #curtainOverlay {
+      transition: opacity 0.85s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.85s ease;
+    }
+    .curtain-left, .curtain-right {
+      background: var(--velvet-curtain);
+      transition: transform 1.45s cubic-bezier(0.77, 0, 0.175, 1), opacity 1.2s ease;
+      will-change: transform;
+    }
+    .curtain-unveiled {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    .curtain-unveiled .curtain-left {
+      transform: translateX(-102%);
+    }
+    .curtain-unveiled .curtain-right {
+      transform: translateX(102%);
+    }
+    .curtain-unveiled .seal-wrapper {
+      opacity: 0;
+      transform: scale(1.35);
+      pointer-events: none;
+      transition: opacity 0.45s ease, transform 0.55s ease;
+    }
+
+    /* Expanding Golden Shockwave & Spotlight Rays on Tap/Open */
+    @keyframes shockwaveExpand {
+      0% {
+        opacity: 0.95;
+        transform: translate(-50%, -50%) scale(0.25);
+      }
+      70% {
+        opacity: 0.45;
+      }
+      100% {
+        opacity: 0;
+        transform: translate(-50%, -50%) scale(3.6);
+      }
+    }
+    .golden-shockwave {
+      position: fixed;
+      width: 240px;
+      height: 240px;
+      border-radius: 9999px;
+      pointer-events: none;
+      z-index: 55;
+      border: 2px solid rgba(255, 243, 184, 0.92);
+      box-shadow: 0 0 40px rgba(230, 194, 110, 0.75), inset 0 0 28px rgba(255, 246, 199, 0.55);
+      animation: shockwaveExpand 1.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes spotlightBloom {
+      0% {
+        opacity: 0;
+        transform: scale(0.75);
+      }
+      35% {
+        opacity: 0.85;
+        transform: scale(1.06);
+      }
+      100% {
+        opacity: 0;
+        transform: scale(1.35);
+      }
+    }
+    .spotlight-rays-active {
+      animation: spotlightBloom 1.9s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* Choreographed Staggered Hero Reveal After Curtains Open */
+    .hero-stagger {
+      opacity: 0;
+      transform: translateY(28px) scale(0.98);
+      transition: opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1), transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .hero-revealed .hero-stagger {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+    .hero-revealed .hero-stagger[data-stagger="1"] { transition-delay: 0.2s; }
+    .hero-revealed .hero-stagger[data-stagger="2"] { transition-delay: 0.36s; }
+    .hero-revealed .hero-stagger[data-stagger="3"] { transition-delay: 0.52s; }
+    .hero-revealed .hero-stagger[data-stagger="4"] { transition-delay: 0.68s; }
+    .hero-revealed .hero-stagger[data-stagger="5"] { transition-delay: 0.84s; }
+    .hero-revealed .hero-stagger[data-stagger="6"] { transition-delay: 1.0s; }
+
+    /* Tactile Button Press Feedback */
+    .tactile-btn {
+      transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease, filter 0.25s ease;
+    }
+    .tactile-btn:hover {
+      transform: translateY(-2px) scale(1.02);
+    }
+    .tactile-btn:active {
+      transform: scale(0.96);
+    }
+
+    /* Subtle Ken Burns Motion on 3D Ballroom Scene */
+    @keyframes ballroomDrift {
+      0% { transform: scale(1.02) translate3d(0, 0, 0); }
+      50% { transform: scale(1.08) translate3d(-1%, -0.8%, 0); }
+      100% { transform: scale(1.02) translate3d(0, 0, 0); }
+    }
+    .ballroom-motion {
+      animation: ballroomDrift 22s ease-in-out infinite;
+      will-change: transform;
+    }
+
+    /* Luxury Glass/Plaque Card */
+    .royal-card {
+      background: linear-gradient(160deg, rgba(16, 38, 42, 0.86) 0%, rgba(7, 17, 24, 0.94) 55%, rgba(28, 21, 13, 0.9) 100%);
+      border: 1px solid rgba(230, 194, 110, 0.34);
+      box-shadow: 0 25px 65px -18px rgba(0, 0, 0, 0.82), inset 0 1px 0 rgba(255, 243, 184, 0.18);
+    }
+
+    /* Scroll Reveal */
+    .reveal-item {
+      opacity: 0;
+      transform: translateY(24px);
+      transition: opacity 0.8s cubic-bezier(0.22, 1, 0.36, 1), transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .reveal-item.is-shown {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 8px; }
+    ::-webkit-scrollbar-track { background: #050c12; }
+    ::-webkit-scrollbar-thumb {
+      background: linear-gradient(180deg, #8f6514, #e6c26e, #8f6514);
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-amber-400/25 selection:text-amber-100">
+
+  <!-- ========================================================================
+       1. VELVET CURTAIN & EMBOSSED GOLD SEAL INTRO OVERLAY
+       ======================================================================== -->
+  <div id="curtainOverlay" class="fixed inset-0 z-50 flex items-center justify-center overflow-hidden" role="dialog" aria-modal="true" aria-label="Royal Invitation Seal">
+    <div class="curtain-left absolute inset-y-0 left-0 w-1/2 border-r border-amber-300/40 shadow-[20px_0_60px_rgba(0,0,0,0.85)]">
+      <div class="w-full h-full opacity-20 bg-[radial-gradient(#e6c26e_1px,transparent_1px)] [background-size:24px_24px]"></div>
+    </div>
+    <div class="curtain-right absolute inset-y-0 right-0 w-1/2 border-l border-amber-300/40 shadow-[-20px_0_60px_rgba(0,0,0,0.85)]">
+      <div class="w-full h-full opacity-20 bg-[radial-gradient(#e6c26e_1px,transparent_1px)] [background-size:24px_24px]"></div>
+    </div>
+
+    <div class="seal-wrapper relative z-10 flex flex-col items-center text-center px-6">
+      <span class="font-cinzel text-xs sm:text-sm tracking-[0.34em] text-amber-200/80 uppercase mb-6">
+        Grand Ballroom Celebration
+      </span>
+
+      <button id="unveilSealBtn" type="button" aria-label="Tap to Unveil 25th Anniversary Invitation" class="group relative w-44 h-44 sm:w-52 sm:h-52 rounded-full flex items-center justify-center cursor-pointer focus:outline-none">
+        <svg class="spin-ring absolute inset-0 w-full h-full text-amber-300/80" viewBox="0 0 200 200" fill="none">
+          <circle cx="100" cy="100" r="94" stroke="currentColor" stroke-width="1.2" stroke-dasharray="6 4" />
+          <circle cx="100" cy="100" r="86" stroke="currentColor" stroke-width="0.8" />
+          <g stroke="currentColor" stroke-width="1.5">
+            <line x1="100" y1="2" x2="100" y2="12" />
+            <line x1="100" y1="188" x2="100" y2="198" />
+            <line x1="2" y1="100" x2="12" y2="100" />
+            <line x1="188" y1="100" x2="198" y2="100" />
+          </g>
+        </svg>
+
+        <div class="wax-seal-btn relative w-36 h-36 sm:w-40 sm:h-40 rounded-full flex flex-col items-center justify-center border-2 border-amber-100/75 transition-transform duration-300 group-hover:scale-105">
+          <div class="absolute inset-2 rounded-full border border-amber-950/35"></div>
+          <span id="sealMilestone" class="font-cinzel font-black text-3xl sm:text-4xl text-amber-950 tracking-wider leading-none">25th</span>
+          <span class="font-cormorant italic font-bold text-sm sm:text-base text-amber-950 tracking-widest uppercase mt-1">Anniversary</span>
+          <span class="mt-2 px-2.5 py-0.5 rounded-full bg-amber-950/15 text-[10px] font-semibold tracking-[0.2em] text-amber-950 uppercase">
+            Tap to Unveil
+          </span>
+        </div>
+      </button>
+
+      <p class="mt-7 font-cormorant italic text-lg sm:text-xl text-amber-100/90 max-w-xs">
+        "Twenty-five years of grace, music, and dancing as one."
+      </p>
+
+      <!-- Direct Backup Enter Button -->
+      <button id="skipCurtainBtn" type="button" class="mt-5 px-4 py-1.5 rounded-full bg-black/45 hover:bg-amber-300/15 border border-amber-300/35 text-amber-100/85 hover:text-amber-100 text-xs uppercase tracking-[0.22em] transition cursor-pointer">
+        Skip / Enter Invitation →
+      </button>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       FLOATING TOP CONTROLS (SHARE & SOUND)
+       ======================================================================== -->
+  <header class="fixed top-4 right-4 z-[60] flex items-center gap-2.5">
+    <button id="copyShareUrlBtn" type="button" class="tactile-btn flex items-center gap-2 px-3.5 py-2.5 rounded-full bg-[#091c22]/90 backdrop-blur-md border border-amber-300/45 text-amber-100 text-xs sm:text-sm font-medium shadow-lg hover:bg-[#0e2a33] hover:border-amber-200 cursor-pointer">Share Invite</button>
+    <button id="musicToggleBtn" type="button" aria-pressed="false" class="tactile-btn flex items-center gap-2 px-3.5 py-2.5 rounded-full bg-[#091c22]/90 backdrop-blur-md border border-amber-300/45 text-amber-100 text-xs sm:text-sm font-medium shadow-lg hover:bg-[#0e2a33] hover:border-amber-200 cursor-pointer">
+      <span id="musicIndicator" class="w-2 h-2 rounded-full bg-amber-300/35 transition-colors"></span>
+      <span id="musicLabel">Muted</span>
+    </button>
+  </header>
+
+  <!-- ========================================================================
+       GLOBAL GOLDEN SPARKLES & FLOATING PETAL OVERLAY CANVAS
+       ======================================================================== -->
+  <canvas id="sparkleCanvas" class="fixed inset-0 pointer-events-none z-30"></canvas>
+
+  <!-- ========================================================================
+       MAIN PAGE CONTENT
+       ======================================================================== -->
+  <main id="mainContent" class="relative">
+
+    <!-- ----------------------------------------------------------------------
+         3 & 4. FULL-BLEED ROYAL BALLROOM ARTWORK & GOLD FOIL HERO
+         ---------------------------------------------------------------------- -->
+    <section id="heroBallroom" class="relative min-h-screen flex flex-col items-center justify-between pt-20 pb-12 px-4 sm:px-8 overflow-hidden bg-[#060d14]">
+
+      <!-- Multi-Layered Canvas + SVG Ballroom Scene -->
+      <div class="absolute inset-0 z-0 pointer-events-none overflow-hidden">
+        <!-- Radial Spotlight Rays Bloom Triggered on Unveil -->
+        <div id="spotlightRaysOverlay" class="opacity-0 absolute inset-0 z-10 flex items-center justify-center pointer-events-none">
+          <svg class="w-[150vmax] h-[150vmax] text-amber-200/25" viewBox="0 0 400 400" fill="none">
+            <g stroke="currentColor" stroke-width="6" stroke-linecap="round">
+              <line x1="200" y1="200" x2="200" y2="10" />
+              <line x1="200" y1="200" x2="334" y2="66" />
+              <line x1="200" y1="200" x2="390" y2="200" />
+              <line x1="200" y1="200" x2="334" y2="334" />
+              <line x1="200" y1="200" x2="200" y2="390" />
+              <line x1="200" y1="200" x2="66" y2="334" />
+              <line x1="200" y1="200" x2="10" y2="200" />
+              <line x1="200" y1="200" x2="66" y2="66" />
+            </g>
+            <circle cx="200" cy="200" r="95" fill="url(#spotlightCenterGrad)" />
+            <defs>
+              <radialGradient id="spotlightCenterGrad" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#fff8d6" stop-opacity="0.55" />
+                <stop offset="100%" stop-color="#e6c26e" stop-opacity="0" />
+              </radialGradient>
+            </defs>
+          </svg>
+        </div>
+
+        <!-- HTML5 Canvas Architectural Floor Mist & Marble Light Layer -->
+        <canvas id="ballroomAmbientCanvas" class="absolute inset-0 w-full h-full opacity-80"></canvas>
+
+        <div class="w-full h-full ballroom-motion">
+          <svg class="w-full h-full object-cover" viewBox="0 0 1080 1440" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="hallCeiling" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#17121c" />
+                <stop offset="48%" stop-color="#35283a" />
+                <stop offset="100%" stop-color="#110e16" />
+              </linearGradient>
+              <radialGradient id="chandeliersLight" cx="50%" cy="22%" r="55%">
+                <stop offset="0%" stop-color="#fff8d6" stop-opacity="0.72" />
+                <stop offset="45%" stop-color="#f3cf7a" stop-opacity="0.24" />
+                <stop offset="100%" stop-color="#110e16" stop-opacity="0" />
+              </radialGradient>
+              <linearGradient id="gownGold" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#fff9e2" />
+                <stop offset="48%" stop-color="#ebd092" />
+                <stop offset="100%" stop-color="#b8892c" />
+              </linearGradient>
+              <linearGradient id="sherwaniDark" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#1d222d" />
+                <stop offset="100%" stop-color="#0b0d12" />
+              </linearGradient>
+              <pattern id="lehengaEmbroidery" width="28" height="34" patternUnits="userSpaceOnUse">
+                <path d="M14 2 C18 8 21 12 14 18 C7 12 10 8 14 2Z" fill="none" stroke="#fff3c4" stroke-opacity=".8" stroke-width="1.4" />
+                <circle cx="14" cy="23" r="2" fill="#b78627" />
+                <path d="M3 32 Q14 27 25 32" fill="none" stroke="#fff8e1" stroke-opacity=".65" stroke-width="1" />
+              </pattern>
+              <linearGradient id="marbleFloor" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#2c2432" />
+                <stop offset="55%" stop-color="#1b1622" />
+                <stop offset="100%" stop-color="#0a080e" />
+              </linearGradient>
+            </defs>
+
+            <rect width="1080" height="1440" fill="url(#hallCeiling)" />
+            <rect width="1080" height="1440" fill="url(#chandeliersLight)" />
+
+            <!-- Classical Pilasters & Perspective Archways -->
+            <path d="M90,1040 L90,460 Q540,90 990,460 L990,1040" fill="none" stroke="#e6c26e" stroke-opacity="0.22" stroke-width="5" />
+            <path d="M250,980 L250,560 Q540,320 830,560 L830,980" fill="none" stroke="#fff3b8" stroke-opacity="0.18" stroke-width="4" />
+
+            <!-- Background Candlelit Banquet Tables -->
+            <g opacity="0.52">
+              <ellipse cx="165" cy="940" rx="95" ry="26" fill="#f8fafc" />
+              <rect x="159" y="940" width="12" height="85" fill="#d4af37" opacity="0.7" />
+              <circle cx="165" cy="895" r="34" fill="#fffbeb" />
+              <circle cx="142" cy="905" r="22" fill="#f1f5f9" />
+              <circle cx="188" cy="905" r="22" fill="#f1f5f9" />
+
+              <ellipse cx="915" cy="940" rx="95" ry="26" fill="#f8fafc" />
+              <rect x="909" y="940" width="12" height="85" fill="#d4af37" opacity="0.7" />
+              <circle cx="915" cy="895" r="34" fill="#fffbeb" />
+              <circle cx="892" cy="905" r="22" fill="#f1f5f9" />
+              <circle cx="938" cy="905" r="22" fill="#f1f5f9" />
+            </g>
+
+            <!-- Towering White Floral Arches -->
+            <path d="M175,1030 C175,540 330,280 540,280 C750,280 905,540 905,1030" fill="none" stroke="#f8fafc" stroke-width="34" stroke-linecap="round" opacity="0.88" />
+            <path d="M175,1030 C175,540 330,280 540,280 C750,280 905,540 905,1030" fill="none" stroke="#e6c26e" stroke-width="4" stroke-dasharray="10 16" opacity="0.7" />
+
+            <!-- White Floral Clusters Along Arch -->
+            <g fill="#fffdf7" opacity="0.95">
+              <circle cx="215" cy="680" r="24" /><circle cx="245" cy="655" r="20" /><circle cx="195" cy="645" r="19" />
+              <circle cx="285" cy="465" r="25" /><circle cx="320" cy="442" r="21" /><circle cx="375" cy="345" r="24" />
+              <circle cx="455" cy="292" r="25" /><circle cx="540" cy="278" r="28" /><circle cx="625" cy="292" r="25" />
+              <circle cx="705" cy="345" r="24" /><circle cx="760" cy="442" r="21" /><circle cx="795" cy="465" r="25" />
+              <circle cx="865" cy="680" r="24" /><circle cx="835" cy="655" r="20" /><circle cx="885" cy="645" r="19" />
+            </g>
+
+            <!-- Glittering Crystal Chandelier Overhead -->
+            <g class="chandelier-sway">
+              <line x1="540" y1="0" x2="540" y2="175" stroke="#f5deb3" stroke-width="3.5" />
+              <path d="M455,185 Q540,155 625,185 L655,245 Q540,280 425,245 Z" fill="#fffbeb" fill-opacity="0.35" stroke="#fde68a" stroke-width="2.5" />
+              <circle cx="445" cy="235" r="7" fill="#ffffff" />
+              <circle cx="492" cy="252" r="7" fill="#ffffff" />
+              <circle cx="540" cy="258" r="9" fill="#ffffff" />
+              <circle cx="588" cy="252" r="7" fill="#ffffff" />
+              <circle cx="635" cy="235" r="7" fill="#ffffff" />
+              <line x1="485" y1="265" x2="485" y2="345" stroke="#fff3b8" stroke-width="1.6" stroke-dasharray="4 3" />
+              <line x1="540" y1="270" x2="540" y2="385" stroke="#fff3b8" stroke-width="2.2" stroke-dasharray="4 3" />
+              <line x1="595" y1="265" x2="595" y2="345" stroke="#fff3b8" stroke-width="1.6" stroke-dasharray="4 3" />
+              <polygon points="540,388 533,404 540,414 547,404" fill="#fffbeb" />
+            </g>
+
+            <!-- Couple Waltzing Gracefully in Center -->
+            <g transform="translate(430, 560)" class="dancing-couple">
+              <path d="M95,115 Q127,104 165,115 L178,345 Q132,360 82,345 Z" fill="url(#sherwaniDark)" stroke="#d8b85e" stroke-width="2.2" />
+              <path d="M115,116 L130,142 L145,116 M130,142 L130,345" fill="none" stroke="#e6c26e" stroke-width="2.4" />
+              <g fill="#f5d77e" opacity=".86">
+                <circle cx="108" cy="164" r="2.1"/><circle cx="151" cy="164" r="2.1"/><circle cx="108" cy="190" r="1.8"/><circle cx="151" cy="190" r="1.8"/>
+                <circle cx="108" cy="216" r="2.1"/><circle cx="151" cy="216" r="2.1"/><circle cx="108" cy="242" r="1.8"/><circle cx="151" cy="242" r="1.8"/>
+                <circle cx="108" cy="268" r="2.1"/><circle cx="151" cy="268" r="2.1"/><circle cx="108" cy="294" r="1.8"/><circle cx="151" cy="294" r="1.8"/>
+              </g>
+              <circle cx="130" cy="64" r="28" fill="#e8b896" />
+              <path d="M102,58 Q106,24 140,27 Q160,34 158,64 Q140,42 112,46 Z" fill="#17100c" />
+              <path d="M103,132 Q75,155 69,203 Q67,220 82,221 Q94,216 100,184" fill="none" stroke="#171a21" stroke-width="18" stroke-linecap="round" />
+              <path d="M164,135 Q189,159 197,190 Q202,204 190,210 Q178,211 169,187" fill="none" stroke="#171a21" stroke-width="17" stroke-linecap="round" />
+              <path d="M28,138 Q58,126 98,138 Q117,250 174,371 Q84,425 -52,382 Q17,272 28,138Z" fill="url(#gownGold)" stroke="#fff3b8" stroke-width="2.8" />
+              <path d="M28,138 Q58,126 98,138 Q117,250 174,371 Q84,425 -52,382 Q17,272 28,138Z" fill="url(#lehengaEmbroidery)" opacity=".88" />
+              <path d="M-48,373 Q57,410 170,365" fill="none" stroke="#9e7425" stroke-width="7" />
+              <path d="M-45,383 Q58,420 174,375" fill="none" stroke="#fff2bd" stroke-width="3" />
+              <path d="M42,145 Q28,240 -17,370 M65,142 Q63,248 52,392 M88,144 Q102,260 119,390" fill="none" stroke="#b8892c" stroke-width="2" opacity=".7" />
+              <path d="M82,145 Q151,177 174,287 Q139,268 108,229 Q95,194 82,145Z" fill="#fff7d6" stroke="#d4af37" stroke-width="1.5" opacity=".76" />
+              <path d="M28,138 Q60,124 98,138 L92,166 Q59,178 32,159Z" fill="#c99b4b" stroke="#fff0c0" stroke-width="2" />
+              <path d="M36,144 Q60,157 91,143 M43,154 Q63,166 87,153" fill="none" stroke="#fff3c4" stroke-width="1.5" />
+              <path d="M78,198 Q100,173 122,186 Q137,194 151,183" fill="none" stroke="#e8b896" stroke-width="12" stroke-linecap="round" />
+              <circle cx="151" cy="183" r="7" fill="#f3c6a5" />
+              <circle cx="64" cy="92" r="25" fill="#f3c6a5" />
+              <path d="M38,86 Q44,52 76,55 Q95,64 92,98 Q74,72 46,76 Z" fill="#1e1410" />
+              <path d="M39,91 Q24,117 44,137 M88,91 Q104,116 84,138" fill="none" stroke="#d2a43f" stroke-width="3" />
+              <circle cx="64" cy="68" r="3" fill="#fde047" />
+              <circle cx="42" cy="98" r="4" fill="#fde047" />
+              <path d="M51,117 Q64,130 77,117" fill="none" stroke="#c6912b" stroke-width="3" />
+            </g>
+
+            <!-- Reflective Marble Floor -->
+            <rect x="0" y="990" width="1080" height="450" fill="url(#marbleFloor)" />
+            <polygon points="410,1015 670,1015 730,1360 350,1360" fill="#fff3b8" opacity="0.06" />
+            <line x1="0" y1="1085" x2="1080" y2="1085" stroke="#fff3b8" stroke-opacity="0.12" stroke-width="1.5" />
+            <line x1="540" y1="990" x2="540" y2="1440" stroke="#fff3b8" stroke-opacity="0.12" stroke-width="1.5" />
+          </svg>
+        </div>
+
+        <!-- Balanced Vignette Overlay for Crisp Typography Contrast -->
+        <div class="absolute inset-0 bg-gradient-to-b from-[#050c12]/75 via-[#07131a]/48 to-[#050c12]/92"></div>
+        <div class="absolute inset-0 bg-[radial-gradient(circle_at_center,transparent_25%,rgba(4,9,14,0.78)_100%)]"></div>
+      </div>
+
+      <!-- Top Fairy Light Garlands & Chandeliers -->
+      <div class="relative z-10 w-full max-w-6xl mx-auto flex justify-between items-start pointer-events-none -mt-12 sm:-mt-16">
+        <div class="chandelier-sway-alt w-24 sm:w-40 opacity-85">
+          <svg viewBox="0 0 180 200" fill="none" class="w-full h-auto drop-shadow-[0_0_16px_rgba(255,235,160,0.45)]">
+            <line x1="90" y1="0" x2="90" y2="42" stroke="#e6c26e" stroke-width="2" />
+            <path d="M50,62 Q90,34 130,62 L148,100 Q90,120 32,100 Z" stroke="#fff3b8" stroke-width="1.2" fill="#e6c26e" fill-opacity="0.18" />
+            <circle cx="42" cy="94" r="4" fill="#fffbeb" />
+            <circle cx="90" cy="108" r="5" fill="#ffffff" />
+            <circle cx="138" cy="94" r="4" fill="#fffbeb" />
+            <line x1="90" y1="115" x2="90" y2="165" stroke="#fff3b8" stroke-width="1.2" stroke-dasharray="3 3" />
+          </svg>
+        </div>
+
+        <div class="hidden md:block flex-1 px-4">
+          <svg class="w-full h-28" viewBox="0 0 800 110" fill="none">
+            <path d="M0,10 Q200,85 400,15 Q600,85 800,10" stroke="#e6c26e" stroke-opacity="0.4" stroke-width="1.2" />
+            <circle class="twinkle-bulb" style="--t-dur:3s; --t-delay:0.2s" cx="120" cy="48" r="3" fill="#fffbeb" />
+            <circle class="twinkle-bulb" style="--t-dur:3.8s; --t-delay:0.9s" cx="240" cy="56" r="2.8" fill="#fde68a" />
+            <circle class="twinkle-bulb" style="--t-dur:2.7s; --t-delay:0.5s" cx="400" cy="18" r="3.2" fill="#ffffff" />
+            <circle class="twinkle-bulb" style="--t-dur:3.5s; --t-delay:1.1s" cx="560" cy="56" r="2.8" fill="#fde68a" />
+            <circle class="twinkle-bulb" style="--t-dur:3.1s; --t-delay:0.4s" cx="680" cy="48" r="3" fill="#fffbeb" />
+          </svg>
+        </div>
+
+        <div class="chandelier-sway-alt w-24 sm:w-40 opacity-85">
+          <svg viewBox="0 0 180 200" fill="none" class="w-full h-auto drop-shadow-[0_0_16px_rgba(255,235,160,0.45)]">
+            <line x1="90" y1="0" x2="90" y2="42" stroke="#e6c26e" stroke-width="2" />
+            <path d="M50,62 Q90,34 130,62 L148,100 Q90,120 32,100 Z" stroke="#fff3b8" stroke-width="1.2" fill="#e6c26e" fill-opacity="0.18" />
+            <circle cx="42" cy="94" r="4" fill="#fffbeb" />
+            <circle cx="90" cy="108" r="5" fill="#ffffff" />
+            <circle cx="138" cy="94" r="4" fill="#fffbeb" />
+            <line x1="90" y1="115" x2="90" y2="165" stroke="#fff3b8" stroke-width="1.2" stroke-dasharray="3 3" />
+          </svg>
+        </div>
+      </div>
+
+      <!-- Center Hero Invitation Typography (Zero Overlap) -->
+      <div id="heroParallaxBox" class="relative z-20 max-w-3xl mx-auto text-center my-auto py-8 px-3 transition-transform duration-200 ease-out">
+        <div class="hero-stagger inline-flex items-center justify-center w-12 h-12 rounded-full bg-amber-300/10 border border-amber-300/40 mb-3 shadow-[0_0_24px_rgba(230,194,110,0.25)]" data-stagger="1">
+          <svg class="w-6 h-6 text-amber-300" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M5 16L3 5L8.5 10L12 4L15.5 10L21 5L19 16H5ZM19 19C19 19.6 18.6 20 18 20H6C5.4 20 5 19.6 5 19V18H19V19Z" />
+          </svg>
+        </div>
+
+        <p class="hero-stagger font-cormorant italic text-xl sm:text-2xl md:text-3xl text-amber-100/95 tracking-wide" data-stagger="2">
+          You Are Cordially Invited To Our
+        </p>
+
+        <h1 class="hero-stagger font-cinzel font-black text-4xl sm:text-6xl md:text-7xl gold-foil tracking-tight leading-tight mt-1" data-stagger="3">
+          <span id="heroMilestone">25th</span> Anniversary
+        </h1>
+
+        <p id="heroInvitationNote" class="hero-stagger font-cormorant text-lg sm:text-xl text-amber-100/85 max-w-xl mx-auto mt-3 leading-relaxed" data-stagger="4">
+          Join us beneath the chandeliers for an evening of music, laughter, and dancing as we celebrate twenty-five golden years together.
+        </p>
+
+        <div class="hero-stagger flex items-center justify-center gap-3 my-5" data-stagger="4">
+          <span class="h-[1px] w-16 sm:w-28 bg-gradient-to-r from-transparent to-amber-300/80"></span>
+          <span class="text-amber-300 text-sm">✦</span>
+          <span class="h-[1px] w-16 sm:w-28 bg-gradient-to-l from-transparent to-amber-300/80"></span>
+        </div>
+
+        <h2 id="heroCoupleNames" class="hero-stagger font-cinzel font-bold text-3xl sm:text-5xl md:text-6xl gold-foil tracking-wider" data-stagger="5">
+          Aarav &amp; Meera
+        </h2>
+
+        <div class="hero-stagger mt-4 space-y-1.5" data-stagger="5">
+          <p id="heroDateTime" class="font-cormorant font-bold text-2xl sm:text-3xl text-amber-50">
+            August 16 @ 6:30 PM
+          </p>
+          <p class="font-cinzel text-xs uppercase tracking-[0.28em] text-amber-300 pt-1">
+            Grand Ballroom Venue
+          </p>
+          <p id="heroVenue" class="font-cormorant text-lg sm:text-xl text-amber-100/90">
+            The Grand Ballroom, 123 Anywhere St., Any City
+          </p>
+          <p class="font-cormorant italic text-base sm:text-lg text-amber-200/85 pt-1">
+            <span class="uppercase tracking-widest text-[11px] font-sans font-semibold text-amber-300 mr-1.5">Dress Code:</span>
+            <span id="heroDressCode">Royal Evening Attire • Champagne, Ivory &amp; Gold</span>
+          </p>
+        </div>
+
+        <div class="hero-stagger mt-7 flex flex-wrap items-center justify-center gap-3" data-stagger="6">
+          <button id="heroCalendarBtn" type="button" class="tactile-btn px-5 py-2.5 rounded-full bg-gradient-to-r from-amber-500 via-yellow-300 to-amber-500 text-amber-950 font-bold text-xs uppercase tracking-wider shadow-[0_0_24px_rgba(230,194,110,0.35)] cursor-pointer">
+            Save to Calendar (.ics)
+          </button>
+          <a id="heroRsvpCta" href="#rsvpSection" class="tactile-btn px-5 py-2.5 rounded-full bg-black/55 backdrop-blur-sm border border-amber-300/45 text-amber-100 font-semibold text-xs uppercase tracking-wider hover:bg-amber-300/15">
+            RSVP Now
+          </a>
+        </div>
+      </div>
+
+      <!-- Bottom Scroll Prompt -->
+      <a href="#countdownSection" class="relative z-20 flex flex-col items-center text-amber-200/80 hover:text-amber-100 transition mt-4">
+        <span class="text-[11px] uppercase tracking-[0.3em] mb-1">Scroll for Details</span>
+        <svg class="w-5 h-5 animate-bounce text-amber-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+        </svg>
+      </a>
+    </section>
+
+    <!-- ----------------------------------------------------------------------
+         5. LIVE COUNTDOWN TIMER & ADD TO CALENDAR (.ICS)
+         ---------------------------------------------------------------------- -->
+    <section id="countdownSection" class="py-20 px-4 sm:px-6 bg-gradient-to-b from-[#050c12] via-[#091c20] to-[#061016]">
+      <div class="max-w-4xl mx-auto">
+        <div class="royal-card reveal-item rounded-3xl p-7 sm:p-12 text-center">
+          <p class="font-cinzel text-xs uppercase tracking-[0.32em] text-amber-300">Silver Jubilee Countdown</p>
+          <h2 class="font-cinzel font-bold text-2xl sm:text-4xl gold-foil mt-2">
+            Counting Down to the Ballroom Waltz
+          </h2>
+          <p id="countdownStatusNote" class="font-cormorant italic text-lg sm:text-xl text-amber-100/80 mt-2">
+            Every moment brings us closer to celebrating twenty-five golden years together.
+          </p>
+
+          <div class="grid grid-cols-4 gap-2.5 sm:gap-5 max-w-xl mx-auto mt-8">
+            <div class="rounded-2xl bg-black/45 border border-amber-300/30 p-3.5 sm:p-5">
+              <span id="cdDays" class="block font-cinzel font-black text-2xl sm:text-4xl gold-foil tabular-nums">00</span>
+              <span class="block text-[10px] sm:text-xs uppercase tracking-widest text-amber-100/70 mt-1">Days</span>
+            </div>
+            <div class="rounded-2xl bg-black/45 border border-amber-300/30 p-3.5 sm:p-5">
+              <span id="cdHours" class="block font-cinzel font-black text-2xl sm:text-4xl gold-foil tabular-nums">00</span>
+              <span class="block text-[10px] sm:text-xs uppercase tracking-widest text-amber-100/70 mt-1">Hours</span>
+            </div>
+            <div class="rounded-2xl bg-black/45 border border-amber-300/30 p-3.5 sm:p-5">
+              <span id="cdMinutes" class="block font-cinzel font-black text-2xl sm:text-4xl gold-foil tabular-nums">00</span>
+              <span class="block text-[10px] sm:text-xs uppercase tracking-widest text-amber-100/70 mt-1">Mins</span>
+            </div>
+            <div class="rounded-2xl bg-black/45 border border-amber-300/30 p-3.5 sm:p-5">
+              <span id="cdSeconds" class="block font-cinzel font-black text-2xl sm:text-4xl gold-foil tabular-nums">00</span>
+              <span class="block text-[10px] sm:text-xs uppercase tracking-widest text-amber-100/70 mt-1">Secs</span>
+            </div>
+          </div>
+
+          <div class="mt-8">
+            <button id="cardCalendarBtn" type="button" class="tactile-btn inline-flex items-center gap-2 px-6 py-3 rounded-full bg-gradient-to-r from-amber-500 via-yellow-300 to-amber-500 text-amber-950 font-bold text-xs sm:text-sm uppercase tracking-wider shadow-[0_0_24px_rgba(230,194,110,0.35)] cursor-pointer">
+              <span>Save to Calendar (.ics)</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ----------------------------------------------------------------------
+         6. EVENING CELEBRATION SCHEDULE (3-PART TIMELINE)
+         ---------------------------------------------------------------------- -->
+    <section id="scheduleSection" class="py-20 px-4 sm:px-6 bg-[#061016]">
+      <div class="max-w-5xl mx-auto">
+        <div class="text-center mb-12 reveal-item">
+          <p class="font-cinzel text-xs uppercase tracking-[0.32em] text-amber-300">Evening Celebration Schedule</p>
+          <h2 class="font-cinzel font-bold text-3xl sm:text-5xl gold-foil mt-2">Order of Celebrations</h2>
+        </div>
+
+        <div id="programTimeline" class="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <article class="royal-card reveal-item rounded-3xl p-7 text-center">
+            <span class="inline-block px-3.5 py-1 rounded-full bg-amber-300/15 border border-amber-300/35 font-cinzel text-xs font-bold text-amber-200 tracking-wider">
+              6:30 PM
+            </span>
+            <h3 class="font-cinzel font-bold text-xl text-amber-50 mt-4">Reception &amp; Welcome Toast</h3>
+            <p class="font-cormorant text-lg text-amber-100/80 mt-2 leading-relaxed">
+              Guests gather beneath white floral arches and glittering chandeliers for a welcome toast and live strings.
+            </p>
+          </article>
+
+          <article class="royal-card reveal-item rounded-3xl p-7 text-center border-amber-200/55">
+            <span class="inline-block px-3.5 py-1 rounded-full bg-amber-300/20 border border-amber-200/50 font-cinzel text-xs font-bold text-amber-200 tracking-wider">
+              7:45 PM
+            </span>
+            <h3 class="font-cinzel font-bold text-xl gold-foil mt-4">Royal Dance &amp; Grand Moments</h3>
+            <p class="font-cormorant text-lg text-amber-100/85 mt-2 leading-relaxed">
+              The couple shares their twenty-fifth anniversary dance across the marble floor amid soft drifting mist.
+            </p>
+          </article>
+
+          <article class="royal-card reveal-item rounded-3xl p-7 text-center">
+            <span class="inline-block px-3.5 py-1 rounded-full bg-amber-300/15 border border-amber-300/35 font-cinzel text-xs font-bold text-amber-200 tracking-wider">
+              8:45 PM
+            </span>
+            <h3 class="font-cinzel font-bold text-xl text-amber-50 mt-4">Gala Dinner &amp; Blessings</h3>
+            <p class="font-cormorant text-lg text-amber-100/80 mt-2 leading-relaxed">
+              A candlelit gala feast, heartfelt toasts, and golden blessings celebrating a quarter century of love.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ----------------------------------------------------------------------
+         7. INTERACTIVE RSVP & BLESSINGS WALL
+         ---------------------------------------------------------------------- -->
+    <section id="rsvpSection" class="py-20 px-4 sm:px-6 bg-gradient-to-b from-[#061016] via-[#0a2124] to-[#04090e]">
+      <div class="max-w-5xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+
+        <!-- RSVP Form -->
+        <div class="lg:col-span-7 royal-card reveal-item rounded-3xl p-7 sm:p-10">
+          <p class="font-cinzel text-xs uppercase tracking-[0.3em] text-amber-300">Kindly Reply</p>
+          <h2 class="font-cinzel font-bold text-2xl sm:text-4xl gold-foil mt-1">RSVP &amp; Blessings</h2>
+          <p class="font-cormorant text-lg text-amber-100/80 mt-2">
+            Confirm your attendance and leave a blessing for the couple's milestone evening.
+          </p>
+
+          <form id="rsvpForm" class="mt-6 space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label for="guestName" class="block text-xs uppercase tracking-wider text-amber-200/85 mb-1.5">Full name *</label>
+                <input type="text" id="guestName" name="guestName" required maxlength="120" autocomplete="name" placeholder="e.g., Rohan & Kavya Silva" class="w-full rounded-xl bg-black/45 border border-amber-300/30 px-4 py-3 text-amber-50 placeholder-amber-100/30 focus:outline-none focus:border-amber-200" />
+                <p id="guestNameCounter" class="mt-1 text-right text-xs text-amber-100/60" aria-live="polite">0/120</p>
+              </div>
+              <div>
+                <label for="guestEmail" class="block text-xs uppercase tracking-wider text-amber-200/85 mb-1.5">Email <span class="normal-case text-amber-100/50">(optional)</span></label>
+                <input type="email" id="guestEmail" name="email" maxlength="254" autocomplete="email" placeholder="you@example.com" class="w-full rounded-xl bg-black/45 border border-amber-300/30 px-4 py-3 text-amber-50 placeholder-amber-100/30 focus:outline-none focus:border-amber-200" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label for="guestPhone" class="block text-xs uppercase tracking-wider text-amber-200/85 mb-1.5">Phone <span class="normal-case text-amber-100/50">(optional)</span></label>
+                <input type="tel" id="guestPhone" name="phone" maxlength="40" autocomplete="tel" placeholder="Phone number" class="w-full rounded-xl bg-black/45 border border-amber-300/30 px-4 py-3 text-amber-50 placeholder-amber-100/30 focus:outline-none focus:border-amber-200" />
+              </div>
+              <div>
+                <label for="guestParty" class="block text-xs uppercase tracking-wider text-amber-200/85 mb-1.5">Number of guests</label>
+                <div class="flex items-stretch gap-2">
+                  <button type="button" id="guestCountMinus" aria-label="Remove one guest" class="w-12 rounded-xl border border-amber-300/30 bg-black/45 text-2xl text-amber-100 hover:bg-amber-300/10">−</button>
+                  <input type="number" id="guestParty" name="guestCount" min="1" max="20" step="1" value="1" required inputmode="numeric" aria-label="Number of guests" class="w-full min-w-0 rounded-xl bg-black/45 border border-amber-300/30 px-4 py-3 text-center text-amber-50 focus:outline-none focus:border-amber-200" />
+                  <button type="button" id="guestCountPlus" aria-label="Add one guest" class="w-12 rounded-xl border border-amber-300/30 bg-black/45 text-2xl text-amber-100 hover:bg-amber-300/10">+</button>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <span class="block text-xs uppercase tracking-wider text-amber-200/85 mb-1.5">Your response</span>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                <label class="cursor-pointer">
+                  <input type="radio" name="rsvpStatus" value="ATTENDING" checked class="peer sr-only" />
+                  <div class="rounded-xl border border-amber-300/30 bg-black/35 p-2.5 text-center text-xs sm:text-sm text-amber-100 peer-checked:border-amber-200 peer-checked:bg-amber-300/20 font-medium transition">
+                    Attending
+                  </div>
+                </label>
+                <label class="cursor-pointer">
+                  <input type="radio" name="rsvpStatus" value="DECLINED" class="peer sr-only" />
+                  <div class="rounded-xl border border-amber-300/30 bg-black/35 p-2.5 text-center text-xs sm:text-sm text-amber-100 peer-checked:border-amber-200 peer-checked:bg-amber-300/20 font-medium transition">
+                    Declined
+                  </div>
+                </label>
+                <label class="cursor-pointer">
+                  <input type="radio" name="rsvpStatus" value="MAYBE" class="peer sr-only" />
+                  <div class="rounded-xl border border-amber-300/30 bg-black/35 p-2.5 text-center text-xs sm:text-sm text-amber-100 peer-checked:border-amber-200 peer-checked:bg-amber-300/20 font-medium transition">
+                    Maybe
+                  </div>
+                </label>
+              </div>
+            </div>
+
+            <div>
+              <label for="guestDietary" class="block text-xs uppercase tracking-wider text-amber-200/85 mb-1.5">Dietary needs <span class="normal-case text-amber-100/50">(optional)</span></label>
+              <textarea id="guestDietary" name="dietary" rows="2" maxlength="500" placeholder="Allergies or dietary preferences" class="w-full rounded-xl bg-black/45 border border-amber-300/30 px-4 py-3 text-amber-50 placeholder-amber-100/30 focus:outline-none focus:border-amber-200 resize-none"></textarea>
+              <p id="guestDietaryCounter" class="mt-1 text-right text-xs text-amber-100/60" aria-live="polite">0/500</p>
+            </div>
+            <div>
+              <label for="guestWish" class="block text-xs uppercase tracking-wider text-amber-200/85 mb-1.5">Message to the hosts <span class="normal-case text-amber-100/50">(optional)</span></label>
+              <textarea id="guestWish" name="message" rows="3" maxlength="1000" placeholder="Write a warm note or blessing for the couple..." class="w-full rounded-xl bg-black/45 border border-amber-300/30 px-4 py-3 text-amber-50 placeholder-amber-100/30 focus:outline-none focus:border-amber-200 resize-none"></textarea>
+              <p id="guestWishCounter" class="mt-1 text-right text-xs text-amber-100/60" aria-live="polite">0/1000</p>
+            </div>
+
+            <button type="submit" class="tactile-btn w-full py-3.5 rounded-xl bg-gradient-to-r from-amber-500 via-yellow-300 to-amber-500 text-amber-950 font-cinzel font-bold text-sm uppercase tracking-widest shadow-[0_10px_28px_rgba(230,194,110,0.3)] hover:brightness-110 cursor-pointer">
+              Submit RSVP &amp; Blessing
+            </button>
+          </form>
+
+          <p id="rsvpNotice" class="hidden mt-4 text-center text-xs text-amber-200">
+            Thank you — your RSVP and blessing have been saved to the Blessings Wall.
+          </p>
+        </div>
+
+        <!-- Blessings Wall -->
+        <div class="lg:col-span-5 royal-card reveal-item rounded-3xl p-7 sm:p-8">
+          <div class="flex items-center justify-between border-b border-amber-300/20 pb-4 mb-5">
+            <div>
+              <p class="font-cinzel text-xs uppercase tracking-[0.25em] text-amber-300">Guestbook</p>
+              <h3 class="font-cinzel font-bold text-xl text-amber-50">Blessings Wall</h3>
+            </div>
+            <span id="wishCounter" class="px-3 py-1 rounded-full bg-amber-300/15 border border-amber-300/30 text-amber-100 text-xs font-semibold tabular-nums">
+              2 Blessings
+            </span>
+          </div>
+
+          <div id="wishFeed" class="space-y-4 max-h-[420px] overflow-y-auto pr-1"></div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="py-10 px-4 text-center border-t border-amber-300/15 bg-[#04090e]">
+      <p id="footerSignature" class="font-script text-3xl sm:text-4xl gold-foil">Aarav &amp; Meera</p>
+      <p class="font-cinzel text-[11px] uppercase tracking-[0.3em] text-amber-200/60 mt-2">
+        25th Royal Ballroom Anniversary
+      </p>
+    </footer>
+  </main>
+
+  <!-- Toast Banner -->
+  <div id="toastMsg" role="status" aria-live="polite" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-[80] px-5 py-2.5 rounded-full bg-[#092126]/95 border border-amber-300/55 text-amber-100 text-xs sm:text-sm font-medium shadow-2xl opacity-0 pointer-events-none transition-opacity duration-250">
+    Updated
+  </div>
+
+  <!-- ========================================================================
+       JAVASCRIPT: RESILIENT ENGINE, CANVAS, WEB AUDIO, COUNTDOWN, ICS & STATE
+       ======================================================================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'royal_ballroom_25th_blessings_v1';
+
+      function getDefaultFutureISO() {
+        const d = new Date();
+        d.setDate(d.getDate() + 45);
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      }
+
+      function safeText(value, fallback = '', maxLength = 500) {
+        if (typeof value !== 'string' && typeof value !== 'number') return fallback;
+        const clean = String(value).trim().slice(0, maxLength);
+        return clean || fallback;
+      }
+
+      function clamp(value, min, max) { return Math.min(max, Math.max(min, value)); }
+
+      function isValidISODate(value) {
+        if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+        const [year, month, day] = value.split('-').map(Number);
+        const parsed = new Date(year, month - 1, day);
+        return parsed.getFullYear() === year && parsed.getMonth() === month - 1 && parsed.getDate() === day;
+      }
+
+      function isValidTime(value) { return typeof value === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(value); }
+
+      function timeFromParameter(value, fallback) {
+        if (isValidTime(value)) return value;
+        const legacy = String(value || '').match(/(\d{1,2}):(\d{2})\s*(AM|PM)/i);
+        if (!legacy) return fallback;
+        let hour = Number(legacy[1]) % 12;
+        if (legacy[3].toUpperCase() === 'PM') hour += 12;
+        return `${String(hour).padStart(2, '0')}:${legacy[2]}`;
+      }
+
+      function formatInvitationDateTime(dateISO, eventTime) {
+        if (!isValidISODate(dateISO) || !isValidTime(eventTime)) return 'Date & time to be announced';
+        const [year, month, day] = dateISO.split('-').map(Number);
+        const [hour, minute] = eventTime.split(':').map(Number);
+        const date = new Date(year, month - 1, day, hour, minute);
+        return `${new Intl.DateTimeFormat(undefined, { month: 'long', day: 'numeric', year: 'numeric' }).format(date)} · ${new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' }).format(date)}`;
+      }
+
+      const defaultISO = getDefaultFutureISO();
+      const DEFAULT_STATE = {
+        coupleNames: 'Aarav & Meera',
+        milestone: '25th',
+        dateISO: defaultISO,
+        eventTime: '18:30',
+        venue: 'The Grand Ballroom, 123 Anywhere St., Any City',
+        dressCode: 'Royal Evening Attire • Champagne, Ivory & Gold',
+        invitationNote: 'Join us beneath the chandeliers for an evening of music, laughter, and dancing as we celebrate twenty-five golden years together.',
+        agenda: null,
+        accentColor: '#e6c26e',
+        viewportHeight: window.innerHeight,
+        blessingsLoading: window.__ANNIVERSARY_EMBEDDED__ === true,
+        blessingsError: ''
+      };
+
+      const DEFAULT_BLESSINGS = [
+        {
+          name: 'Nimal & Dilini Perera',
+          party: '2 Guests',
+          status: 'Joyfully Attending',
+          wish: 'Wishing you both many more golden years of music, grace, and laughter together.'
+        },
+        {
+          name: 'Priya & Sanjay Kapoor',
+          party: '2 Guests',
+          status: 'Sending Warm Wishes',
+          wish: 'Twenty-five years of true devotion. May your evening shine as brightly as the chandeliers above.'
+        }
+      ];
+
+      const state = { ...DEFAULT_STATE };
+
+      // Safe URL parameter parsing
+      try {
+        const params = new URLSearchParams(window.location.search);
+        if (params.has('names')) state.coupleNames = safeText(params.get('names'), state.coupleNames, 120);
+        if (params.has('year')) state.milestone = safeText(params.get('year'), state.milestone, 30);
+        if (isValidISODate(params.get('date'))) state.dateISO = params.get('date');
+        if (params.has('dt')) state.eventTime = timeFromParameter(params.get('dt'), state.eventTime);
+        if (params.has('venue')) state.venue = safeText(params.get('venue'), state.venue, 180);
+        if (params.has('dress')) state.dressCode = safeText(params.get('dress'), state.dressCode, 140);
+        if (params.has('note')) state.invitationNote = safeText(params.get('note'), state.invitationNote, 500);
+        if (params.has('agenda')) state.agenda = params.get('agenda').split(',').map((item) => safeText(item, '', 120)).filter(Boolean).slice(0, 12);
+        if (/^#[0-9a-f]{3,8}$/i.test(params.get('color') || '')) state.accentColor = params.get('color');
+        if (params.has('shareBase')) {
+          const shareBase = new URL(params.get('shareBase'), window.location.origin);
+          if (shareBase.origin === window.location.origin && shareBase.pathname.startsWith('/invite/')) window.__ANNIVERSARY_SHARE_BASE__ = shareBase.href;
+        }
+        window.__ANNIVERSARY_EMBEDDED__ = params.get('embedded') === '1';
+        window.__ANNIVERSARY_PREVIEW__ = params.get('preview') === '1';
+      } catch (_) {
+        // Ignore URL parsing issues in restricted environments
+      }
+
+      // Toast helper
+      const toastEl = document.getElementById('toastMsg');
+      let toastTimer = null;
+      function showToast(message) {
+        if (!toastEl) return;
+        toastEl.textContent = message;
+        toastEl.classList.remove('opacity-0');
+        toastEl.classList.add('opacity-100');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toastEl.classList.remove('opacity-100');
+          toastEl.classList.add('opacity-0');
+        }, 2800);
+      }
+
+      // Safe HTML escaping
+      function escapeHtml(text) {
+        const div = document.createElement('div');
+        div.textContent = String(text || '');
+        return div.innerHTML;
+      }
+
+      /* ----------------------------------------------------------------------
+         SAFE STORAGE HELPERS (RESTRICTED IFRAME FRIENDLY)
+         ---------------------------------------------------------------------- */
+      function loadStoredBlessings() {
+        if (window.__ANNIVERSARY_EMBEDDED__) return [];
+        try {
+          const raw = window.localStorage.getItem(STORAGE_KEY);
+          if (!raw) return [...DEFAULT_BLESSINGS];
+          const parsed = JSON.parse(raw);
+          if (!Array.isArray(parsed)) return [...DEFAULT_BLESSINGS];
+          const validStatuses = ['Joyfully Attending', 'Sending Warm Wishes', 'Regretfully Decline'];
+          const cleaned = parsed.filter((item) => item && typeof item === 'object' && typeof item.name === 'string' && typeof item.wish === 'string' && validStatuses.includes(item.status))
+            .slice(0, 50).map((item) => ({ name: safeText(item.name, 'Guest', 120), party: safeText(item.party, '1 Guest', 30), status: item.status, wish: safeText(item.wish, '', 500) }));
+          return cleaned;
+        } catch (_) {
+          // Fallback to default in-memory array when storage is blocked
+        }
+        return [...DEFAULT_BLESSINGS];
+      }
+
+      function saveStoredBlessings(list) {
+        try {
+          window.localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+          return true;
+        } catch (_) {
+          // Ignore storage quota or sandbox restrictions
+          return false;
+        }
+      }
+
+      let blessingsList = loadStoredBlessings();
+
+      function renderBlessingsWall() {
+        const feedEl = document.getElementById('wishFeed');
+        const counterEl = document.getElementById('wishCounter');
+        if (!feedEl) return;
+
+        if (!blessingsList.length) {
+          const emptyText = state.blessingsLoading ? 'Loading saved blessings…' : state.blessingsError || 'Be the first to leave a blessing.';
+          feedEl.innerHTML = `<p class="rounded-2xl border border-amber-300/20 bg-black/30 p-5 text-center font-cormorant italic text-amber-100/70" role="status" aria-live="polite">${escapeHtml(emptyText)}</p>`;
+        } else feedEl.innerHTML = blessingsList.map((item) => {
+          const isAttending = item.status === 'Joyfully Attending';
+          const badgeClasses = isAttending
+            ? 'text-emerald-200 bg-emerald-950/80 border-emerald-400/35'
+            : 'text-amber-200/90 bg-amber-300/10 border-amber-300/25';
+          return `
+            <div class="rounded-2xl bg-black/40 border border-amber-300/20 p-4">
+              <div class="flex items-center justify-between gap-2 flex-wrap">
+                <span class="font-cinzel font-bold text-sm text-amber-200">
+                  ${escapeHtml(item.name)}
+                  <span class="text-xs font-sans font-normal text-amber-100/60">(${escapeHtml(item.party)})</span>
+                </span>
+                <span class="text-[11px] px-2.5 py-0.5 rounded-full border ${badgeClasses}">${escapeHtml(item.status)}</span>
+              </div>
+              <p class="font-cormorant italic text-base text-amber-100/90 mt-2">"${escapeHtml(item.wish)}"</p>
+            </div>
+          `;
+        }).join('');
+
+        if (counterEl) {
+          const count = blessingsList.length;
+          counterEl.textContent = `${count} ${count === 1 ? 'Blessing' : 'Blessings'}`;
+        }
+      }
+
+      /* ----------------------------------------------------------------------
+         GOLD DUST, PETALS & BALLROOM AMBIENT CANVAS ENGINE
+         ---------------------------------------------------------------------- */
+      const sparkleCanvas = document.getElementById('sparkleCanvas');
+      const sparkleCtx = sparkleCanvas ? sparkleCanvas.getContext('2d') : null;
+      const mistCanvas = document.getElementById('ballroomAmbientCanvas');
+      const mistCtx = mistCanvas ? mistCanvas.getContext('2d') : null;
+
+      let particles = [];
+      let mistPuffs = [];
+
+      function resizeCanvases() {
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        if (sparkleCanvas) {
+          sparkleCanvas.width = w;
+          sparkleCanvas.height = h;
+        }
+        if (mistCanvas) {
+          mistCanvas.width = w;
+          mistCanvas.height = h;
+        }
+      }
+      resizeCanvases();
+      window.addEventListener('resize', resizeCanvases);
+
+      class SparkleParticle {
+        constructor(x, y, burst = false) {
+          this.x = typeof x === 'number' ? x : Math.random() * (sparkleCanvas ? sparkleCanvas.width : window.innerWidth);
+          this.y = typeof y === 'number' ? y : Math.random() * (sparkleCanvas ? sparkleCanvas.height : window.innerHeight);
+          this.burst = burst;
+          this.kind = !burst && Math.random() < 0.24 ? 'petal' : 'gold';
+          this.size = this.kind === 'petal' ? Math.random() * 4.5 + 3 : Math.random() * 2.4 + 1;
+
+          if (burst) {
+            const angle = Math.random() * Math.PI * 2;
+            const speed = Math.random() * 6.5 + 2;
+            this.vx = Math.cos(angle) * speed;
+            this.vy = Math.sin(angle) * speed - 1.6;
+            this.alpha = 1;
+            this.decay = Math.random() * 0.016 + 0.011;
+          } else {
+            this.vx = (Math.random() - 0.5) * 0.45;
+            this.vy = this.kind === 'petal' ? Math.random() * 0.6 + 0.25 : -Math.random() * 0.4 - 0.12;
+            this.alpha = Math.random() * 0.7 + 0.2;
+            this.decay = 0;
+          }
+
+          this.rot = Math.random() * Math.PI * 2;
+          this.vRot = (Math.random() - 0.5) * 0.04;
+          const palette = ['#fff6c7', '#e6c26e', '#fbbf24', '#f6e7c6'];
+          this.color = palette[Math.floor(Math.random() * palette.length)];
+        }
+
+        step() {
+          this.x += this.vx + Math.sin(this.rot) * 0.25;
+          this.y += this.vy;
+          this.rot += this.vRot;
+
+          if (this.burst) {
+            this.vy += 0.09;
+            this.alpha -= this.decay;
+          } else {
+            const w = sparkleCanvas ? sparkleCanvas.width : window.innerWidth;
+            const h = sparkleCanvas ? sparkleCanvas.height : window.innerHeight;
+            if (this.y < -15) this.y = h + 15;
+            if (this.y > h + 15) this.y = -15;
+            if (this.x < -15) this.x = w + 15;
+            if (this.x > w + 15) this.x = -15;
+          }
+        }
+
+        draw(c) {
+          if (!c) return;
+          c.save();
+          c.globalAlpha = Math.max(0, this.alpha);
+          c.translate(this.x, this.y);
+          c.rotate(this.rot);
+          c.fillStyle = this.color;
+
+          if (this.kind === 'petal') {
+            c.beginPath();
+            c.ellipse(0, 0, this.size, this.size * 0.55, 0, 0, Math.PI * 2);
+            c.fill();
+          } else {
+            c.beginPath();
+            c.arc(0, 0, this.size, 0, Math.PI * 2);
+            c.shadowBlur = 10;
+            c.shadowColor = '#fff3b8';
+            c.fill();
+          }
+          c.restore();
+        }
+      }
+
+      const baseCount = window.innerWidth < 640 ? 36 : 68;
+      for (let i = 0; i < baseCount; i++) {
+        particles.push(new SparkleParticle());
+      }
+
+      // Soft drifting floor mist puffs on Ballroom Canvas
+      for (let i = 0; i < 9; i++) {
+        mistPuffs.push({
+          xRatio: Math.random(),
+          yRatio: 0.68 + Math.random() * 0.26,
+          rx: 140 + Math.random() * 160,
+          ry: 24 + Math.random() * 22,
+          speed: (Math.random() - 0.5) * 0.00028,
+          phase: Math.random() * Math.PI * 2
+        });
+      }
+
+      function emitBurst(x, y, count = 50) {
+        const px = typeof x === 'number' && x > 0 ? x : window.innerWidth / 2;
+        const py = typeof y === 'number' && y > 0 ? y : window.innerHeight / 2;
+        for (let i = 0; i < count; i++) {
+          particles.push(new SparkleParticle(px, py, true));
+        }
+      }
+
+      function renderLoop() {
+        if (sparkleCtx && sparkleCanvas) {
+          sparkleCtx.clearRect(0, 0, sparkleCanvas.width, sparkleCanvas.height);
+          for (let i = particles.length - 1; i >= 0; i--) {
+            particles[i].step();
+            particles[i].draw(sparkleCtx);
+            if (particles[i].burst && particles[i].alpha <= 0) {
+              particles.splice(i, 1);
+            }
+          }
+        }
+
+        if (mistCtx && mistCanvas) {
+          const w = mistCanvas.width;
+          const h = mistCanvas.height;
+          mistCtx.clearRect(0, 0, w, h);
+          const nowSec = performance.now() * 0.001;
+
+          mistPuffs.forEach((m) => {
+            m.xRatio += m.speed;
+            if (m.xRatio > 1.2) m.xRatio = -0.2;
+            if (m.xRatio < -0.2) m.xRatio = 1.2;
+
+            const cx = m.xRatio * w;
+            const cy = m.yRatio * h + Math.sin(nowSec * 0.7 + m.phase) * 5;
+            const grad = mistCtx.createRadialGradient(cx, cy, 4, cx, cy, m.rx);
+            grad.addColorStop(0, 'rgba(255, 248, 220, 0.09)');
+            grad.addColorStop(0.6, 'rgba(230, 194, 110, 0.03)');
+            grad.addColorStop(1, 'rgba(255, 248, 220, 0)');
+
+            mistCtx.save();
+            mistCtx.fillStyle = grad;
+            mistCtx.beginPath();
+            mistCtx.ellipse(cx, cy, m.rx, m.ry, 0, 0, Math.PI * 2);
+            mistCtx.fill();
+            mistCtx.restore();
+          });
+        }
+
+        animationFrameId = requestAnimationFrame(renderLoop);
+      }
+      let animationFrameId = requestAnimationFrame(renderLoop);
+
+      /* ----------------------------------------------------------------------
+         WEB AUDIO API: ORCHESTRAL/HARP SWELL, BELL ARPEGGIO & AMBIENT MELODY
+         ---------------------------------------------------------------------- */
+      let audioCtx = null;
+      let soundOn = false;
+      let melodyTimer = null;
+      let noteIndex = 0;
+      const harpMelody = [261.63, 329.63, 392.00, 493.88, 587.33, 493.88, 392.00, 329.63];
+
+      function unlockAudioContext() {
+        try {
+          if (!audioCtx) {
+            const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+            if (AudioContextClass) {
+              audioCtx = new AudioContextClass();
+            }
+          }
+          if (audioCtx && audioCtx.state === 'suspended') {
+            audioCtx.resume().catch(() => {});
+          }
+        } catch (_) {
+          // Graceful fallback if audio is blocked by browser/iframe policy
+        }
+        return audioCtx;
+      }
+
+      function playVoice(freq, duration, peakGain, delaySec = 0, waveType = 'sine', overtoneRatio = 2) {
+        try {
+          if (!audioCtx || audioCtx.state !== 'running') return;
+          const startAt = audioCtx.currentTime + delaySec;
+
+          const mainOsc = audioCtx.createOscillator();
+          const overOsc = audioCtx.createOscillator();
+          const overGain = audioCtx.createGain();
+          const envGain = audioCtx.createGain();
+
+          mainOsc.type = waveType;
+          mainOsc.frequency.setValueAtTime(freq, startAt);
+
+          overOsc.type = 'sine';
+          overOsc.frequency.setValueAtTime(freq * overtoneRatio, startAt);
+          overGain.gain.setValueAtTime(0.16, startAt);
+
+          envGain.gain.setValueAtTime(0.0001, startAt);
+          envGain.gain.exponentialRampToValueAtTime(Math.max(0.0002, peakGain), startAt + 0.06);
+          envGain.gain.exponentialRampToValueAtTime(0.0001, startAt + duration);
+
+          mainOsc.connect(envGain);
+          overOsc.connect(overGain);
+          overGain.connect(envGain);
+          envGain.connect(audioCtx.destination);
+
+          mainOsc.start(startAt);
+          overOsc.start(startAt);
+          mainOsc.stop(startAt + duration + 0.06);
+          overOsc.stop(startAt + duration + 0.06);
+        } catch (_) {
+          // Ignore synthesis errors in restricted audio states
+        }
+      }
+
+      function playGrandUnveilFanfare() {
+        const ctxNow = unlockAudioContext();
+        if (!ctxNow) return;
+        if (ctxNow.state !== 'running') {
+          ctxNow.resume().then(() => playGrandUnveilFanfare()).catch(() => {});
+          return;
+        }
+
+        // Warm orchestral/harp chord swell
+        const warmChord = [130.81, 196.00, 261.63, 329.63, 392.00, 493.88];
+        warmChord.forEach((f, idx) => {
+          playVoice(f, 3.1, 0.028, idx * 0.045, 'triangle', 1.5);
+        });
+
+        // Crystalline bell arpeggio sparkle burst
+        const bellNotes = [523.25, 659.25, 783.99, 987.77, 1046.50, 1318.51];
+        bellNotes.forEach((f, idx) => {
+          playVoice(f, 1.85, 0.026, 0.16 + idx * 0.085, 'sine', 2.0);
+        });
+      }
+
+      function playConfirmationChime() {
+        const ctxNow = unlockAudioContext();
+        if (!ctxNow) return;
+        if (ctxNow.state !== 'running') {
+          ctxNow.resume().then(() => playConfirmationChime()).catch(() => {});
+          return;
+        }
+        playVoice(523.25, 1.2, 0.032, 0, 'sine', 2.0);
+        playVoice(783.99, 1.5, 0.028, 0.11, 'sine', 2.0);
+      }
+
+      const musicToggleBtn = document.getElementById('musicToggleBtn');
+      const musicLabel = document.getElementById('musicLabel');
+      const musicIndicator = document.getElementById('musicIndicator');
+
+      function setSoundState(active, playConfirm = false) {
+        soundOn = Boolean(active);
+        clearInterval(melodyTimer);
+
+        if (musicToggleBtn) {
+          musicToggleBtn.setAttribute('aria-pressed', String(soundOn));
+        }
+
+        if (soundOn) {
+          unlockAudioContext();
+          if (musicLabel) musicLabel.textContent = 'Sound On';
+          if (musicIndicator) {
+            musicIndicator.classList.remove('bg-amber-300/35');
+            musicIndicator.classList.add('bg-amber-300');
+          }
+          if (playConfirm) {
+            playConfirmationChime();
+          }
+          playVoice(harpMelody[noteIndex % harpMelody.length], 2.2, 0.032, 0.05, 'sine', 2.0);
+          noteIndex++;
+
+          melodyTimer = setInterval(() => {
+            if (!soundOn) return;
+            playVoice(harpMelody[noteIndex % harpMelody.length], 2.2, 0.03, 0, 'sine', 2.0);
+            noteIndex++;
+          }, 1650);
+        } else {
+          if (musicLabel) musicLabel.textContent = 'Muted';
+          if (musicIndicator) {
+            musicIndicator.classList.remove('bg-amber-300');
+            musicIndicator.classList.add('bg-amber-300/35');
+          }
+        }
+      }
+
+      /* ----------------------------------------------------------------------
+         CURTAIN UNVEIL, SHOCKWAVE RING & STAGGERED HERO ENTRANCE
+         ---------------------------------------------------------------------- */
+      const curtainOverlay = document.getElementById('curtainOverlay');
+      const spotlightRaysOverlay = document.getElementById('spotlightRaysOverlay');
+      const heroBallroomEl = document.getElementById('heroBallroom');
+      let curtainDismissed = false;
+
+      function spawnShockwave(clientX, clientY) {
+        const x = typeof clientX === 'number' && clientX > 0 ? clientX : window.innerWidth / 2;
+        const y = typeof clientY === 'number' && clientY > 0 ? clientY : window.innerHeight / 2;
+
+        const ring = document.createElement('div');
+        ring.className = 'golden-shockwave';
+        ring.style.left = `${x}px`;
+        ring.style.top = `${y}px`;
+        document.body.appendChild(ring);
+
+        setTimeout(() => {
+          if (ring.parentNode) ring.parentNode.removeChild(ring);
+        }, 1300);
+      }
+
+      function revealHeroStagger() {
+        if (heroBallroomEl) {
+          heroBallroomEl.classList.add('hero-revealed');
+        }
+      }
+
+      function unveilInvitation(clientX, clientY, withFanfare = true) {
+        if (curtainDismissed) {
+          revealHeroStagger();
+          return;
+        }
+        curtainDismissed = true;
+
+        const tapX = typeof clientX === 'number' && clientX > 0 ? clientX : window.innerWidth / 2;
+        const tapY = typeof clientY === 'number' && clientY > 0 ? clientY : window.innerHeight / 2;
+
+        if (withFanfare) {
+          setSoundState(true, false);
+          playGrandUnveilFanfare();
+        } else {
+          unlockAudioContext();
+        }
+
+        if (curtainOverlay) {
+          curtainOverlay.classList.add('curtain-unveiled');
+        }
+
+        spawnShockwave(tapX, tapY);
+        emitBurst(tapX, tapY, 90);
+        setTimeout(() => emitBurst(window.innerWidth * 0.35, window.innerHeight * 0.45, 35), 220);
+        setTimeout(() => emitBurst(window.innerWidth * 0.65, window.innerHeight * 0.45, 35), 340);
+
+        if (spotlightRaysOverlay) {
+          spotlightRaysOverlay.classList.remove('spotlight-rays-active');
+          void spotlightRaysOverlay.offsetWidth;
+          spotlightRaysOverlay.classList.add('spotlight-rays-active');
+        }
+
+        setTimeout(revealHeroStagger, 160);
+      }
+
+      /* ----------------------------------------------------------------------
+         INVITATION STATE RENDERING, LIVE COUNTDOWN & .ICS CALENDAR EXPORT
+         ---------------------------------------------------------------------- */
+      const programTimeline = document.getElementById('programTimeline');
+      const defaultTimelineMarkup = programTimeline ? programTimeline.innerHTML : '';
+
+      function renderProgramTimeline(items) {
+        if (!programTimeline) return;
+        const moments = Array.isArray(items) ? items.map((item) => safeText(item, '', 120)).filter(Boolean).slice(0, 12) : [];
+        if (!moments.length) { programTimeline.innerHTML = defaultTimelineMarkup; return; }
+        const cards = moments.map((moment, index) => {
+          const article = document.createElement('article');
+          article.className = `royal-card rounded-3xl p-7 text-center${index === 1 ? ' border-amber-200/55' : ''}`;
+          const kicker = document.createElement('span');
+          kicker.className = 'inline-block px-3.5 py-1 rounded-full bg-amber-300/15 border border-amber-300/35 font-cinzel text-xs font-bold text-amber-200 tracking-wider';
+          kicker.textContent = `MOMENT ${String(index + 1).padStart(2, '0')}`;
+          const heading = document.createElement('h3');
+          heading.className = `font-cinzel font-bold text-xl mt-4${index === 1 ? ' gold-foil' : ' text-amber-50'}`;
+          heading.textContent = moment;
+          article.append(kicker, heading);
+          return article;
+        });
+        programTimeline.replaceChildren(...cards);
+      }
+
+      function renderInvitationState() {
+        const setText = (id, val) => {
+          const el = document.getElementById(id);
+          if (el) el.textContent = val;
+        };
+
+        setText('sealMilestone', state.milestone);
+        setText('heroMilestone', state.milestone);
+        setText('heroCoupleNames', state.coupleNames);
+        setText('footerSignature', state.coupleNames);
+        setText('heroDateTime', formatInvitationDateTime(state.dateISO, state.eventTime));
+        setText('heroVenue', state.venue);
+        setText('heroDressCode', state.dressCode);
+        setText('heroInvitationNote', state.invitationNote);
+        document.documentElement.style.setProperty('--invitation-accent', /^#[0-9a-f]{3,8}$/i.test(state.accentColor) ? state.accentColor : '#e6c26e');
+        const hostHeight = Number(state.viewportHeight);
+        if (Number.isFinite(hostHeight)) document.documentElement.style.setProperty('--invitation-hero-height', `${clamp(hostHeight, 320, 2400)}px`);
+        renderProgramTimeline(state.agenda);
+        updateCountdown();
+      }
+
+      function updateCountdown() {
+        const noteEl = document.getElementById('countdownStatusNote');
+        const parts = (state.dateISO || '').split('-');
+        let targetMs = NaN;
+
+        if (parts.length === 3 && isValidISODate(state.dateISO) && isValidTime(state.eventTime)) {
+          const yr = Number(parts[0]);
+          const mo = Number(parts[1]) - 1;
+          const dy = Number(parts[2]);
+          if (!Number.isNaN(yr) && !Number.isNaN(mo) && !Number.isNaN(dy)) {
+            const [hour, minute] = state.eventTime.split(':').map(Number);
+            targetMs = new Date(yr, mo, dy, hour, minute, 0).getTime();
+          }
+        }
+
+        const nowMs = Date.now();
+        const isValidFuture = !Number.isNaN(targetMs) && targetMs > nowMs;
+        const diffMs = isValidFuture ? targetMs - nowMs : 0;
+
+        if (noteEl) {
+          if (Number.isNaN(targetMs)) {
+            noteEl.textContent = 'The event date is being updated by the invitation editor.';
+          } else if (targetMs <= nowMs) {
+            noteEl.textContent = 'The celebration date has arrived — celebrating twenty-five golden years together!';
+          } else {
+            noteEl.textContent = 'Every moment brings us closer to celebrating twenty-five golden years together.';
+          }
+        }
+
+        const days = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+        const hours = Math.floor((diffMs / (1000 * 60 * 60)) % 24);
+        const mins = Math.floor((diffMs / (1000 * 60)) % 60);
+        const secs = Math.floor((diffMs / 1000) % 60);
+
+        const pad = (n) => String(n).padStart(2, '0');
+        const setNum = (id, val) => {
+          const el = document.getElementById(id);
+          if (el) el.textContent = pad(val);
+        };
+
+        setNum('cdDays', days);
+        setNum('cdHours', hours);
+        setNum('cdMinutes', mins);
+        setNum('cdSeconds', secs);
+      }
+
+      function escapeIcsText(str) {
+        return String(str || '')
+          .replace(/\\/g, '\\\\')
+          .replace(/\n/g, '\\n')
+          .replace(/;/g, '\\;')
+          .replace(/,/g, '\\,');
+      }
+
+      function downloadCalendarICS() {
+        try {
+          const dateStr = isValidISODate(state.dateISO) ? state.dateISO : getDefaultFutureISO();
+          const timeStr = isValidTime(state.eventTime) ? state.eventTime : DEFAULT_STATE.eventTime;
+          const [year, month, day] = dateStr.split('-').map(Number);
+          const [hour, minute] = timeStr.split(':').map(Number);
+          const startDate = new Date(year, month - 1, day, hour, minute);
+          const endDate = new Date(startDate.getTime() + 4 * 60 * 60 * 1000);
+          const toICSDateTime = (date) => date.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
+          const uidDate = `${dateStr.replace(/-/g, '')}T${timeStr.replace(':', '')}`;
+
+          const lines = [
+            'BEGIN:VCALENDAR',
+            'VERSION:2.0',
+            'PRODID:-//Royal Ballroom Anniversary//EN',
+            'BEGIN:VEVENT',
+            `UID:${uidDate}-anniversary@royalballroom.invite`,
+            `SUMMARY:${escapeIcsText(state.milestone + ' Anniversary — ' + state.coupleNames)}`,
+            `DTSTAMP:${toICSDateTime(new Date())}`,
+            `DTSTART:${toICSDateTime(startDate)}`,
+            `DTEND:${toICSDateTime(endDate)}`,
+            `LOCATION:${escapeIcsText(state.venue)}`,
+            `DESCRIPTION:${escapeIcsText(state.invitationNote + ' | Dress Code: ' + state.dressCode)}`,
+            'END:VEVENT',
+            'END:VCALENDAR'
+          ].join('\r\n');
+
+          const blob = new Blob([lines], { type: 'text/calendar;charset=utf-8' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = '25th-ballroom-anniversary.ics';
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+          showToast('Calendar file (.ics) downloaded');
+        } catch (_) {
+          showToast('Unable to download calendar file in this browser');
+        }
+      }
+
+      /* Share URL uses the current editor state and targets the real invitation route. */
+      function buildShareableUrl() {
+        const base = window.__ANNIVERSARY_SHARE_BASE__ || window.location.href.split('?')[0].split('#')[0];
+        const u = new URL(base);
+        u.searchParams.set('names', state.coupleNames);
+        u.searchParams.set('year', state.milestone);
+        u.searchParams.set('date', state.dateISO);
+        u.searchParams.set('dt', state.eventTime);
+        u.searchParams.set('venue', state.venue);
+        u.searchParams.set('dress', state.dressCode);
+        u.searchParams.set('note', state.invitationNote);
+        u.searchParams.set('agenda', Array.isArray(state.agenda) ? state.agenda.join(', ') : '');
+        u.searchParams.set('color', state.accentColor);
+        return u.toString();
+      }
+
+      function copyShareableLink() {
+        const linkText = buildShareableUrl();
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = linkText;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.left = '-9999px';
+          document.body.appendChild(ta);
+          ta.select();
+          const ok = document.execCommand('copy');
+          document.body.removeChild(ta);
+          showToast(ok ? 'Shareable link copied to clipboard' : 'Share link ready');
+        } catch (_) {
+          showToast('Copy link from address bar');
+        }
+      }
+
+      /* ----------------------------------------------------------------------
+         RESILIENT DELEGATED EVENT LISTENERS (FIRST-TAP GUARANTEED)
+         ---------------------------------------------------------------------- */
+      document.addEventListener('click', (e) => {
+        const target = e.target;
+        if (!target || typeof target.closest !== 'function') return;
+
+        if (target.closest('#unveilSealBtn')) {
+          unveilInvitation(e.clientX, e.clientY, true);
+          return;
+        }
+
+        if (target.closest('#skipCurtainBtn')) {
+          unveilInvitation(e.clientX, e.clientY, false);
+          return;
+        }
+
+        if (target.closest('#musicToggleBtn')) {
+          emitBurst(e.clientX, e.clientY, 22);
+          setSoundState(!soundOn, !soundOn);
+          return;
+        }
+
+        if (target.closest('#copyShareUrlBtn')) {
+          copyShareableLink();
+          return;
+        }
+
+        if (target.closest('#heroCalendarBtn') || target.closest('#cardCalendarBtn')) {
+          emitBurst(e.clientX, e.clientY, 32);
+          downloadCalendarICS();
+          return;
+        }
+
+        if (target.closest('#heroRsvpCta')) {
+          emitBurst(e.clientX, e.clientY, 24);
+        }
+      });
+
+      // Send RSVP through the project's existing API, and persist a blessing after confirmation.
+      const rsvpForm = document.getElementById('rsvpForm');
+      if (rsvpForm) {
+        const namedInput = (id) => document.getElementById(id);
+        const updateCounter = (inputId, counterId, max) => {
+          const input = namedInput(inputId);
+          const counter = namedInput(counterId);
+          if (!input || !counter) return;
+          const update = () => { counter.textContent = `${input.value.length}/${max}`; };
+          input.addEventListener('input', update);
+          update();
+        };
+        updateCounter('guestName', 'guestNameCounter', 120);
+        updateCounter('guestDietary', 'guestDietaryCounter', 500);
+        updateCounter('guestWish', 'guestWishCounter', 1000);
+        rsvpForm.addEventListener('reset', () => window.setTimeout(() => {
+          [['guestName', 'guestNameCounter'], ['guestDietary', 'guestDietaryCounter'], ['guestWish', 'guestWishCounter']].forEach(([inputId, counterId]) => {
+            const input = namedInput(inputId);
+            const counter = namedInput(counterId);
+            if (input && counter) counter.textContent = `${input.value.length}/${input.maxLength}`;
+          });
+        }, 0));
+
+        const guestCountInput = namedInput('guestParty');
+        const setGuestCount = (next) => {
+          if (!guestCountInput) return;
+          const numeric = Number.parseInt(String(next), 10);
+          guestCountInput.value = String(clamp(Number.isFinite(numeric) ? numeric : 1, 1, 20));
+        };
+        namedInput('guestCountMinus')?.addEventListener('click', () => setGuestCount(Number(guestCountInput?.value || 1) - 1));
+        namedInput('guestCountPlus')?.addEventListener('click', () => setGuestCount(Number(guestCountInput?.value || 1) + 1));
+        guestCountInput?.addEventListener('change', () => setGuestCount(guestCountInput.value));
+
+        rsvpForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const nameInput = namedInput('guestName');
+          const emailInput = namedInput('guestEmail');
+          const phoneInput = namedInput('guestPhone');
+          const partyInput = namedInput('guestParty');
+          const dietaryInput = namedInput('guestDietary');
+          const wishInput = namedInput('guestWish');
+          const checkedRadio = rsvpForm.querySelector('input[name="rsvpStatus"]:checked');
+
+          const guestName = nameInput ? safeText(nameInput.value, '', 120) : '';
+          if (!guestName) {
+            showToast('Please enter your name');
+            if (nameInput) nameInput.focus();
+            return;
+          }
+
+          const count = Number(partyInput?.value || 1);
+          if (!Number.isInteger(count) || count < 1 || count > 20) {
+            showToast('Choose between 1 and 20 guests');
+            partyInput?.focus();
+            return;
+          }
+          if (emailInput?.value.trim() && !emailInput.validity.valid) {
+            showToast('Enter a valid email address');
+            emailInput.focus();
+            return;
+          }
+          const status = checkedRadio && ['ATTENDING', 'DECLINED', 'MAYBE'].includes(checkedRadio.value) ? checkedRadio.value : 'ATTENDING';
+          const email = safeText(emailInput?.value || '', '', 254);
+          const phone = safeText(phoneInput?.value || '', '', 40);
+          const dietary = safeText(dietaryInput?.value || '', '', 500);
+          const wish = safeText(wishInput?.value || '', '', 1000);
+          if (window.__ANNIVERSARY_PREVIEW__) { showToast('RSVP is available on the published invitation'); return; }
+          if (window.parent === window) {
+            const localStatus = status === 'ATTENDING' ? 'Joyfully Attending' : status === 'DECLINED' ? 'Regretfully Decline' : 'Sending Warm Wishes';
+            if (wish) blessingsList.unshift({ name: guestName, party: `${count} ${count === 1 ? 'Guest' : 'Guests'}`, status: localStatus, wish });
+            blessingsList = blessingsList.slice(0, 50);
+            const stored = saveStoredBlessings(blessingsList);
+            renderBlessingsWall();
+            const noticeEl = document.getElementById('rsvpNotice');
+            if (noticeEl) { noticeEl.textContent = stored ? 'Thank you — your RSVP and blessing have been saved to the Blessings Wall.' : 'Your blessing is visible for this session; browser storage is unavailable.'; noticeEl.classList.remove('hidden'); }
+            rsvpForm.reset();
+            emitBurst(window.innerWidth / 2, window.innerHeight / 2, 60);
+            playConfirmationChime();
+            showToast('RSVP & blessing added');
+            return;
+          }
+          const submitButton = rsvpForm.querySelector('button[type="submit"]');
+          if (submitButton) { submitButton.disabled = true; submitButton.dataset.originalText = submitButton.textContent || ''; submitButton.textContent = 'Sending…'; }
+          window.parent.postMessage({ type: 'einvite:anniversary-rsvp', payload: { guestName, status, guestCount: count, ...(email ? { email } : {}), ...(phone ? { phone } : {}), ...(dietary ? { dietary } : {}), ...(wish ? { message: wish } : {}) } }, window.location.origin);
+        });
+      }
+
+      const reportDocumentHeight = () => window.parent.postMessage({ type: 'einvite:anniversary-height', height: Math.min(20000, Math.max(1200, document.documentElement.scrollHeight)) }, window.location.origin);
+      window.addEventListener('message', (event) => {
+        if (event.origin !== window.location.origin || event.source !== window.parent || !event.data || typeof event.data !== 'object') return;
+        if (event.data.type === 'einvite:anniversary-update' && event.data.payload && typeof event.data.payload === 'object') {
+          const next = event.data.payload;
+          state.coupleNames = safeText(next.coupleNames, DEFAULT_STATE.coupleNames, 120);
+          state.milestone = safeText(next.milestone, DEFAULT_STATE.milestone, 30);
+          state.dateISO = isValidISODate(next.dateISO) ? next.dateISO : DEFAULT_STATE.dateISO;
+          state.eventTime = isValidTime(next.eventTime) ? next.eventTime : DEFAULT_STATE.eventTime;
+          state.venue = safeText(next.venue, DEFAULT_STATE.venue, 180);
+          state.dressCode = safeText(next.dressCode, DEFAULT_STATE.dressCode, 140);
+          state.invitationNote = safeText(next.invitationNote, DEFAULT_STATE.invitationNote, 500);
+          state.agenda = Array.isArray(next.agenda) ? next.agenda.map((item) => safeText(item, '', 120)).filter(Boolean).slice(0, 12) : null;
+          state.accentColor = typeof next.accentColor === 'string' && /^#[0-9a-f]{3,8}$/i.test(next.accentColor) ? next.accentColor : DEFAULT_STATE.accentColor;
+          const hostHeight = Number(next.viewportHeight);
+          if (Number.isFinite(hostHeight)) state.viewportHeight = clamp(hostHeight, 320, 2400);
+          state.blessingsLoading = Boolean(next.blessingsLoading);
+          state.blessingsError = safeText(next.blessingsError, '', 180);
+          if (Array.isArray(next.blessings)) {
+            blessingsList = next.blessings.filter((row) => row && typeof row === 'object' && typeof row.message === 'string' && row.message.trim()).map((row) => {
+              const guestCount = clamp(Number(row.guestCount) || 1, 1, 20);
+              const status = row.status === 'ATTENDING' ? 'Joyfully Attending' : row.status === 'DECLINED' ? 'Regretfully Decline' : 'Sending Warm Wishes';
+              return { name: safeText(row.guestName, 'Guest', 120), party: `${guestCount} ${guestCount === 1 ? 'Guest' : 'Guests'}`, status, wish: safeText(row.message, '', 500) };
+            }).slice(0, 50);
+            saveStoredBlessings(blessingsList);
+          }
+          renderInvitationState();
+          renderBlessingsWall();
+          reportDocumentHeight();
+          return;
+        }
+        if (event.data.type === 'einvite:anniversary-rsvp-result') {
+          const button = rsvpForm && rsvpForm.querySelector('button[type="submit"]');
+          if (button) { button.disabled = false; button.textContent = button.dataset.originalText || 'Send RSVP & Blessing'; }
+          if (!event.data.ok) { showToast(safeText(event.data.error, 'We couldn’t send your RSVP. Please try again.', 180)); return; }
+          const response = event.data.payload || {};
+          const guestCount = clamp(Number(response.guestCount) || 1, 1, 20);
+          const statusText = response.status === 'ATTENDING' ? 'Joyfully Attending' : response.status === 'DECLINED' ? 'Regretfully Decline' : 'Sending Warm Wishes';
+          blessingsList.unshift({ name: safeText(response.guestName, 'Guest', 120), party: `${guestCount} ${guestCount === 1 ? 'Guest' : 'Guests'}`, status: statusText, wish: safeText(response.message, '', 500) });
+          blessingsList = blessingsList.slice(0, 50);
+          const stored = saveStoredBlessings(blessingsList);
+          renderBlessingsWall();
+          const noticeEl = document.getElementById('rsvpNotice');
+          if (noticeEl) { noticeEl.textContent = stored ? 'Thank you — your RSVP and blessing have been saved to the Blessings Wall.' : 'Your RSVP was sent; the blessing is visible for this session.'; noticeEl.classList.remove('hidden'); }
+          if (rsvpForm) rsvpForm.reset();
+          emitBurst(window.innerWidth / 2, window.innerHeight / 2, 60);
+          playConfirmationChime();
+          showToast('RSVP & blessing added');
+        }
+      });
+      if ('ResizeObserver' in window) new ResizeObserver(reportDocumentHeight).observe(document.documentElement);
+      window.addEventListener('load', reportDocumentHeight, { once: true });
+      window.addEventListener('resize', () => {
+        if (window.parent === window) {
+          state.viewportHeight = window.innerHeight;
+          document.documentElement.style.setProperty('--invitation-hero-height', `${clamp(state.viewportHeight, 320, 2400)}px`);
+        }
+        reportDocumentHeight();
+      });
+
+      // Subtle Desktop Hero Parallax
+      const heroBox = document.getElementById('heroParallaxBox');
+      if (heroBallroomEl && heroBox) {
+        heroBallroomEl.addEventListener('mousemove', (e) => {
+          if (window.innerWidth < 768) return;
+          const dx = (window.innerWidth / 2 - e.pageX) / 55;
+          const dy = (window.innerHeight / 2 - e.pageY) / 55;
+          heroBox.style.transform = `translate3d(${dx}px, ${dy}px, 0)`;
+        });
+      }
+
+      // Initial Render & Scroll Reveal
+      renderInvitationState();
+      renderBlessingsWall();
+      reportDocumentHeight();
+      const countdownTimer = setInterval(updateCountdown, 1000);
+      window.addEventListener('pagehide', () => {
+        clearInterval(countdownTimer);
+        clearInterval(melodyTimer);
+        cancelAnimationFrame(animationFrameId);
+        try { if (audioCtx && audioCtx.state !== 'closed') audioCtx.close(); } catch (_) {}
+      }, { once: true });
+
+      const revealTargets = document.querySelectorAll('.reveal-item');
+      if ('IntersectionObserver' in window) {
+        const observer = new IntersectionObserver((entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              entry.target.classList.add('is-shown');
+              observer.unobserve(entry.target);
+            }
+          });
+        }, { threshold: 0.08 });
+        revealTargets.forEach((el) => observer.observe(el));
+      } else {
+        revealTargets.forEach((el) => el.classList.add('is-shown'));
+      }
+    })();
+  </script>
+</body>
+</html>

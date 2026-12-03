@@ -25,6 +25,10 @@
       "value": ""
     },
     {
+      "key": "otherEventId",
+      "value": ""
+    },
+    {
       "key": "templateId",
       "value": ""
     },
@@ -38,6 +42,10 @@
     },
     {
       "key": "customerPassword",
+      "value": ""
+    },
+    {
+      "key": "newPassword",
       "value": ""
     }
   ],
@@ -338,6 +346,183 @@
         ],
         "url": "{{baseUrl}}/rsvp/event/{{eventId}}/csv"
       }
+    },
+    {
+      "name": "POST /auth/password",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{customerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/auth/password",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n \"currentPassword\": \"{{customerPassword}}\",\n \"newPassword\": \"{{newPassword}}\"\n}"
+        }
+      }
+    },
+    {
+      "name": "GET /rsvp/public/{{eventSlug}}",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/rsvp/public/{{eventSlug}}"
+      }
+    },
+    {
+      "name": "POST /events (customer-owned event)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{customerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/events",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n \"templateId\": \"{{templateId}}\",\n \"title\": \"My invitation\",\n \"date\": \"2027-05-01T10:00:00Z\",\n \"venue\": \"Hall\",\n \"data\": {}\n}"
+        }
+      }
+    },
+    {
+      "name": "PATCH /events/{{eventId}} (customer publish denied)",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{customerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/events/{{eventId}}",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n \"published\": true\n}"
+        }
+      }
+    },
+    {
+      "name": "GET /rsvp/event/{{eventId}}/page?page=1&pageSize=25",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{customerToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/rsvp/event/{{eventId}}/page?page=1&pageSize=25"
+      }
+    },
+    {
+      "name": "GET /rsvp/event/{{otherEventId}} (ownership check, expect 403)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{customerToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/rsvp/event/{{otherEventId}}"
+      }
+    },
+    {
+      "name": "POST /media/audio",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{customerToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/media/audio",
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "file",
+              "type": "file",
+              "src": []
+            }
+          ]
+        }
+      }
+    },
+    {
+      "description": "Admin only. Store the returned id in templateId for update/delete requests.",
+      "name": "POST /events/templates (admin create)",
+      "request": {
+        "header": [
+          {
+            "value": "Bearer {{adminToken}}",
+            "key": "Authorization"
+          },
+          {
+            "value": "application/json",
+            "key": "Content-Type"
+          }
+        ],
+        "url": "{{baseUrl}}/events/templates",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n \"name\": \"Garden Celebration\",\n \"category\": \"WEDDING\",\n \"renderer\": \"wedding-3d\",\n \"description\": \"A garden wedding design\",\n \"previewImage\": \"/images/wedding.png\",\n \"config\": {},\n \"active\": true\n}"
+        },
+        "method": "POST"
+      }
+    },
+    {
+      "request": {
+        "header": [
+          {
+            "value": "Bearer {{adminToken}}",
+            "key": "Authorization"
+          },
+          {
+            "value": "application/json",
+            "key": "Content-Type"
+          }
+        ],
+        "url": "{{baseUrl}}/events/templates/{{templateId}}",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n \"description\": \"Updated template description\",\n \"active\": true\n}"
+        },
+        "method": "PATCH"
+      },
+      "name": "PATCH /events/templates/{{templateId}} (admin update/enable)"
+    },
+    {
+      "request": {
+        "header": [
+          {
+            "value": "Bearer {{adminToken}}",
+            "key": "Authorization"
+          }
+        ],
+        "url": "{{baseUrl}}/events/templates/{{templateId}}",
+        "description": "Returns 409 when any event uses this template; disable assigned templates instead.",
+        "method": "DELETE"
+      },
+      "name": "DELETE /events/templates/{{templateId}} (admin, unassigned only)"
     }
   ]
 }

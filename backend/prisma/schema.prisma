@@ -38,11 +38,15 @@ model User {
 }
 
 model InvitationTemplate {
-  id       String   @id @default(uuid())
-  name     String
-  category Category
-  renderer String
-  events   Event[]
+  id           String   @id @default(uuid())
+  name         String
+  category     Category
+  renderer     String
+  active       Boolean  @default(true)
+  description  String?
+  previewImage String?
+  config       Json?
+  events        Event[]
 }
 
 model Event {

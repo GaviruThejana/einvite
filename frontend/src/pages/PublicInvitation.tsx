@@ -13,11 +13,16 @@ import {
 } from 'framer-motion';
 import type { MotionValue, PanInfo, Variants } from 'framer-motion';
 import { getPublicInvitation } from '../services/invitations';
-import { submitRsvp } from '../services/rsvps';
+import { listPublicBlessings, submitRsvp } from '../services/rsvps';
+import type { PublicBlessing } from '../services/rsvps';
 import { useCountdown } from '../hooks/useCountdown';
 import { media } from '../services/api';
 import type { EventData } from '../types/models';
 import { emailIsValid, getApiMessage } from '../utils/format';
+import { CorporateInvitationPreview } from '../components/CorporateInvitationPreview';
+import type { CorporateInvitationVisualState } from '../components/CorporateInvitationPreview';
+import { EngagementInvitation } from '../components/EngagementInvitation';
+import { EventMusic } from '../components/EventMusic';
 
 /* ───────────────────────── Types ───────────────────────── */
 
@@ -28,8 +33,9 @@ type Invitation = {
   date: string;
   venue: string;
   data: EventData;
-  template: { category: string };
+  template: { id?: string; category: string; name?: string; renderer?: string };
 };
+const InvitationPreviewContext = createContext(false);
 type Status = 'ATTENDING' | 'DECLINED' | 'MAYBE';
 type RsvpDraft = {
   guestName: string;
@@ -39,6 +45,8 @@ type RsvpDraft = {
   guestCount: string;
   dietary: string;
   message: string;
+  organization: string;
+  accessTier: 'STANDARD' | 'VIP' | 'EXECUTIVE';
 };
 
 /* ───────────────────────── Helpers ───────────────────────── */
@@ -58,14 +66,22 @@ const errMsg = (err: unknown, fallback: string) => {
 const spring = { type: 'spring' as const, stiffness: 120, damping: 16 };
 
 const THEME: Record<string, { bg: string; ink: string; accent: string }> = {
-  WEDDING: { bg: 'bg-gradient-to-b from-[#fbf6ea] via-[#f6ecd6] to-[#ecdcb4]', ink: 'text-amber-900/70', accent: '#b8902b' },
-  BIRTHDAY: { bg: 'bg-gradient-to-br from-violet-200 via-fuchsia-100 to-orange-100', ink: 'text-fuchsia-900/70', accent: '#d946ef' },
+  WEDDING: { bg: 'bg-[#0a0103]', ink: 'text-amber-100/70', accent: '#b8902b' },
+  BIRTHDAY: { bg: 'bg-[#fbf8ef]', ink: 'text-[#203f36]/75', accent: '#a18244' },
   ENGAGEMENT: { bg: 'bg-gradient-to-br from-slate-950 via-indigo-950 to-rose-950', ink: 'text-white/60', accent: '#c4b5fd' },
   ANNIVERSARY: { bg: 'bg-gradient-to-br from-zinc-950 via-slate-900 to-stone-900', ink: 'text-white/60', accent: '#e7c766' },
   CORPORATE: { bg: 'bg-gradient-to-b from-slate-100 via-slate-200 to-slate-300', ink: 'text-slate-600', accent: '#2563eb' },
 };
+const DEFAULT_WEDDING_VIDEO = '/vedio/1202.mp4';
 const themeOf = (e: Invitation) => THEME[e.template?.category] ?? THEME.CORPORATE;
 const accentOf = (e: Invitation) => str(e.data?.color) || themeOf(e).accent;
+
+function isCorporateMeeting(e: Invitation) {
+  const category = str(e.template?.category).toUpperCase();
+  if (['WEDDING', 'BIRTHDAY', 'ENGAGEMENT', 'ANNIVERSARY'].includes(category)) return false;
+  const templateIdentity = `${e.template?.name ?? ''} ${e.template?.renderer ?? ''}`.toUpperCase();
+  return category === 'CORPORATE' || /CORPORATE|MEETING/.test(`${category} ${templateIdentity}`) || (category === '' && /^meeting-/i.test(e.slug));
+}
 
 /* ───────────────────────── 3D tilt + parallax ───────────────────────── */
 
@@ -77,12 +93,14 @@ function Tilt({
   gyro = false,
   round = 'rounded-3xl',
   className = '',
+  glareTint,
 }: {
   children: ReactNode;
   max?: number;
   gyro?: boolean;
   round?: string;
   className?: string;
+  glareTint?: string;
 }) {
   const reduce = useReducedMotion();
   const ref = useRef<HTMLDivElement>(null);
@@ -95,7 +113,7 @@ function Tilt({
   const rotateX = useTransform(sy, [0, 1], [max, -max]);
   const gx = useTransform(sx, (v) => `${v * 100}%`);
   const gy = useTransform(sy, (v) => `${v * 100}%`);
-  const glare = useMotionTemplate`radial-gradient(circle at ${gx} ${gy}, rgba(255,255,255,0.38), rgba(255,255,255,0.08) 35%, transparent 60%)`;
+  const glare = useMotionTemplate`radial-gradient(circle at ${gx} ${gy}, ${glareTint || 'rgba(255,255,255,0.38)'}, ${glareTint ? 'transparent 55%' : 'rgba(255,255,255,0.08) 35%, transparent 60%'})`;
 
   useEffect(() => {
     if (!gyro || reduce) return;
@@ -281,13 +299,13 @@ function Cell({ v, label, dark }: { v: number; label: string; dark: boolean }) {
   );
 }
 
-function Countdown({ date, dark = false }: { date: string; dark?: boolean }) {
+function Countdown({ date, dark = false, doneText = 'The moment is here.', timerLabel = 'Time until the event' }: { date: string; dark?: boolean; doneText?: string; timerLabel?: string }) {
   const p = toParts(useCountdown(date));
   if (!p) return null;
   if (p.done)
-    return <p className={`font-serif text-lg italic ${dark ? 'text-white/90' : 'text-stone-700'}`}>The moment is here.</p>;
+    return <p className={`font-serif text-lg italic ${dark ? 'text-white/90' : 'text-stone-700'}`}>{doneText}</p>;
   return (
-    <div className="flex items-start justify-center gap-2 sm:gap-3" role="timer" aria-label="Time until the event">
+    <div className="flex items-start justify-center gap-2 sm:gap-3" role="timer" aria-live={timerLabel ? 'off' : undefined} aria-label={timerLabel || 'Time until the event'}>
       <Cell v={p.d} label="Days" dark={dark} />
       <Cell v={p.h} label="Hours" dark={dark} />
       <Cell v={p.m} label="Minutes" dark={dark} />
@@ -298,7 +316,14 @@ function Countdown({ date, dark = false }: { date: string; dark?: boolean }) {
 
 /* ───────────────────────── Lightbox + Gallery ───────────────────────── */
 
-function Lightbox({ images, index, onClose, onIndex }: { images: string[]; index: number; onClose: () => void; onIndex: (i: number) => void }) {
+function birthdayDemoArt(i: number) {
+  const palettes = [['#153f35', '#a18244'], ['#c98f7a', '#fbf8ef'], ['#a18244', '#153f35'], ['#e4d6b1', '#c98f7a'], ['#0f2e27', '#e4d6b1'], ['#c98f7a', '#153f35']];
+  const pair = palettes[Math.abs(i) % palettes.length];
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='600' height='600'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='${pair[0]}'/><stop offset='1' stop-color='${pair[1]}'/></linearGradient></defs><rect width='600' height='600' fill='url(#g)'/><circle cx='${150 + i * 50}' cy='220' r='120' fill='#fff' fill-opacity='.14'/><circle cx='430' cy='${420 - i * 20}' r='170' fill='#fff' fill-opacity='.1'/><circle cx='300' cy='300' r='46' fill='none' stroke='#fff' stroke-opacity='.5' stroke-width='3'/></svg>`;
+  return `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`;
+}
+
+function Lightbox({ images, index, onClose, onIndex, birthdayTheme = false, title = 'Event' }: { images: string[]; index: number; onClose: () => void; onIndex: (i: number) => void; birthdayTheme?: boolean; title?: string }) {
   const [dir, setDir] = useState(1);
   const closeRef = useRef<HTMLButtonElement>(null);
   const go = useCallback(
@@ -325,6 +350,13 @@ function Lightbox({ images, index, onClose, onIndex }: { images: string[]; index
       if (ev.key === 'Escape') onClose();
       else if (ev.key === 'ArrowRight') go(1);
       else if (ev.key === 'ArrowLeft') go(-1);
+      else if (birthdayTheme && ev.key === 'Tab') {
+        const controls = Array.from(document.querySelectorAll<HTMLButtonElement>('.birthday-lightbox button:not([hidden])'));
+        if (!controls.length) return;
+        const current = controls.indexOf(document.activeElement as HTMLButtonElement);
+        ev.preventDefault();
+        controls[(current + (ev.shiftKey ? -1 : 1) + controls.length) % controls.length].focus();
+      }
     };
     window.addEventListener('keydown', k);
     return () => window.removeEventListener('keydown', k);
@@ -342,13 +374,13 @@ function Lightbox({ images, index, onClose, onIndex }: { images: string[]; index
       role="dialog"
       aria-modal="true"
       aria-label="Photo gallery"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-4"
+      className={`fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-4 ${birthdayTheme ? 'birthday-lightbox' : ''}`}
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       onClick={onClose}
     >
-      <button ref={closeRef} type="button" onClick={onClose} aria-label="Close gallery" className={`${btn} absolute right-4 top-4`}>
+      <button ref={closeRef} type="button" onClick={onClose} aria-label="Close gallery" className={`${btn} birthday-lightbox-close absolute right-4 top-4`}>
         ✕
       </button>
       <span className="absolute left-4 top-6 text-sm text-white/80">
@@ -363,7 +395,7 @@ function Lightbox({ images, index, onClose, onIndex }: { images: string[]; index
               ev.stopPropagation();
               go(-1);
             }}
-            className={`${btn} absolute left-3 top-1/2 -translate-y-1/2`}
+            className={`${btn} birthday-lightbox-prev absolute left-3 top-1/2 -translate-y-1/2`}
           >
             ‹
           </button>
@@ -374,7 +406,7 @@ function Lightbox({ images, index, onClose, onIndex }: { images: string[]; index
               ev.stopPropagation();
               go(1);
             }}
-            className={`${btn} absolute right-3 top-1/2 -translate-y-1/2`}
+            className={`${btn} birthday-lightbox-next absolute right-3 top-1/2 -translate-y-1/2`}
           >
             ›
           </button>
@@ -384,7 +416,6 @@ function Lightbox({ images, index, onClose, onIndex }: { images: string[]; index
         <motion.img
           key={index}
           src={media(images[index])}
-          alt={`Event photo ${index + 1}`}
           custom={dir}
           variants={{
             enter: (d: number) => ({ opacity: 0, x: d * 70, scale: 0.94 }),
@@ -400,7 +431,9 @@ function Lightbox({ images, index, onClose, onIndex }: { images: string[]; index
           dragElastic={0.3}
           onDragEnd={onDragEnd}
           onClick={(ev) => ev.stopPropagation()}
-          className="max-h-[82vh] max-w-full select-none rounded-xl object-contain shadow-2xl"
+          alt={birthdayTheme ? `${title} celebration moment ${index + 1}` : ''}
+          onError={birthdayTheme ? (event) => { const image = event.currentTarget; if (image.dataset.fallback) return; image.dataset.fallback = 'true'; image.src = birthdayDemoArt(index); } : undefined}
+          className={`max-h-[82vh] max-w-full select-none rounded-xl object-contain shadow-2xl ${birthdayTheme ? 'birthday-lightbox-image' : ''}`}
           draggable={false}
         />
       </AnimatePresence>
@@ -409,7 +442,7 @@ function Lightbox({ images, index, onClose, onIndex }: { images: string[]; index
   );
 }
 
-function Gallery({ images }: { images: string[] }) {
+function Gallery({ images, birthdayTheme = false, title = 'Event' }: { images: string[]; birthdayTheme?: boolean; title?: string }) {
   const [open, setOpen] = useState<number | null>(null);
   const close = useCallback(() => setOpen(null), []);
   return (
@@ -421,16 +454,16 @@ function Gallery({ images }: { images: string[] }) {
             type="button"
             onClick={() => setOpen(i)}
             aria-label={`Open photo ${i + 1} of ${images.length}`}
-            whileHover={{ y: -6, rotateX: 6, rotateY: -5, scale: 1.04 }}
+            whileHover={birthdayTheme ? { y: -6, rotateX: 5, rotateY: -4, scale: 1.03 } : { y: -6, rotateX: 6, rotateY: -5, scale: 1.04 }}
             whileTap={{ scale: 0.97 }}
-            transition={spring}
+            transition={birthdayTheme ? { duration: 0.4, ease: [0.2, 0.8, 0.2, 1] } : spring}
             className="aspect-square overflow-hidden rounded-2xl shadow-md outline-none ring-offset-2 focus-visible:ring-2 focus-visible:ring-stone-700 hover:shadow-xl"
           >
-            <img src={media(u)} alt="" loading="lazy" className="h-full w-full object-cover" />
+            <img src={media(u)} alt={birthdayTheme ? `${title} celebration moment ${i + 1}` : ''} loading="lazy" className="h-full w-full object-cover" onError={birthdayTheme ? (event) => { const image = event.currentTarget; if (image.dataset.fallback) return; image.dataset.fallback = 'true'; image.src = birthdayDemoArt(i); } : undefined} />
           </motion.button>
         ))}
       </div>
-      <AnimatePresence>{open !== null && <Lightbox images={images} index={open} onClose={close} onIndex={setOpen} />}</AnimatePresence>
+      <AnimatePresence>{open !== null && <Lightbox images={images} index={open} onClose={close} onIndex={setOpen} birthdayTheme={birthdayTheme} title={title} />}</AnimatePresence>
     </>
   );
 }
@@ -533,301 +566,653 @@ function Details({ e }: { e: Invitation }) {
 
 const hint = (dark: boolean) => `text-sm ${dark ? 'text-white/70' : 'text-stone-500'}`;
 
-function Wedding({ e }: { e: Invitation }) {
+function Wedding({ e, slug }: { e: Invitation; slug: string }) {
+  const previewMode = useContext(InvitationPreviewContext);
   const [open, setOpen] = useState(false);
+  const [rsvpOpen, setRsvpOpen] = useState(false);
+  const [soundOn, setSoundOn] = useState(false);
+  const [videoFailed, setVideoFailed] = useState(false);
   const reduce = useReducedMotion();
-  const flap = 'linear-gradient(180deg,#ecd9a2,#d9b66b)';
-  const gold: CSSProperties = {
-    backgroundImage: 'linear-gradient(135deg,#7a5a14,#d4af37 40%,#f5e6a8 55%,#a8801f)',
-    WebkitBackgroundClip: 'text',
-    backgroundClip: 'text',
-    color: 'transparent',
-    textShadow: 'none',
-  };
-  return (
-    <div>
-      <motion.div
-        initial={false}
-        animate={open ? { height: 0, opacity: 0 } : { height: 'auto', opacity: 1 }}
-        transition={{ delay: open ? 1.3 : 0, duration: 0.5 }}
-        style={{ pointerEvents: open ? 'none' : 'auto' }}
-      >
-        <Tilt max={7} round="rounded-lg">
-          <div className="relative mx-auto aspect-[3/2] w-full max-w-md" style={{ transformStyle: 'preserve-3d' }}>
-            <div className="absolute inset-0 rounded-lg shadow-[0_30px_50px_-20px_rgba(120,85,20,.55)]" style={{ background: 'linear-gradient(160deg,#f1dfae,#d1ab5c)' }} />
-            <motion.div
-              aria-hidden
-              className="absolute inset-x-[7%] bottom-[8%] top-[12%] rounded-sm shadow"
-              style={{ background: 'linear-gradient(#fffdf6,#f4e9cf)', zIndex: 2 }}
-              animate={{ y: open ? '-42%' : '0%' }}
-              transition={{ delay: open ? 0.55 : 0, ...spring }}
-            />
-            <div aria-hidden className="absolute inset-0 rounded-lg" style={{ zIndex: 3 }}>
-              <div className="absolute inset-0" style={{ clipPath: 'polygon(0 0,50% 55%,0 100%)', background: 'linear-gradient(90deg,#d9b66b,#e6c982)' }} />
-              <div className="absolute inset-0" style={{ clipPath: 'polygon(100% 0,50% 55%,100% 100%)', background: 'linear-gradient(270deg,#d3ad5e,#e6c982)' }} />
-              <div className="absolute inset-0" style={{ clipPath: 'polygon(0 100%,50% 42%,100% 100%)', background: 'linear-gradient(0deg,#e8cf8e,#d6b266)' }} />
-            </div>
-            <motion.div
-              aria-hidden
-              className="absolute inset-x-0 top-0 h-[56%]"
-              style={{ transformOrigin: 'top', clipPath: 'polygon(0 0,100% 0,50% 100%)', background: flap, backfaceVisibility: 'visible' }}
-              animate={{ rotateX: open ? 180 : 0, zIndex: open ? 1 : 4 }}
-              transition={{ duration: reduce ? 0 : 0.8, ease: 'easeInOut' }}
-            />
-            <motion.button
-              type="button"
-              onClick={() => setOpen(true)}
-              aria-label="Break the seal and open the invitation"
-              className="absolute left-1/2 top-[56%] z-[5] grid h-[4.5rem] w-[4.5rem] -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full outline-none focus-visible:ring-4 focus-visible:ring-amber-200"
-              style={{
-                background: 'radial-gradient(circle at 35% 30%,#d8454f,#8d1423 70%)',
-                boxShadow: '0 6px 14px rgba(90,10,20,.5), inset 0 2px 4px rgba(255,255,255,.35), inset 0 -4px 8px rgba(0,0,0,.35)',
-              }}
-              animate={open ? { scale: 0.2, opacity: 0, rotate: 40 } : reduce ? {} : { scale: [1, 1.07, 1] }}
-              transition={open ? { duration: 0.35 } : { repeat: Infinity, duration: 2.4 }}
-              whileHover={{ scale: 1.1 }}
-            >
-              <span className="grid h-12 w-12 place-items-center rounded-full border border-white/25 font-serif text-xl text-red-100" style={{ textShadow: '0 -1px 0 rgba(0,0,0,.5)' }}>
-                {e.title.trim().charAt(0).toUpperCase() || '✦'}
-              </span>
-            </motion.button>
-          </div>
-        </Tilt>
-        <p className={`mt-6 text-center ${hint(false)}`}>Tap the seal to open</p>
-      </motion.div>
+  const bookRef = useRef<HTMLDivElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const audioContextRef = useRef<AudioContext | null>(null);
+  const playingNodesRef = useRef<OscillatorNode[]>([]);
+  const pointerX = useMotionValue(0);
+  const pointerY = useMotionValue(0);
+  const rotateX = useSpring(pointerX, { stiffness: 110, damping: 18 });
+  const rotateY = useSpring(pointerY, { stiffness: 110, damping: 18 });
 
-      <AnimatePresence>
-        {open && (
-          <motion.div
-            initial={{ rotateX: -90, opacity: 0 }}
-            animate={{ rotateX: 0, opacity: 1 }}
-            transition={{ delay: reduce ? 0 : 1.3, type: 'spring', stiffness: 60, damping: 14 }}
-            style={{ transformOrigin: 'top', perspective: 1200 }}
+  const imageUrl = str(e.data?.imageUrl);
+  const isVideoUrl = (url: string) => /\.(mp4|webm|ogg|mov)(?:[?#].*)?$/i.test(url);
+  const eventVideoUrl = str(e.data?.videoUrl) || (isVideoUrl(imageUrl) ? imageUrl : '');
+  const videoUrl = eventVideoUrl ? media(eventVideoUrl) || eventVideoUrl : DEFAULT_WEDDING_VIDEO;
+  const gallery = useMemo(() => {
+    const candidates = [imageUrl, ...(Array.isArray(e.data?.gallery) ? e.data.gallery.map(str) : [])];
+    return Array.from(new Set(candidates.filter(url => Boolean(url) && !isVideoUrl(url)))).slice(0, 8);
+  }, [e.data?.gallery, imageUrl]);
+  const posterUrl = media((imageUrl && !isVideoUrl(imageUrl) ? imageUrl : gallery[0]) || '') || undefined;
+  const accent = accentOf(e);
+  const closeRsvp = useCallback(() => setRsvpOpen(false), []);
+  const coupleTitle = str(e.title) || 'Kavya & Karthik';
+  const message = str(e.data?.message);
+  const dress = str(e.data?.dress);
+  const mapUrl = str(e.data?.mapUrl);
+  const agendaValue = e.data?.agenda;
+  const agenda = (Array.isArray(agendaValue) ? agendaValue.flatMap(value => str(value).split(',')) : typeof agendaValue === 'string' ? agendaValue.split(',') : []).map(str).filter(Boolean);
+  const blessing = message || 'Your gracious presence adds warmth and blessing to our celebration.';
+  const directionsUrl = (() => {
+    try {
+      const url = new URL(mapUrl);
+      return url.protocol === 'https:' || url.protocol === 'http:' ? url.toString() : '';
+    } catch {
+      return '';
+    }
+  })();
+  const dateLabel = useMemo(() => {
+    const date = new Date(e.date);
+    return Number.isNaN(date.getTime()) ? 'Date to be announced' : date.toLocaleString(undefined, { dateStyle: 'full', timeStyle: 'short' });
+  }, [e.date]);
+
+  const playTamilWeddingSound = useCallback((opening: boolean) => {
+    try {
+      const audioWindow = window as Window & { webkitAudioContext?: typeof AudioContext };
+      const Context = window.AudioContext || audioWindow.webkitAudioContext;
+      if (!Context) return;
+      const context = audioContextRef.current || (audioContextRef.current = new Context());
+      playingNodesRef.current.forEach(node => { try { node.stop(); } catch { /* already ended */ } });
+      playingNodesRef.current = [];
+      if (context.state === 'suspended') void context.resume().catch(() => undefined);
+
+      const now = context.currentTime;
+      const track = (node: OscillatorNode) => playingNodesRef.current.push(node);
+      const drone = (frequency: number, duration: number) => {
+        const oscillator = context.createOscillator();
+        const filter = context.createBiquadFilter();
+        const gain = context.createGain();
+        oscillator.type = 'sawtooth'; oscillator.frequency.setValueAtTime(frequency, now);
+        filter.type = 'lowpass'; filter.frequency.setValueAtTime(310, now);
+        gain.gain.setValueAtTime(0.0001, now); gain.gain.linearRampToValueAtTime(0.028, now + 0.22); gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+        oscillator.connect(filter); filter.connect(gain); gain.connect(context.destination); oscillator.start(now); oscillator.stop(now + duration + 0.05); track(oscillator);
+      };
+      drone(130.81, opening ? 2.1 : 0.9); drone(196, opening ? 2.1 : 0.9);
+
+      const phrase = opening
+        ? [{ freq: 261.63, start: 0, duration: 0.28 }, { freq: 293.66, start: 0.2, duration: 0.26 }, { freq: 329.63, start: 0.38, duration: 0.34 }, { freq: 392, start: 0.62, duration: 0.32 }, { freq: 440, start: 0.84, duration: 0.36 }, { freq: 523.25, start: 1.08, duration: 0.85 }]
+        : [{ freq: 440, start: 0, duration: 0.24 }, { freq: 392, start: 0.18, duration: 0.24 }, { freq: 329.63, start: 0.36, duration: 0.26 }, { freq: 261.63, start: 0.54, duration: 0.45 }];
+      phrase.forEach(note => {
+        const start = now + note.start;
+        const end = start + note.duration;
+        const oscillator = context.createOscillator();
+        const filter = context.createBiquadFilter();
+        const gain = context.createGain();
+        const vibrato = context.createOscillator();
+        const vibratoGain = context.createGain();
+        vibrato.frequency.setValueAtTime(5.6, start); vibratoGain.gain.setValueAtTime(5, start);
+        vibrato.connect(vibratoGain); vibratoGain.connect(oscillator.frequency);
+        oscillator.type = 'sawtooth'; oscillator.frequency.setValueAtTime(note.freq * 0.98, start); oscillator.frequency.exponentialRampToValueAtTime(note.freq, start + 0.065);
+        filter.type = 'lowpass'; filter.frequency.setValueAtTime(1600, start); filter.Q.value = 2;
+        gain.gain.setValueAtTime(0.0001, start); gain.gain.linearRampToValueAtTime(opening ? 0.075 : 0.05, start + 0.05); gain.gain.exponentialRampToValueAtTime(0.0001, end);
+        oscillator.connect(filter); filter.connect(gain); gain.connect(context.destination); vibrato.start(start); oscillator.start(start); vibrato.stop(end + 0.03); oscillator.stop(end + 0.03); track(oscillator); track(vibrato);
+      });
+      if (opening) {
+        const start = now + 1.08;
+        const bell = context.createOscillator();
+        const gain = context.createGain();
+        bell.type = 'sine'; bell.frequency.setValueAtTime(1046.5, start);
+        gain.gain.setValueAtTime(0.0001, start); gain.gain.linearRampToValueAtTime(0.03, start + 0.02); gain.gain.exponentialRampToValueAtTime(0.0001, start + 1.05);
+        bell.connect(gain); gain.connect(context.destination); bell.start(start); bell.stop(start + 1.08); track(bell);
+      }
+    } catch {
+      // Browser audio support and autoplay policies vary; the invitation remains usable without sound.
+    }
+  }, []);
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    video.muted = !soundOn;
+  }, [soundOn]);
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    if (!open || videoFailed) {
+      video.pause();
+      return;
+    }
+    video.load();
+    void video.play().catch(() => undefined);
+  }, [open, videoUrl, videoFailed]);
+  useEffect(() => setVideoFailed(false), [videoUrl]);
+
+  useEffect(() => () => {
+    playingNodesRef.current.forEach(node => { try { node.stop(); } catch { /* already ended */ } });
+    const context = audioContextRef.current;
+    if (context && context.state !== 'closed') void context.close().catch(() => undefined);
+  }, []);
+
+  const setCardOpen = (next: boolean) => {
+    if (open === next) return;
+    setOpen(next);
+    playTamilWeddingSound(next);
+  };
+  const onPointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (reduce) return;
+    const bounds = bookRef.current?.getBoundingClientRect();
+    if (!bounds) return;
+    pointerX.set(-((event.clientY - bounds.top) / bounds.height - 0.5) * 4);
+    pointerY.set(((event.clientX - bounds.left) / bounds.width - 0.5) * 4);
+  };
+  const resetTilt = () => { pointerX.set(0); pointerY.set(0); };
+  const style = {
+    '--wedding-accent': accent,
+    '--wedding-highlight': '#fae09b',
+  } as CSSProperties;
+
+  return (
+    <section className="tamil-wedding" style={style}>
+      <style>{`
+        .tamil-wedding{position:relative;z-index:10;width:100%;color:#fff8eb;font-family:Georgia,"Times New Roman",serif}
+        .tamil-wedding:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.04;background-image:repeating-linear-gradient(0deg,rgba(255,248,235,.5) 0 1px,transparent 1px 3px),repeating-linear-gradient(90deg,rgba(255,248,235,.5) 0 1px,transparent 1px 3px)}
+        .tamil-topbar{position:fixed;top:16px;left:16px;right:16px;z-index:50;display:flex;justify-content:space-between;align-items:center;gap:10px;pointer-events:none}
+        .tamil-pill{pointer-events:auto;display:inline-flex;min-height:40px;align-items:center;gap:7px;padding:9px 14px;border:1px solid color-mix(in srgb,var(--wedding-accent),transparent 20%);border-radius:999px;background:rgba(20,4,7,.9);color:var(--wedding-highlight);font:700 12px/1.2 system-ui,sans-serif;cursor:pointer;backdrop-filter:blur(8px);box-shadow:0 10px 24px rgba(0,0,0,.55)}
+        .tamil-pill:hover{background:rgba(56,10,18,.97)}.tamil-pill:focus-visible,.tamil-action:focus-visible,.tamil-rsvp:focus-visible,.tamil-close:focus-visible{outline:3px solid var(--wedding-highlight);outline-offset:3px}
+        .tamil-stage{position:relative;z-index:10;min-height:100vh;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:76px 16px 30px;gap:22px;perspective:2200px}
+        .tamil-book{position:relative;width:min(380px,92vw);height:540px;display:flex;align-items:stretch;justify-content:center;transform-style:preserve-3d;transition:width .8s cubic-bezier(.22,1,.36,1),transform .25s ease-out}
+        .tamil-shadow{position:absolute;left:6%;right:6%;bottom:-24px;height:34px;border-radius:50%;background:radial-gradient(ellipse,rgba(0,0,0,.92),transparent 72%);filter:blur(11px);pointer-events:none;z-index:0}
+        .tamil-left{position:relative;width:100%;height:540px;flex-shrink:0;overflow:hidden;border:1.5px solid color-mix(in srgb,var(--wedding-accent),transparent 12%);border-radius:16px;background:linear-gradient(150deg,#4b0d18,#24050a 72%,#150306);box-shadow:0 24px 60px rgba(0,0,0,.82),inset 0 0 0 3px #120205;transition:width .8s cubic-bezier(.22,1,.36,1),border-radius .8s cubic-bezier(.22,1,.36,1)}
+        .tamil-cover{position:absolute;inset:0;z-index:4;width:100%;height:100%;padding:15px;border:0;color:inherit;text-align:initial;cursor:pointer;background:radial-gradient(circle at 80% 18%,rgba(250,224,155,.15),transparent 45%),linear-gradient(145deg,#4b0d18,#26050b 70%,#150306)}
+        .tamil-cover-mat{width:100%;height:100%;padding:24px 16px;border:1px solid color-mix(in srgb,var(--wedding-accent),transparent 50%);border-radius:11px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;text-align:center;background:linear-gradient(145deg,rgba(75,13,24,.85),rgba(21,3,6,.94))}
+        .tamil-kicker{font:700 10px/1.4 system-ui,sans-serif;letter-spacing:2.5px;text-transform:uppercase;color:var(--wedding-accent)}
+        .tamil-seal{width:74px;height:74px;border:2px solid var(--wedding-highlight);border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 30% 28%,#fff0c2,var(--wedding-accent) 50%,#9c6712 92%);color:#1c0408;font:900 11px system-ui,sans-serif;letter-spacing:1.3px;text-transform:uppercase;box-shadow:0 10px 24px rgba(0,0,0,.55)}
+        .tamil-cover-title{color:var(--wedding-highlight);font-size:28px;line-height:1.2;overflow-wrap:anywhere}
+        .tamil-hint{margin-top:10px;color:rgba(255,248,235,.84);font:11px system-ui,sans-serif}
+        .tamil-video-layer{display:none;position:absolute;inset:0;width:100%;height:100%;animation:tamilPageReveal .5s ease both;background:#180408}
+        .tamil-video-layer.is-visible{display:block}
+        .tamil-video,.tamil-poster{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:brightness(.86) contrast(1.06) saturate(1.14)}
+        .tamil-video-scrim{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;justify-content:flex-end;padding:18px;text-align:center;pointer-events:none;background:linear-gradient(180deg,rgba(14,3,6,.08),rgba(14,3,6,.2) 55%,rgba(14,3,6,.84))}
+        .tamil-quote{color:var(--wedding-highlight);font-size:13.5px;font-style:italic;line-height:1.52;text-shadow:0 2px 10px rgba(0,0,0,.9)}
+        .tamil-right{position:relative;width:50%;height:540px;flex-shrink:0;overflow:hidden;border:1.5px solid color-mix(in srgb,var(--wedding-accent),transparent 12%);border-left:0;border-radius:2px 16px 16px 2px;background:radial-gradient(circle at 50% 15%,rgba(230,180,76,.1),transparent 55%),linear-gradient(165deg,#350811,#1e0409 75%);padding:15px;box-shadow:0 24px 60px rgba(0,0,0,.82),inset 0 0 0 3px #120205;z-index:2;animation:tamilPageReveal .55s ease both}
+        .tamil-right-mat{position:relative;z-index:2;width:100%;height:100%;overflow-y:auto;overscroll-behavior:contain;border:1px solid color-mix(in srgb,var(--wedding-accent),transparent 52%);border-radius:11px;padding:20px 16px;display:flex;flex-direction:column;justify-content:center;text-align:center;scrollbar-color:var(--wedding-accent) transparent;scrollbar-width:thin}
+        .tamil-vip{font:700 10px/1.4 system-ui,sans-serif;letter-spacing:2.5px;text-transform:uppercase;color:var(--wedding-accent)}
+        .tamil-inner-title{margin-top:10px;color:var(--wedding-highlight);font-size:27px;line-height:1.2;overflow-wrap:anywhere}
+        .tamil-rule{width:82px;height:2px;margin:14px auto;background:linear-gradient(90deg,transparent,var(--wedding-highlight),var(--wedding-accent),transparent)}
+        .tamil-blessing{color:rgba(255,248,235,.93);font-size:13.5px;font-style:italic;line-height:1.6}
+        .tamil-details{margin-top:16px;padding-top:14px;border-top:1px solid color-mix(in srgb,var(--wedding-accent),transparent 74%);display:flex;flex-direction:column;gap:7px;color:#f7e2b4;font:12px/1.45 system-ui,sans-serif}
+        .tamil-detail-tag{margin-right:4px;color:var(--wedding-accent);font-size:10px;font-weight:700;letter-spacing:.8px;text-transform:uppercase}
+        .tamil-details a{color:var(--wedding-highlight);text-decoration:underline;text-underline-offset:3px}
+        .tamil-agenda{display:flex;justify-content:center;flex-wrap:wrap;gap:5px 12px;margin:9px 0 0;padding:0;list-style:none;color:#f7e2b4;font:11px/1.4 system-ui,sans-serif}
+        .tamil-gallery{margin-top:12px}.tamil-gallery .grid{grid-template-columns:repeat(2,minmax(0,1fr))}.tamil-gallery button{aspect-ratio:3/2!important;border-radius:8px!important}.tamil-gallery img{height:100%;width:100%;object-fit:cover}
+        .tamil-rsvp{width:100%;min-height:42px;margin-top:16px;padding:11px 16px;border:1px solid rgba(255,235,194,.45);border-radius:10px;background:linear-gradient(135deg,#f5d284,var(--wedding-accent) 60%,#b88122);color:#190307;font:800 11px system-ui,sans-serif;letter-spacing:1.4px;text-transform:uppercase;cursor:pointer}
+        .tamil-close{min-height:36px;margin-top:6px;border:0;background:none;color:rgba(255,233,186,.82);font:11px system-ui,sans-serif;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+        .wedding-rsvp-overlay{position:fixed;inset:0;z-index:100;display:grid;place-items:center;padding:18px;background:rgba(12,2,5,.86);backdrop-filter:blur(12px)}
+        .wedding-rsvp-dialog{position:relative;width:min(560px,100%);max-height:min(92vh,900px);overflow:auto;border:1px solid rgba(230,180,76,.72);border-radius:22px;padding:18px;background:radial-gradient(circle at 50% 0,rgba(230,180,76,.12),transparent 42%),linear-gradient(155deg,#3b0b14,#1b0408 80%);color:#fff8eb;box-shadow:0 28px 90px rgba(0,0,0,.72),inset 0 0 0 4px rgba(15,2,5,.75)}
+        .wedding-rsvp-close{position:sticky;top:0;z-index:2;float:right;display:grid;place-items:center;width:40px;height:40px;margin:-7px -7px 0 8px;border:1px solid rgba(230,180,76,.55);border-radius:50%;background:#26060c;color:#fae09b;font:24px/1 system-ui,sans-serif;cursor:pointer}
+        .wedding-rsvp-form{clear:both;margin-top:0!important;border:1px solid rgba(230,180,76,.48);background:rgba(28,5,10,.78)!important;color:#fff8eb;box-shadow:none!important}
+        .wedding-rsvp-form label>span:first-child,.wedding-rsvp-form legend{color:#fae09b!important}.wedding-rsvp-form label>span:first-child span:last-child{color:rgba(255,248,235,.55)!important}
+        .wedding-rsvp-form input,.wedding-rsvp-form textarea{border-color:rgba(230,180,76,.42)!important;background:#1d070c!important;color:#fff8eb!important}
+        .wedding-rsvp-form input::placeholder,.wedding-rsvp-form textarea::placeholder{color:rgba(255,248,235,.45)}
+        .wedding-rsvp-form input:focus,.wedding-rsvp-form textarea:focus{border-color:#fae09b!important;--tw-ring-color:rgba(230,180,76,.22)!important}
+        .wedding-rsvp-form fieldset>div{background:rgba(12,2,5,.72)!important}.wedding-rsvp-form [role=radio]{color:#fff8eb!important}
+        .wedding-rsvp-form [role=alert]{border:1px solid rgba(248,113,113,.38);background:rgba(127,29,29,.3)!important;color:#fecaca!important}
+        .wedding-rsvp-form h2,.wedding-rsvp-success h2{color:#fae09b!important}.wedding-rsvp-form p,.wedding-rsvp-success p{color:rgba(255,248,235,.78)!important}
+        .wedding-rsvp-success{margin:0!important;border:1px solid rgba(230,180,76,.55);background:linear-gradient(155deg,#3b0b14,#1b0408)!important;color:#fff8eb;box-shadow:none!important}
+        .tamil-action{min-height:42px;padding:10px 22px;border:1px solid color-mix(in srgb,var(--wedding-accent),transparent 20%);border-radius:999px;background:color-mix(in srgb,var(--wedding-accent),transparent 84%);color:var(--wedding-highlight);font:700 12px system-ui,sans-serif;letter-spacing:.9px;cursor:pointer}
+        .tamil-action:hover{background:color-mix(in srgb,var(--wedding-accent),transparent 72%)}
+        .tamil-spine{position:absolute;top:0;bottom:0;left:50%;width:30px;transform:translateX(-50%);pointer-events:none;z-index:5;background:linear-gradient(90deg,rgba(0,0,0,.5),rgba(0,0,0,.1) 50%,transparent)}
+        @keyframes tamilPageReveal{from{opacity:.25}to{opacity:1}}
+        @media(min-width:780px){.tamil-book.is-open{width:min(760px,94vw);max-width:94vw}.tamil-book.is-open .tamil-left{width:50%;border-radius:16px 2px 2px 16px;border-right:1px solid color-mix(in srgb,var(--wedding-accent),transparent 55%)}}
+        @media(max-width:779px){.tamil-stage.is-open{justify-content:flex-start;padding-top:76px}.tamil-book.is-open{height:auto;flex-direction:column;gap:14px}.tamil-book.is-open .tamil-left{width:100%;height:440px;border-radius:16px}.tamil-right{width:100%;height:auto;min-height:500px;border-left:1.5px solid color-mix(in srgb,var(--wedding-accent),transparent 12%);border-radius:16px}.tamil-right-mat{min-height:468px;height:auto}.tamil-spine{display:none}}
+        @media(prefers-reduced-motion:reduce){.tamil-book,.tamil-left,.tamil-right{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important}}
+      `}</style>
+      <div className="tamil-topbar">
+        <button type="button" className="tamil-pill" aria-pressed={soundOn} onClick={() => setSoundOn(value => !value)}><span aria-hidden="true">{soundOn ? '🔊' : '🔇'}</span><span>Sound {soundOn ? 'On' : 'Off'}</span></button>
+      </div>
+
+      <main className={`tamil-stage ${open ? 'is-open' : ''}`}>
+        <motion.div
+          ref={bookRef}
+          className={`tamil-book ${open ? 'is-open' : ''}`}
+          style={{ rotateX: reduce ? 0 : rotateX, rotateY: reduce ? 0 : rotateY, transformStyle: 'preserve-3d', touchAction: 'pan-y' }}
+          onPointerMove={onPointerMove}
+          onPointerLeave={resetTilt}
+          onPointerCancel={resetTilt}
+        >
+          <div aria-hidden="true" className="tamil-shadow" />
+          <div className="tamil-left">
+            <button type="button" className="tamil-cover" style={{ display: open ? 'none' : undefined }} onClick={() => setCardOpen(true)} aria-label={`Open wedding invitation for ${coupleTitle}`}>
+              <span className="tamil-cover-mat">
+                <span className="tamil-kicker">{e.template?.category || 'WEDDING'} INVITATION</span>
+                <span className="tamil-seal">Open</span>
+                <span><span className="tamil-cover-title">{coupleTitle}</span><span className="tamil-hint block">Tap card to open</span></span>
+              </span>
+            </button>
+            <div className={`tamil-video-layer ${open ? 'is-visible' : ''}`} aria-hidden={!open}>
+              {!videoFailed ? <video ref={videoRef} className="tamil-video" src={videoUrl} poster={posterUrl} loop playsInline muted={!soundOn} preload="none" onError={() => setVideoFailed(true)} /> : posterUrl ? <img className="tamil-video" src={posterUrl} alt="Celebration" /> : <p className="tamil-quote">Video preview unavailable</p>}
+              <div className="tamil-video-scrim"><p className="tamil-quote">“{blessing}”</p></div>
+            </div>
+          </div>
+
+          <AnimatePresence initial={false}>{open && <motion.section
+            key="wedding-details-page"
+            initial={reduce ? false : { opacity: 0.25, x: 12 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={reduce ? undefined : { opacity: 0, x: 12 }}
+            transition={{ duration: reduce ? 0 : 0.5, ease: 'easeOut' }}
+            className="tamil-right"
+            aria-label="Wedding invitation details"
           >
-            <Tilt max={5} round="rounded-[1.75rem]">
-              <div className="relative rounded-[1.75rem] p-1.5 shadow-[0_30px_60px_-20px_rgba(120,85,20,.5)]" style={{ background: 'linear-gradient(135deg,#8a6a1f,#e8cf84,#b8902b)' }}>
-                <div
-                  className="relative rounded-[1.4rem] px-6 py-12 text-center sm:px-10"
-                  style={{
-                    background: 'linear-gradient(160deg,#fffdf6,#f7eedb)',
-                    boxShadow: 'inset 0 0 0 1px rgba(184,144,43,.45), inset 0 2px 12px rgba(255,255,255,.9), inset 0 -8px 24px rgba(184,144,43,.14)',
-                  }}
-                >
-                  {['left-4 top-4', 'right-4 top-4', 'bottom-4 left-4', 'bottom-4 right-4'].map((p) => (
-                    <span key={p} aria-hidden className={`absolute text-amber-600/70 ${p}`}>
-                      ✦
-                    </span>
-                  ))}
-                  <Layer depth={5}>
-                    <p className="font-serif text-base italic text-amber-800/80">You are cordially invited</p>
-                    <h1 className="mt-4 font-serif text-4xl font-medium leading-tight sm:text-5xl" style={gold}>
-                      {e.title}
-                    </h1>
-                    <div aria-hidden className="mx-auto my-6 flex items-center justify-center gap-3 text-amber-600/80">
-                      <span className="h-px w-16 bg-amber-400/70" />✦<span className="h-px w-16 bg-amber-400/70" />
-                    </div>
-                  </Layer>
-                  <Countdown date={e.date} />
-                </div>
+            <div aria-hidden="true" className="tamil-spine" />
+            <div className="tamil-right-mat">
+              <p className="tamil-vip">Warmest Welcome</p>
+              <h1 className="tamil-inner-title">{coupleTitle}</h1>
+              <div aria-hidden="true" className="tamil-rule" />
+              <p className="tamil-blessing">“{blessing}”</p>
+              <div className="tamil-details">
+                <div><span className="tamil-detail-tag">Date:</span><span>{dateLabel}</span></div>
+                {str(e.venue) && <div><span className="tamil-detail-tag">Venue:</span><span>{e.venue}</span></div>}
+                {directionsUrl && <a href={directionsUrl} target="_blank" rel="noreferrer">Directions</a>}
+                {dress && <div><span className="tamil-detail-tag">Dress code:</span><span>{dress}</span></div>}
               </div>
-            </Tilt>
-            <Details e={e} />
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </div>
+              {agenda.length > 0 && <ol className="tamil-agenda" aria-label="Event timeline">{agenda.map((entry, index) => <li key={`${entry}-${index}`}>{String(index + 1).padStart(2, '0')} · {entry}</li>)}</ol>}
+              {gallery.length > 0 && <div className="tamil-gallery"><Gallery images={gallery} /></div>}
+              <button type="button" className="tamil-rsvp" onClick={previewMode ? undefined : () => setRsvpOpen(true)} aria-disabled={previewMode}>Confirm Attendance (RSVP)</button>
+              <button type="button" className="tamil-close" onClick={() => setCardOpen(false)}>Close Card</button>
+            </div>
+          </motion.section>}</AnimatePresence>
+        </motion.div>
+        <button type="button" className="tamil-action" aria-expanded={open} onClick={() => setCardOpen(!open)}>{open ? 'Close Invitation' : 'Open Invitation'}</button>
+      </main>
+      {rsvpOpen && !previewMode && <Rsvp slug={slug} accent={accent} presentation="wedding" onClose={closeRsvp} />}
+    </section>
   );
 }
 
 const CONFETTI = ['#f472b6', '#facc15', '#38bdf8', '#a78bfa', '#fb923c', '#34d399'];
-function Confetti({ fire }: { fire: boolean }) {
+const BIRTHDAY_CONFETTI = ['#a18244', '#e4d6b1', '#c98f7a', '#153f35', '#d6c184', '#f6edcf'];
+function Confetti({ fire, count = 40, colors = CONFETTI, origin }: { fire: boolean; count?: number; colors?: string[]; origin?: { x: number; y: number } }) {
   const pieces = useMemo(
     () =>
-      Array.from({ length: 40 }, (_, i) => {
+      Array.from({ length: count }, (_, i) => {
         const a = Math.random() * Math.PI * 2;
-        const dist = 110 + Math.random() * 190;
+        const dist = 90 + Math.random() * 260;
+        const rotate = Math.random() * 720;
         return {
           id: i,
           x: Math.cos(a) * dist,
-          y: Math.sin(a) * dist - 60,
-          r: Math.random() * 720 - 360,
-          c: CONFETTI[i % CONFETTI.length],
+          y: Math.sin(a) * dist - 80,
+          rotate,
+          rotateEnd: rotate + Math.random() * 360,
+          c: colors[i % colors.length],
           w: 6 + Math.random() * 6,
           h: 8 + Math.random() * 10,
           delay: Math.random() * 0.12,
+          duration: 1.8 + Math.random() * 0.6,
         };
       }),
-    [],
+    [count, colors],
   );
   if (!fire) return null;
   return (
-    <div aria-hidden className="pointer-events-none absolute left-1/2 top-1/2 z-30 h-0 w-0">
+    <div aria-hidden className="pointer-events-none absolute z-30 h-0 w-0" style={origin ? { left: origin.x, top: origin.y } : { left: '50%', top: '50%' }}>
       {pieces.map((p) => (
         <motion.span
           key={p.id}
           className="absolute rounded-[2px]"
           style={{ width: p.w, height: p.h, background: p.c }}
           initial={{ x: 0, y: 0, opacity: 1, scale: 0.3, rotate: 0 }}
-          animate={{ x: p.x, y: [0, p.y, p.y + 170], opacity: [1, 1, 0], scale: 1, rotate: p.r }}
-          transition={{ duration: 1.8, delay: p.delay, ease: 'easeOut' }}
+          animate={{ x: [0, p.x, p.x * 1.1], y: [0, p.y, p.y + 260], opacity: [1, 1, 0], scale: [0.3, 1, 1], rotate: [0, p.rotate, p.rotateEnd] }}
+          transition={{ duration: p.duration, delay: p.delay, ease: [0.2, 0.7, 0.3, 1] }}
         />
       ))}
     </div>
   );
 }
 
-function Birthday({ e }: { e: Invitation }) {
-  const [f, setF] = useState(false);
+function BirthdayReveal({ children, delay = 0 }: { children: ReactNode; delay?: number }) {
+  const reduce = useReducedMotion();
+  return (
+    <motion.div
+      initial={reduce ? false : { opacity: 0, y: 24 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, amount: 0.1 }}
+      transition={{ duration: reduce ? 0 : 0.8, delay: reduce ? 0 : delay, ease: [0.2, 0.8, 0.2, 1] }}
+    >
+      {children}
+    </motion.div>
+  );
+}
+
+function Birthday({ e, slug }: { e: Invitation; slug: string }) {
+  const previewMode = useContext(InvitationPreviewContext);
   const reduce = useReducedMotion();
   const age = str(e.data?.age);
   const accent = accentOf(e);
+  const badgeRef = useRef<HTMLButtonElement>(null);
+  const message = str(e.data?.message);
+  const date = useMemo(() => {
+    const value = new Date(e.date);
+    if (Number.isNaN(value.getTime())) return null;
+    return {
+      date: value.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }),
+      time: value.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }),
+    };
+  }, [e.date]);
+  const agenda = useMemo(() => {
+    const raw: unknown = e.data?.agenda;
+    const entries: unknown[] = Array.isArray(raw) ? raw : typeof raw === 'string' ? raw.split(',') : [];
+    return entries.flatMap((entry) => {
+      if (typeof entry === 'string') return entry.split(',').map(str).filter(Boolean).map(title => ({ title, time: '', description: '' }));
+      if (!entry || typeof entry !== 'object') return [];
+      const item = entry as Record<string, unknown>;
+      const title = str(item.title ?? item.label ?? item.name);
+      const time = str(item.time);
+      const description = str(item.description ?? item.desc);
+      return title || description ? [{ title, time, description }] : [];
+    });
+  }, [e.data?.agenda]);
+  const images = useMemo(() => {
+    const all = [str(e.data?.imageUrl), ...(Array.isArray(e.data?.gallery) ? e.data.gallery.map(str) : [])].filter(Boolean);
+    return Array.from(new Set(all)).slice(0, 8);
+  }, [e.data?.gallery, e.data?.imageUrl]);
+  const venue = str(e.venue) || 'Venue TBA';
+  const dress = str(e.data?.dress);
+  const mapUrl = str(e.data?.mapUrl);
+  const directionsUrl = (() => {
+    try {
+      const url = new URL(mapUrl);
+      return url.protocol === 'http:' || url.protocol === 'https:' ? url.toString() : '';
+    } catch {
+      return '';
+    }
+  })();
+  const [confettiRun, setConfettiRun] = useState(0);
+  const [confettiOrigin, setConfettiOrigin] = useState<{ x: number; y: number }>();
+  useEffect(() => {
+    if (reduce || previewMode) return;
+    const timer = window.setTimeout(() => {
+      setConfettiOrigin({ x: window.innerWidth / 2, y: Math.min(window.innerHeight * 0.35, 300) });
+      setConfettiRun(run => run + 1);
+    }, 900);
+    return () => window.clearTimeout(timer);
+  }, [reduce, previewMode]);
+  const celebrate = () => {
+    if (reduce || previewMode) return;
+    const bounds = badgeRef.current?.getBoundingClientRect();
+    setConfettiOrigin(bounds ? { x: bounds.left + bounds.width / 2, y: bounds.top + bounds.height / 2 } : { x: window.innerWidth / 2, y: window.innerHeight * 0.35 });
+    setConfettiRun(run => run + 1);
+  };
+  const celebrateRsvp = () => {
+    if (reduce || previewMode) return;
+    const bounds = document.getElementById('rsvp-form')?.getBoundingClientRect();
+    setConfettiOrigin(bounds ? { x: bounds.left + bounds.width / 2, y: bounds.top + 80 } : { x: window.innerWidth / 2, y: window.innerHeight * 0.35 });
+    setConfettiRun(run => run + 1);
+  };
+  const guestName = (new URLSearchParams(window.location.search).get('guest') || '').trim().slice(0, 120);
+  const addToCalendar = () => {
+    if (!date) return;
+    const start = new Date(e.date);
+    const end = new Date(start.getTime() + 3 * 60 * 60 * 1000);
+    const icsDate = (value: Date) => value.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+    const escapeIcs = (value: string) => value.replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/,/g, '\\,').replace(/;/g, '\\;');
+    const content = [
+      'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Gather//Birthday Invitation//EN', 'CALSCALE:GREGORIAN',
+      'BEGIN:VEVENT', `UID:${escapeIcs(e.slug)}@gather`, `DTSTAMP:${icsDate(new Date())}`,
+      `DTSTART:${icsDate(start)}`, `DTEND:${icsDate(end)}`, `SUMMARY:${escapeIcs(e.title || 'Birthday Celebration')}`,
+      `LOCATION:${escapeIcs(venue)}`, ...(message ? [`DESCRIPTION:${escapeIcs(message)}`] : []), 'END:VEVENT', 'END:VCALENDAR',
+    ].join('\r\n');
+    const objectUrl = URL.createObjectURL(new Blob([content], { type: 'text/calendar;charset=utf-8' }));
+    const link = document.createElement('a');
+    link.href = objectUrl;
+    link.download = `${e.slug || 'birthday-celebration'}.ics`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+  };
+  const birthdayTokens = { '--birthday-accent': accent } as CSSProperties;
+
   return (
-    <div>
-      <div className="relative">
-        <Tilt max={9}>
-          <Flip
-            flipped={f}
-            toggle={() => setF((v) => !v)}
-            labelFront="Birthday invitation. Press to open."
-            labelBack="Birthday details. Press to flip back."
-            front={
-              <div className="flex h-full flex-col items-center justify-center gap-3 p-8 text-center text-white" style={{ background: `linear-gradient(145deg,${accent},#f43f5e 55%,#fb923c)` }}>
-                <motion.span aria-hidden className="text-7xl drop-shadow-lg" animate={reduce ? {} : { y: [0, -10, 0], rotate: [-4, 4, -4] }} transition={{ repeat: Infinity, duration: 3 }}>
-                  🎂
-                </motion.span>
-                <Layer depth={7}>
-                  <h1 className="font-serif text-4xl font-semibold leading-tight drop-shadow sm:text-5xl">{e.title}</h1>
-                </Layer>
-                {age && <p className="rounded-full bg-white/25 px-5 py-1.5 font-serif text-2xl backdrop-blur">Turning {age}</p>}
-                <p className="mt-4 text-sm text-white/90">Tap to open your invitation</p>
-              </div>
-            }
-            back={
-              <div className="flex h-full flex-col items-center justify-center gap-6 bg-gradient-to-br from-white via-pink-50 to-amber-50 p-6 text-center text-stone-800">
-                <h2 className="font-serif text-3xl leading-tight">{e.title}</h2>
-                <Countdown date={e.date} />
-                <p className="text-sm text-stone-500">Tap to flip back</p>
-              </div>
-            }
-          />
-        </Tilt>
-        <Confetti fire={f && !reduce} />
-      </div>
-      {f && <Details e={e} />}
+    <div className="birthday-experience" style={birthdayTokens}>
+      <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,400;1,500&family=DM+Sans:wght@400;500;600&family=Inter:wght@400;500;600&family=Playfair+Display:ital,wght@0,500;0,600;1,400&display=swap');
+        .birthday-experience{--forest:#153f35;--deep:#0f2e27;--brass:#a18244;--brass-light:#c4a35a;--ivory:#fbf8ef;--paper:#fffdf7;--champ:#e4d6b1;--rose:#c98f7a;--ink:#203f36;--mut:#5d6f66;--line:rgba(161,130,68,.3);--ease:cubic-bezier(.2,.8,.2,1);font:400 16px/1.65 'DM Sans','Inter',system-ui,sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased}
+        .birthday-skip{position:absolute;left:-9999px;top:0;z-index:200;border-radius:0 0 10px 0;background:var(--forest);padding:.65rem 1.1rem;color:var(--ivory);font-weight:600;text-decoration:none}.birthday-skip:focus{left:0}
+        .birthday-hero{position:relative;isolation:isolate;overflow:hidden;margin:-2rem -1rem 0;padding:clamp(2rem,5.5vw,4rem) 1rem clamp(3.5rem,7vw,5rem);color:var(--ivory);background:radial-gradient(ellipse 80% 60% at 50% -10%,rgba(228,214,177,.28),transparent 60%),radial-gradient(ellipse 65% 50% at 90% 100%,rgba(201,143,122,.22),transparent 60%),linear-gradient(165deg,#1e5144 0%,var(--forest) 45%,var(--deep) 100%)}
+        .birthday-hero:after{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:.55;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Cg fill='none' stroke='%23e4d6b1' stroke-opacity='.12'%3E%3Cpath d='M32 0l32 32-32 32L0 32z'/%3E%3Ccircle cx='32' cy='32' r='9'/%3E%3C/g%3E%3C/svg%3E");-webkit-mask-image:linear-gradient(#000,transparent 78%);mask-image:linear-gradient(#000,transparent 78%)}
+        .birthday-hero-in{position:relative;z-index:1;width:min(100%,46rem);margin-inline:auto;text-align:center}
+        .birthday-eyebrow{display:inline-flex;align-items:center;gap:.65rem;margin-bottom:1.25rem;color:var(--champ);font-size:.72rem;letter-spacing:.26em;text-transform:uppercase}
+        .birthday-eyebrow:before,.birthday-eyebrow:after{content:'';width:2.2rem;height:1px;background:linear-gradient(90deg,transparent,var(--champ))}.birthday-eyebrow:after{transform:scaleX(-1)}
+        .birthday-stage{}
+        .birthday-card{position:relative;padding:clamp(2rem,6vw,3.5rem) clamp(1.25rem,5vw,3rem);border-radius:28px;border:1px solid rgba(228,214,177,.5);background:linear-gradient(160deg,rgba(255,255,255,.11),rgba(255,255,255,.03));box-shadow:0 40px 90px -40px rgba(0,0,0,.65),inset 0 0 0 6px rgba(15,46,39,.55),inset 0 0 0 7px rgba(228,214,177,.25);transform-style:preserve-3d;touch-action:pan-y}
+        .birthday-lead{max-width:30rem;margin:0 auto 1.5rem;color:var(--champ);font:italic clamp(1.05rem,2.6vw,1.3rem)/1.65 'Playfair Display','Cormorant Garamond',Georgia,serif}
+        .birthday-badge{display:grid;place-items:center;width:6.75rem;height:6.75rem;margin:0 auto 1rem;border:0;border-radius:50%;color:var(--deep);font:600 2.9rem/1 'Playfair Display','Cormorant Garamond',Georgia,serif;background:radial-gradient(circle at 35% 30%,#f6e8b5,#c6ae70 55%,#8e7137);box-shadow:0 14px 30px -10px rgba(0,0,0,.55),inset 0 2px 4px rgba(255,255,255,.55),inset 0 -4px 8px rgba(0,0,0,.22);transform:translateZ(40px);transition:transform .4s var(--ease);animation:birthday-float 4s ease-in-out infinite}
+        .birthday-badge:hover{transform:translateZ(40px) scale(1.06) rotate(-3deg)}@keyframes birthday-float{50%{translate:0 -8px}}
+        .birthday-mile{margin-bottom:1rem;color:var(--champ);font:italic 1.1rem 'Playfair Display','Cormorant Garamond',Georgia,serif}
+        .birthday-name{margin:0;color:transparent;background:linear-gradient(120deg,#f6edcf,#d6c184 40%,#fff3c4 55%,#c9a550);background-clip:text;-webkit-background-clip:text;font:500 clamp(2.8rem,10vw,5.1rem)/1.03 'Playfair Display','Cormorant Garamond',Georgia,serif;letter-spacing:-.015em;overflow-wrap:anywhere}
+        .birthday-when{margin-top:1.35rem;color:#f1e9d2;font-size:1rem;line-height:1.65}.birthday-when strong{color:#fff;font-weight:600}
+        .birthday-rule{display:flex;align-items:center;justify-content:center;gap:.75rem;margin:1.6rem 0;color:var(--champ)}.birthday-rule i{width:4rem;height:1px;background:linear-gradient(90deg,transparent,var(--champ))}.birthday-rule i:last-child{transform:scaleX(-1)}.birthday-rule svg{width:1.7rem;height:1.7rem}
+        .birthday-countdown .flex{gap:.55rem;flex-wrap:wrap}.birthday-countdown .flex>div{text-align:center}.birthday-countdown .relative.h-14{width:auto;min-width:3.5rem;height:4rem;padding:0 .45rem;border-radius:14px;border-color:rgba(228,214,177,.4);background:rgba(255,255,255,.1);color:var(--ivory);box-shadow:0 10px 20px -12px rgba(0,0,0,.85)}.birthday-countdown [role=timer]>div>span:last-child{margin-top:.35rem;color:var(--champ);font-size:.62rem;letter-spacing:.16em;text-transform:uppercase}.birthday-countdown>p{color:var(--champ);font-size:1.3rem}
+        .birthday-cta{display:flex;flex-wrap:wrap;justify-content:center;gap:.75rem;margin-top:1.8rem}.birthday-btn{display:inline-flex;min-height:3rem;align-items:center;justify-content:center;gap:.5rem;padding:0 1.6rem;border:1px solid transparent;border-radius:99px;font:600 .95rem 'DM Sans','Inter',system-ui,sans-serif;text-decoration:none;cursor:pointer;transition:transform .25s var(--ease),box-shadow .25s,background .25s,color .25s}.birthday-btn:hover{transform:translateY(-2px)}.birthday-btn:active{transform:scale(.97)}.birthday-btn:focus-visible,.birthday-badge:focus-visible{outline:3px solid var(--champ);outline-offset:3px}.birthday-btn-gold{background:linear-gradient(135deg,#e4d6b1,#c6ae70);color:var(--deep);box-shadow:0 14px 28px -12px rgba(0,0,0,.65)}.birthday-btn-ghost{border-color:rgba(228,214,177,.6);background:transparent;color:var(--ivory)}.birthday-btn-ghost:hover{background:rgba(255,255,255,.1)}
+        .birthday-wrap{width:min(100%,46rem);margin-inline:auto}.birthday-section{padding:clamp(2.75rem,7vw,4.25rem) 0 0}.birthday-head{text-align:center;margin-bottom:1.75rem}.birthday-lab{color:#7c755f;font-size:.7rem;font-weight:600;letter-spacing:.2em;text-transform:uppercase}.birthday-head h2{margin-top:.45rem;color:var(--forest);font:500 clamp(1.85rem,5vw,2.5rem)/1.15 'Playfair Display','Cormorant Garamond',Georgia,serif}
+        .birthday-grid2{display:grid;gap:1rem}@media(min-width:600px){.birthday-grid2{grid-template-columns:repeat(2,minmax(0,1fr))}}
+        .birthday-tile{position:relative;padding:1.5rem;border:1px solid var(--line);border-radius:20px;background:var(--paper);box-shadow:0 24px 60px -36px rgba(21,63,53,.55);transition:transform .4s var(--ease),box-shadow .4s}.birthday-tile:hover{transform:translateY(-4px);box-shadow:0 28px 56px -30px rgba(21,63,53,.55)}.birthday-big{margin-top:.5rem;color:var(--forest);font:500 1.35rem/1.3 'Playfair Display','Cormorant Garamond',Georgia,serif}.birthday-meta{margin-top:.35rem;color:var(--mut);font-size:.92rem}
+        .birthday-btn-line{min-height:2.75rem;margin-top:1rem;padding:0 1.2rem;border-color:var(--forest);background:transparent;color:var(--forest);font-size:.88rem}.birthday-btn-line:hover{background:var(--forest);color:var(--ivory)}
+        .birthday-message{margin:2rem 0 0;padding:1.75rem 1.25rem;border-block:1px solid var(--line);color:#31584d;text-align:center;font:italic clamp(1.15rem,3vw,1.45rem)/1.65 'Playfair Display','Cormorant Garamond',Georgia,serif}.birthday-message:before{content:'“';display:block;margin-bottom:.25rem;color:var(--rose);font-size:3rem;line-height:.6}
+        .birthday-dress{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:.75rem;margin-top:1.5rem}.birthday-chip{padding:.45rem 1.15rem;border:1px solid var(--birthday-accent);border-radius:99px;background:var(--paper);color:var(--forest);font-weight:500}
+        .birthday-agenda{position:relative;max-width:32rem;margin:0 auto;padding:0;list-style:none}.birthday-agenda:before{content:'';position:absolute;top:1.1rem;bottom:1.1rem;left:1.1rem;width:1px;background:linear-gradient(var(--birthday-accent),rgba(161,130,68,.12))}.birthday-agenda li{position:relative;display:flex;align-items:flex-start;gap:1rem;padding-bottom:1.35rem}.birthday-agenda li:last-child{padding-bottom:0}.birthday-agenda-num{z-index:1;display:grid;width:2.2rem;height:2.2rem;flex:none;place-items:center;border:1px solid rgba(161,130,68,.65);border-radius:50%;background:var(--forest);color:var(--champ);font-size:.9rem;box-shadow:0 0 0 4px var(--ivory)}.birthday-agenda-copy{padding-top:.25rem;color:var(--forest);font-weight:600}
+        .birthday-gallery .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem;perspective:900px}@media(min-width:600px){.birthday-gallery .grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:.9rem}}.birthday-gallery .grid button{aspect-ratio:1;border:1px solid var(--line);border-radius:16px;background:#efe8d6}.birthday-gallery .grid button:hover{transform:translateY(-6px) rotateX(5deg) rotateY(-4deg) scale(1.03)}
+        .birthday-rsvp-section{scroll-margin-top:1.25rem}.birthday-rsvp-form,.birthday-rsvp-success{position:relative;padding:clamp(1.5rem,5vw,2.5rem)!important;border:1px solid var(--line)!important;border-radius:28px!important;background:var(--paper)!important;color:var(--ink)!important;box-shadow:0 30px 70px -40px rgba(21,63,53,.6)!important}.birthday-rsvp-form{margin-top:0!important}.birthday-rsvp-success{margin-top:0!important}.birthday-rsvp-form:before{content:'';position:absolute;inset:8px;border:1px solid rgba(161,130,68,.18);border-radius:21px;pointer-events:none}.birthday-rsvp-form.space-y-5>:not(:first-child){margin-top:1.1rem!important}.birthday-rsvp-form fieldset{min-width:0;margin:0;padding:0;border:0}.birthday-rsvp-form legend{margin-bottom:.35rem;color:var(--forest)!important;font-size:.88rem;font-weight:500}.birthday-rsvp-form label>span:first-child{display:flex;align-items:baseline;justify-content:space-between;gap:.5rem;margin-bottom:.35rem;color:var(--forest)!important;font-size:.88rem;font-weight:500}.birthday-rsvp-form label>span:first-child span,.birthday-rsvp-form label>span:first-child span span{color:#8a8372!important;font-size:.78rem;font-weight:400}.birthday-rsvp-form input,.birthday-rsvp-form textarea{min-height:2.9rem;padding:.65rem .9rem;border:1px solid rgba(161,130,68,.4)!important;border-radius:12px!important;background:#fff!important;color:var(--ink)!important;font:400 1rem/1.5 'DM Sans','Inter',system-ui,sans-serif!important;transition:box-shadow .2s,border-color .2s}.birthday-rsvp-form input:focus,.birthday-rsvp-form textarea:focus{border-color:var(--forest)!important;box-shadow:0 0 0 4px rgba(161,130,68,.25)!important;outline:none}.birthday-rsvp-form input[aria-invalid=true],.birthday-rsvp-form textarea[aria-invalid=true]{border-color:#be123c!important}.birthday-rsvp-form [role=radiogroup]{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;border-radius:18px;background:#efe8d6}.birthday-rsvp-form [role=radio]{min-height:3rem;border-radius:14px;color:var(--mut)!important;font:500 .92rem 'DM Sans','Inter',system-ui,sans-serif}.birthday-rsvp-form [role=radio][aria-checked=true]{color:var(--ivory)!important}.birthday-rsvp-form [role=radio][aria-checked=true]>span:first-child{box-shadow:0 8px 16px -8px rgba(21,63,53,.8),inset 0 0 0 1px rgba(161,130,68,.6)}.birthday-rsvp-form>.grid{gap:0 1rem}.birthday-rsvp-form>.grid>label{margin-top:1.1rem}.birthday-rsvp-form .birthday-stepper{display:flex;gap:.5rem}.birthday-rsvp-form .birthday-stepper button{width:3rem;flex:none;border:1px solid rgba(161,130,68,.4);border-radius:12px;background:#fff;color:var(--forest);font-size:1.3rem}.birthday-rsvp-form .birthday-stepper input{text-align:center}.birthday-rsvp-form [role=alert]{color:#be123c}.birthday-rsvp-form>button[type=submit]{width:100%;min-height:3rem;margin-top:1.5rem;border:1px solid rgba(161,130,68,.6);border-radius:99px;background:linear-gradient(135deg,#1e5144,var(--forest))!important;color:var(--ivory)!important;box-shadow:0 14px 28px -14px rgba(21,63,53,.8)}.birthday-rsvp-success{padding:clamp(1.5rem,5vw,2.5rem)!important}.birthday-rsvp-success h2{margin:.8rem 0 .4rem;color:var(--forest)!important;font:500 2rem 'Playfair Display','Cormorant Garamond',Georgia,serif}.birthday-rsvp-success p{color:var(--mut)!important}
+        .birthday-rsvp-intro{margin-top:.4rem;color:var(--mut)}.birthday-footer{padding:3rem 1rem 4rem;color:var(--mut);font-size:.88rem;text-align:center}.birthday-footer .birthday-rule{margin:0 auto 1rem}.birthday-footer .birthday-rule i{background:linear-gradient(90deg,transparent,var(--brass))}.birthday-footer .birthday-rule svg{color:var(--brass)}
+        .birthday-lightbox{background:rgba(7,28,23,.96)!important;touch-action:pan-y}.birthday-lightbox-image{max-height:80vh!important;width:auto;max-width:min(92vw,60rem)!important;border:1px solid rgba(228,214,177,.4);border-radius:14px!important;box-shadow:0 30px 80px #000!important}.birthday-lightbox button{width:2.9rem;height:2.9rem;border:1px solid rgba(228,214,177,.4);background:rgba(21,63,53,.8);color:#fff;font-size:1.4rem}.birthday-lightbox button:hover{background:var(--forest)}.birthday-lightbox>span{color:#fff;opacity:.85}
+        .birthday-agenda-body{padding-top:.25rem}.birthday-agenda-time{display:inline-block;margin-left:.45rem;color:var(--brass);font-size:.78rem;font-weight:600}.birthday-agenda-description{margin-top:.2rem;color:var(--mut);font-size:.9rem}
+        .birthday-btns{display:flex;flex-wrap:wrap;gap:.6rem;margin-top:1rem}
+        .birthday-rsvp-form>div.grid{gap:0 1rem}
+        .birthday-rsvp-form>button[type=submit]{margin-top:1.5rem!important}.birthday-check-circle,.birthday-check-path{stroke-dasharray:160;stroke-dashoffset:160;animation:birthday-check-draw .7s forwards}.birthday-check-path{animation-delay:.5s}@keyframes birthday-check-draw{to{stroke-dashoffset:0}}.birthday-lightbox .birthday-lightbox-prev{left:.75rem}.birthday-lightbox .birthday-lightbox-next{right:.75rem}
+        .birthday-photo-fx{position:fixed;inset:0;z-index:150;overflow:hidden;pointer-events:none}
+        @media(prefers-reduced-motion:reduce){.birthday-badge,.birthday-tile,.birthday-btn{animation:none!important;transition-duration:.01ms!important}}
+        @media(min-width:640px){.birthday-hero{margin-top:-3rem}}
+      `}</style>
+      <a className="birthday-skip" href="#rsvp">Skip to RSVP</a>
+      <div className="birthday-photo-fx" aria-hidden="true"><Confetti key={confettiRun} fire={confettiRun > 0 && !reduce} count={70} colors={BIRTHDAY_CONFETTI} origin={confettiOrigin} /></div>
+      <header className="birthday-hero">
+        <div className="birthday-hero-in">
+          <p className="birthday-eyebrow">{guestName ? `Saved for you, ${guestName}` : 'You’re on the guest list'}</p>
+          <div className="birthday-stage">
+            <Tilt max={8} round="rounded-[28px]" glareTint="rgba(255,236,190,0.42)">
+              <section className="birthday-card" aria-label="Birthday invitation">
+                <p className="birthday-lead">An evening of laughter, warmth, and shared memories — saved for you.</p>
+                {age && <button ref={badgeRef} type="button" className="birthday-badge" aria-label="Celebrate the milestone" onClick={celebrate}>{age}</button>}
+                {age && <p className="birthday-mile">Turning {age} — A Milestone Chapter</p>}
+                <h1 className="birthday-name">{str(e.title) || 'Birthday Celebration'}</h1>
+                <p className="birthday-when">
+                  {date ? <><strong>{date.date}</strong><br />{date.time} · {venue}</> : <><strong>Date to be announced.</strong><br />{venue}</>}
+                </p>
+                <div className="birthday-rule" aria-hidden="true">
+                  <i />
+                  <svg viewBox="0 0 48 48" fill="none"><path d="M24 37c-2.8-5.9-2.5-11.3 0-16 2.5 4.7 2.8 10.1 0 16Z" fill="currentColor" fillOpacity=".82"/><path d="M23.7 36.8C16.8 34.1 13.1 29.6 12 23c6.8 1 11.2 4.7 11.7 13.8ZM24.3 36.8C31.2 34.1 34.9 29.6 36 23c-6.8 1-11.2 4.7-11.7 13.8Z" fill="currentColor" fillOpacity=".56"/><path d="M12 40h24" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"/></svg>
+                  <i />
+                </div>
+                <div className="birthday-countdown"><Countdown date={e.date} dark doneText="The celebration has begun." timerLabel="Time until the celebration" /></div>
+                <div className="birthday-cta">
+                  <a className="birthday-btn birthday-btn-gold" href="#rsvp">Reserve my seat</a>
+                  <button className="birthday-btn birthday-btn-ghost" type="button" onClick={addToCalendar} disabled={!date}>Add to calendar</button>
+                </div>
+              </section>
+            </Tilt>
+          </div>
+        </div>
+      </header>
+
+      <section className="birthday-section birthday-wrap" aria-label="Event details">
+        <BirthdayReveal><div className="birthday-head"><p className="birthday-lab">The celebration</p><h2>Everything you need to know</h2></div></BirthdayReveal>
+        <div className="birthday-grid2">
+          <BirthdayReveal delay={0.05}><article className="birthday-tile"><p className="birthday-lab">When</p><p className="birthday-big">{date?.date || 'Date to be announced.'}</p><p className="birthday-meta">{date ? `Doors open at ${date.time}` : ''}</p></article></BirthdayReveal>
+          <BirthdayReveal delay={0.15}><article className="birthday-tile"><p className="birthday-lab">Where</p><p className="birthday-big">{venue}</p>{directionsUrl && <div className="birthday-btns"><a className="birthday-btn birthday-btn-line" href={directionsUrl} target="_blank" rel="noopener noreferrer">Get directions</a></div>}</article></BirthdayReveal>
+        </div>
+        {message && <BirthdayReveal delay={0.1}><blockquote className="birthday-message">{message}</blockquote></BirthdayReveal>}
+        {dress && <BirthdayReveal delay={0.1}><div className="birthday-dress"><span className="birthday-lab">Dress code</span><span className="birthday-chip">{dress}</span></div></BirthdayReveal>}
+      </section>
+
+      {agenda.length > 0 && <section className="birthday-section birthday-wrap" aria-label="The evening">
+        <BirthdayReveal><div className="birthday-head"><p className="birthday-lab">The evening</p><h2>How it unfolds</h2></div></BirthdayReveal>
+        <BirthdayReveal><ol className="birthday-agenda">{agenda.map((item, index) => <li key={`${item.title}-${item.time}-${index}`}><b className="birthday-agenda-num">{index + 1}</b><div className="birthday-agenda-body">{item.title && <div className="birthday-agenda-copy">{item.title}{item.time && <span className="birthday-agenda-time">{item.time}</span>}</div>}{item.description && <p className="birthday-agenda-description">{item.description}</p>}</div></li>)}</ol></BirthdayReveal>
+      </section>}
+
+      {images.length > 0 && <section className="birthday-section birthday-wrap birthday-gallery" aria-label="Gallery">
+        <BirthdayReveal><div className="birthday-head"><p className="birthday-lab">A glimpse</p><h2>Moments to look forward to</h2></div></BirthdayReveal>
+        <BirthdayReveal><Gallery images={images} birthdayTheme title={str(e.title) || 'Birthday celebration'} /></BirthdayReveal>
+      </section>}
+
+      {!previewMode && <section id="rsvp" className="birthday-section birthday-wrap birthday-rsvp-section" aria-label="RSVP">
+        <BirthdayReveal>
+          <div className="birthday-head"><p className="birthday-lab">RSVP</p><h2>Will you join us?</h2><p className="birthday-rsvp-intro">It takes less than a minute. Your place is saved.</p></div>
+        </BirthdayReveal>
+        <Rsvp slug={slug} accent={accent} presentation="birthday" onSuccess={celebrateRsvp} />
+      </section>}
+
+      <footer className="birthday-footer">
+        <div className="birthday-rule" aria-hidden="true"><i /><svg viewBox="0 0 48 48" width="28" height="28" fill="none"><path d="M24 37c-2.8-5.9-2.5-11.3 0-16 2.5 4.7 2.8 10.1 0 16Z" fill="currentColor"/><path d="M12 40h24" stroke="currentColor" strokeWidth="1.4"/></svg><i /></div>
+        Made for meaningful moments.
+      </footer>
     </div>
   );
 }
 
 function Engagement({ e }: { e: Invitation }) {
-  const [on, setOn] = useState(false);
-  const toggle = () => setOn((v) => !v);
-  const glass = 'absolute inset-0 rounded-3xl border border-white/25 backdrop-blur-md';
-  return (
-    <div>
-      <Tilt max={10}>
-        <div className="relative" style={{ transformStyle: 'preserve-3d' }}>
-          <motion.div aria-hidden className={`${glass} bg-indigo-300/10`} animate={on ? { x: -18, y: -22, rotateZ: -7, z: -90 } : { x: -4, y: -4, rotateZ: -2, z: -30 }} transition={spring} />
-          <motion.div aria-hidden className={`${glass} bg-rose-300/10`} animate={on ? { x: 18, y: 22, rotateZ: 6, z: -45 } : { x: 4, y: 4, rotateZ: 2, z: -15 }} transition={spring} />
-          <motion.div
-            role="button"
-            tabIndex={0}
-            aria-expanded={on}
-            aria-label={on ? 'Engagement invitation, open. Press to close.' : 'Engagement invitation. Press to reveal details.'}
-            onClick={toggle}
-            onKeyDown={press(toggle)}
-            className="relative flex min-h-[24rem] cursor-pointer flex-col items-center justify-center gap-5 overflow-hidden rounded-3xl border border-white/40 bg-white/15 p-8 text-center text-white shadow-2xl outline-none backdrop-blur-xl focus-visible:ring-4 focus-visible:ring-white/70"
-            animate={{ z: on ? 20 : 0 }}
-            transition={spring}
-          >
-            <div aria-hidden className="relative h-14 w-24">
-              <span className="absolute left-2 top-0 h-14 w-14 rounded-full border-[3px] border-amber-200/90 shadow-[0_0_18px_rgba(253,230,138,.5)]" />
-              <span className="absolute right-2 top-0 h-14 w-14 rounded-full border-[3px] border-rose-200/90 shadow-[0_0_18px_rgba(253,164,175,.5)]" />
-            </div>
-            <AnimatePresence mode="wait" initial={false}>
-              {on ? (
-                <motion.div key="open" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} className="space-y-5">
-                  <p className="font-serif text-xl italic text-rose-100">We’re engaged!</p>
-                  <h1 className="font-serif text-4xl leading-tight sm:text-5xl">{e.title}</h1>
-                  <Countdown date={e.date} dark />
-                </motion.div>
-              ) : (
-                <motion.div key="closed" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="space-y-3">
-                  <h1 className="font-serif text-4xl leading-tight sm:text-5xl">{e.title}</h1>
-                  <p className={hint(true)}>Tap to reveal</p>
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </motion.div>
-        </div>
-      </Tilt>
-      {on && <Details e={e} />}
-    </div>
-  );
+  const preview = useContext(InvitationPreviewContext);
+  const imageList = [str(e.data?.imageUrl), ...(Array.isArray(e.data?.gallery) ? e.data.gallery.map(str) : [])].filter(Boolean);
+  const images = Array.from(new Set(imageList)).slice(0, 8);
+  return <EngagementInvitation
+    event={e}
+    countdown={<Countdown date={e.date} dark/>}
+    gallery={images.length ? <Gallery images={images} title={e.title}/> : undefined}
+    preview={preview}
+    rsvp={preview ? <PreviewRsvp accent="#555D2B"/> : <Rsvp slug={e.slug} accent={accentOf(e)} presentation="engagement"/>}
+  />;
 }
 
 function Anniversary({ e }: { e: Invitation }) {
-  const reduce = useReducedMotion();
-  const years = str(e.data?.years);
-  const metal: CSSProperties = {
-    backgroundImage: 'linear-gradient(120deg,#fafaf9,#a8a29e 28%,#fde68a 50%,#d6d3d1 72%,#fafaf9)',
-    WebkitBackgroundClip: 'text',
-    backgroundClip: 'text',
-    color: 'transparent',
-  };
-  return (
-    <div>
-      <Tilt max={14} gyro>
-        <div className="rounded-3xl p-[2px] shadow-[0_40px_80px_-30px_rgba(231,199,102,.4)]" style={{ transformStyle: 'preserve-3d', background: 'linear-gradient(135deg,#f5e6a8,#78716c 30%,#fde68a 55%,#a8a29e 80%,#f5e6a8)' }}>
-          <div className="relative rounded-[1.4rem] px-6 py-14 text-center text-white" style={{ transformStyle: 'preserve-3d' }}>
-            <div aria-hidden className="absolute inset-0 rounded-[inherit] bg-white/10 backdrop-blur-xl" />
-            <div aria-hidden className="absolute inset-0 overflow-hidden rounded-[inherit]">
-              {!reduce && (
-                <motion.div
-                  className="absolute inset-y-0 w-1/3 -skew-x-12 bg-gradient-to-r from-transparent via-white/25 to-transparent"
-                  animate={{ left: ['-40%', '130%'] }}
-                  transition={{ repeat: Infinity, duration: 4.5, ease: 'easeInOut', repeatDelay: 1.5 }}
-                />
-              )}
-            </div>
-            {[
-              ['left-[12%] top-[14%]', 0],
-              ['right-[14%] top-[22%]', 0.8],
-              ['left-[20%] bottom-[16%]', 1.4],
-              ['right-[18%] bottom-[12%]', 0.4],
-            ].map(([p, delay]) => (
-              <motion.span
-                key={p as string}
-                aria-hidden
-                className={`absolute text-amber-200/80 ${p}`}
-                animate={reduce ? {} : { y: [0, -12, 0], opacity: [0.4, 1, 0.4] }}
-                transition={{ repeat: Infinity, duration: 3.2, delay: delay as number }}
-                style={{ transform: 'translateZ(50px)' }}
-              >
-                ✦
-              </motion.span>
-            ))}
-            <div className="relative" style={{ transformStyle: 'preserve-3d' }}>
-              <div style={{ transform: 'translateZ(80px)' }}>
-                <p className="font-serif text-[6.5rem] font-medium leading-none sm:text-[8rem]" style={metal}>
-                  {years || '✦'}
-                </p>
-              </div>
-              <p className="mt-2 font-serif text-xl italic text-amber-100" style={{ transform: 'translateZ(50px)' }}>
-                Years of love
-              </p>
-              <h1 className="mx-auto mt-6 max-w-sm font-serif text-3xl leading-tight sm:text-4xl" style={{ transform: 'translateZ(35px)' }}>
-                {e.title}
-              </h1>
-              <div className="mt-8" style={{ transform: 'translateZ(20px)' }}>
-                <Countdown date={e.date} dark />
-              </div>
-            </div>
-          </div>
-        </div>
-      </Tilt>
-      <Details e={e} />
-    </div>
-  );
+  const preview = useContext(InvitationPreviewContext);
+  const iframeRef = useRef<HTMLIFrameElement>(null);
+  const pendingRef = useRef(false);
+  const [hostHeight, setHostHeight] = useState(() => window.innerHeight);
+  const [frameHeight, setFrameHeight] = useState(() => window.innerHeight);
+  const [wallState, setWallState] = useState<{ rows: PublicBlessing[]; loading: boolean; error: string }>({ rows: [], loading: !preview, error: '' });
+  const shareBase = `${window.location.origin}/invite/${encodeURIComponent(e.slug)}`;
+  const invitationState = useMemo(() => {
+    const params = new URLSearchParams(window.location.search);
+    const override = (key: string, fallback: string) => params.has(key) ? str(params.get(key)) : fallback;
+    const yearValue = override('year', str(e.data?.years) || '25');
+    const numericYear = Number(yearValue);
+    const suffix = numericYear % 100 >= 11 && numericYear % 100 <= 13 ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' } as Record<number, string>)[numericYear % 10] || 'th';
+    const milestone = /^\d+$/.test(yearValue) ? `${yearValue}${suffix}` : yearValue;
+    const eventDate = new Date(e.date);
+    let dateISO = Number.isFinite(eventDate.getTime()) ? `${eventDate.getFullYear()}-${String(eventDate.getMonth() + 1).padStart(2, '0')}-${String(eventDate.getDate()).padStart(2, '0')}` : '';
+    const dateOverride = params.get('date');
+    if (dateOverride && /^\d{4}-\d{2}-\d{2}$/.test(dateOverride)) dateISO = dateOverride;
+    let eventTime = Number.isFinite(eventDate.getTime()) ? `${String(eventDate.getHours()).padStart(2, '0')}:${String(eventDate.getMinutes()).padStart(2, '0')}` : '18:30';
+    const timeOverride = params.get('dt');
+    if (timeOverride && /^([01]\d|2[0-3]):[0-5]\d$/.test(timeOverride)) eventTime = timeOverride;
+    const agendaValue = e.data?.agenda;
+    const agenda = Array.isArray(agendaValue) ? agendaValue.map(str).filter(Boolean).slice(0, 12) : str(agendaValue).split(/[,;\n]/).map((item) => item.trim()).filter(Boolean).slice(0, 12);
+    return {
+      coupleNames: override('names', str(e.data?.coupleNames) || e.title || 'Aarav & Meera'),
+      milestone,
+      dateISO,
+      eventTime,
+      venue: override('venue', e.venue || 'Venue to be announced'),
+      dressCode: override('dress', str(e.data?.dress) || 'Royal Evening Attire • Champagne, Ivory & Gold'),
+      invitationNote: override('note', str(e.data?.message) || 'Join us beneath the chandeliers for an evening of music, laughter, and dancing.'),
+      agenda: params.has('agenda') ? (params.get('agenda') || '').split(',').map((item) => item.trim()).filter(Boolean).slice(0, 12) : agenda,
+      accentColor: override('color', str(e.data?.color) || '#e6c26e'),
+      viewportHeight: hostHeight,
+      blessings: wallState.rows,
+      blessingsLoading: wallState.loading,
+      blessingsError: wallState.error
+    };
+  }, [e, hostHeight, wallState]);
+  const frameUrl = useMemo(() => {
+    const params = new URLSearchParams({ shareBase, embedded: '1' });
+    if (preview) params.set('preview', '1');
+    return `/anniversary-ballroom.html?${params.toString()}`;
+  }, [preview, shareBase]);
+  const sendInvitationState = useCallback(() => {
+    iframeRef.current?.contentWindow?.postMessage({ type: 'einvite:anniversary-update', payload: invitationState }, window.location.origin);
+  }, [invitationState]);
+
+  useEffect(() => {
+    sendInvitationState();
+  }, [sendInvitationState]);
+
+  useEffect(() => {
+    const handleResize = () => setHostHeight(window.innerHeight);
+    window.addEventListener('resize', handleResize, { passive: true });
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
+
+  useEffect(() => {
+    if (preview) {
+      setWallState({ rows: [], loading: false, error: '' });
+      return;
+    }
+    const controller = new AbortController();
+    setWallState({ rows: [], loading: true, error: '' });
+    listPublicBlessings(e.slug, controller.signal)
+      .then((rows) => { if (!controller.signal.aborted) setWallState({ rows, loading: false, error: '' }); })
+      .catch((error: unknown) => { if (!controller.signal.aborted) setWallState((current) => ({ ...current, loading: false, error: errMsg(error, 'Guest blessings could not be loaded.') })); });
+    return () => controller.abort();
+  }, [e.slug, preview]);
+
+  useEffect(() => {
+    const onMessage = async (event: MessageEvent<unknown>) => {
+      if (event.origin !== window.location.origin || event.source !== iframeRef.current?.contentWindow || !event.data || typeof event.data !== 'object') return;
+      const message = event.data as { type?: string; height?: number; payload?: { guestName?: unknown; status?: unknown; guestCount?: unknown; email?: unknown; phone?: unknown; dietary?: unknown; message?: unknown } };
+      if (message.type === 'einvite:anniversary-height' && typeof message.height === 'number' && Number.isFinite(message.height)) {
+        setFrameHeight(clamp(message.height, 1600, 20000));
+        return;
+      }
+      if (preview || message.type !== 'einvite:anniversary-rsvp' || pendingRef.current || !message.payload) return;
+      const { guestName, status, guestCount, email, phone, dietary, message: wish } = message.payload;
+      const validStatus = status === 'ATTENDING' || status === 'MAYBE' || status === 'DECLINED';
+      const count = Number(guestCount);
+      const cleanEmail = typeof email === 'string' ? email.trim() : '';
+      const cleanPhone = typeof phone === 'string' ? phone.trim() : '';
+      const cleanDietary = typeof dietary === 'string' ? dietary.trim() : '';
+      const cleanWish = typeof wish === 'string' ? wish.trim() : '';
+      if (
+        typeof guestName !== 'string' || !guestName.trim() || guestName.trim().length > 120 || !validStatus ||
+        !Number.isInteger(count) || count < 1 || count > 20 || cleanEmail.length > 254 ||
+        (cleanEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) || cleanPhone.length > 40 ||
+        cleanDietary.length > 500 || cleanWish.length > 1000
+      ) return;
+      pendingRef.current = true;
+      let result: { ok: boolean; error?: string };
+      try {
+        const payload = {
+          guestName: guestName.trim(),
+          status,
+          guestCount: count,
+          ...(cleanEmail ? { email: cleanEmail } : {}),
+          ...(cleanPhone ? { phone: cleanPhone } : {}),
+          ...(cleanDietary ? { dietary: cleanDietary } : {}),
+          ...(cleanWish ? { message: cleanWish } : {}),
+        };
+        const saved = await submitRsvp(e.slug, payload);
+        const savedRow = saved.data as PublicBlessing;
+        if (savedRow?.message?.trim()) setWallState((current) => ({ rows: [savedRow, ...current.rows.filter((row) => row.createdAt !== savedRow.createdAt || row.guestName !== savedRow.guestName)].slice(0, 50), loading: false, error: '' }));
+        result = { ok: true };
+      } catch (error) {
+        result = { ok: false, error: errMsg(error, 'We couldn’t send your RSVP. Please try again.') };
+      } finally {
+        pendingRef.current = false;
+      }
+      iframeRef.current?.contentWindow?.postMessage({ type: 'einvite:anniversary-rsvp-result', ...result, payload: { guestName: guestName.trim(), status, guestCount: count, message: cleanWish } }, window.location.origin);
+    };
+    window.addEventListener('message', onMessage);
+    return () => window.removeEventListener('message', onMessage);
+  }, [e.slug, preview]);
+
+  return <iframe ref={iframeRef} title={`${e.title || 'Anniversary'} ballroom invitation`} src={frameUrl} onLoad={sendInvitationState} className="block w-full border-0 bg-[#080407]" style={{ height: frameHeight, minHeight: '100svh' }} loading="eager" />;
 }
 
 const BARS = [3, 1, 2, 1, 4, 2, 1, 3, 2, 1, 4, 1, 2, 3, 1, 2, 4, 1, 2, 1, 3, 2];
@@ -890,13 +1275,63 @@ function Corporate({ e }: { e: Invitation }) {
   );
 }
 
-const RENDERERS: Record<string, (p: { e: Invitation }) => ReactElement> = {
+const RENDERERS: Record<string, (p: { e: Invitation; slug: string }) => ReactElement> = {
   WEDDING: Wedding,
   BIRTHDAY: Birthday,
   ENGAGEMENT: Engagement,
   ANNIVERSARY: Anniversary,
   CORPORATE: Corporate,
 };
+
+function CorporateMeetingPage({ invitation }: { invitation: Invitation }) {
+  const [visualState, setVisualState] = useState<CorporateInvitationVisualState>({ status: 'ATTENDING', count: 1, tier: 'EXECUTIVE', submitted: false });
+  const onVisualChange = useCallback((state: CorporateInvitationVisualState) => setVisualState(state), []);
+  return (
+    <CorporateInvitationPreview invitation={invitation} viewport="desktop" mode="public" visualState={visualState}>
+      <Rsvp slug={invitation.slug} accent={accentOf(invitation)} presentation="corporate" onVisualChange={onVisualChange} />
+    </CorporateInvitationPreview>
+  );
+}
+
+/** Display-only renderer used by the workspace editor; it shares the public category templates. */
+export function InvitationDesignPreview({ invitation, viewport = 'desktop' }: { invitation: Invitation; viewport?: 'desktop' | 'mobile' }) {
+  const category = invitation.template?.category || 'CORPORATE';
+  if (category === 'CORPORATE') return <CorporateInvitationPreview invitation={invitation} viewport={viewport} />;
+  if (category === 'ANNIVERSARY') return <InvitationPreviewContext.Provider value><Anniversary e={invitation} /></InvitationPreviewContext.Provider>;
+  const theme = themeOf(invitation);
+  const isWedding = category === 'WEDDING';
+  const Render: (p: { e: Invitation; slug: string }) => ReactElement = RENDERERS[category] ?? (({ e }) => <Corporate e={e} />);
+  const accent = accentOf(invitation);
+  return (
+    <InvitationPreviewContext.Provider value>
+      <div className={`relative isolate min-h-full overflow-hidden px-3 py-8 sm:px-6 ${theme.bg}`} style={isWedding ? { background: 'radial-gradient(circle at 50% 20%, rgba(92,16,29,.42), transparent 55%), radial-gradient(circle at 50% 85%, rgba(0,0,0,.92), #0a0103 100%)' } : undefined}>
+        <main className={`relative mx-auto w-full ${isWedding ? 'max-w-[1000px]' : category === 'BIRTHDAY' ? 'max-w-none' : 'max-w-xl'}`}>
+          {!isWedding && category !== 'BIRTHDAY' && category !== 'ENGAGEMENT' && <p className={`mb-6 text-center text-sm tracking-widest ${theme.ink}`}>A gathering made for you</p>}
+          <Render e={invitation} slug={invitation.slug} />
+          {category !== 'BIRTHDAY' && category !== 'ENGAGEMENT' && <div className={isWedding ? 'mx-auto w-full max-w-xl' : ''}>
+            {!isWedding && <PreviewRsvp accent={accent} />}
+            <footer className={`mt-8 text-center text-sm ${theme.ink}`}>Made for meaningful moments. Made with gather.</footer>
+          </div>}
+        </main>
+      </div>
+    </InvitationPreviewContext.Provider>
+  );
+}
+
+function PreviewRsvp({ accent }: { accent: string }) {
+  return (
+    <section aria-label="RSVP preview" className="mx-auto mt-8 max-w-xl rounded-3xl border border-white/50 bg-white/90 p-6 shadow-xl sm:p-8">
+      <p className="text-xs font-semibold uppercase tracking-[.2em]" style={{ color: accent }}>RSVP</p>
+      <h2 className="mt-2 font-serif text-2xl text-stone-800">Will you join us?</h2>
+      <div className="mt-5 grid gap-3 sm:grid-cols-2" aria-hidden="true">
+        <div className="rounded-xl border border-stone-200 bg-white px-4 py-3 text-sm text-stone-400">Your name</div>
+        <div className="rounded-xl border border-stone-200 bg-white px-4 py-3 text-sm text-stone-400">Email address</div>
+      </div>
+      <div className="mt-4 inline-flex rounded-xl px-5 py-3 text-sm font-semibold text-white" style={{ background: accent }}>Send response</div>
+      <p className="mt-3 text-xs text-stone-500">Preview only · responses are disabled here</p>
+    </section>
+  );
+}
 
 /* ───────────────────────── RSVP ───────────────────────── */
 
@@ -949,15 +1384,38 @@ const inputCls = (bad: boolean) =>
     bad ? 'border-rose-400 focus:ring-rose-100' : 'border-stone-300 focus:border-stone-500 focus:ring-stone-200'
   }`;
 
-function Rsvp({ slug, accent }: { slug: string; accent: string }) {
+function Rsvp({ slug, accent, presentation = 'inline', onClose, onSuccess, onVisualChange }: { slug: string; accent: string; presentation?: 'inline' | 'wedding' | 'birthday' | 'corporate' | 'engagement'; onClose?: () => void; onSuccess?: () => void; onVisualChange?: (state: CorporateInvitationVisualState) => void }) {
+  const isWedding = presentation === 'wedding';
+  const isBirthday = presentation === 'birthday';
+  const isCorporate = presentation === 'corporate';
+  const isEngagement = presentation === 'engagement';
   const reduce = useReducedMotion();
-  const [form, setForm] = useState<RsvpDraft>({ guestName: '', email: '', phone: '', status: 'ATTENDING', guestCount: '1', dietary: '', message: '' });
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const [form, setForm] = useState<RsvpDraft>({ guestName: '', email: '', phone: '', status: 'ATTENDING', guestCount: '1', dietary: '', message: '', organization: '', accessTier: 'EXECUTIVE' });
   const [touched, setTouched] = useState<Partial<Record<keyof RsvpDraft, boolean>>>({});
   const [tried, setTried] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
   const errors = useMemo(() => validate(form), [form]);
+  useEffect(() => { onVisualChange?.({ status: form.status, count: Number(form.guestCount) || 1, tier: form.accessTier, submitted }); }, [form.status, form.guestCount, form.accessTier, submitted, onVisualChange]);
+  useEffect(() => {
+    if (!isWedding) return;
+    const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    dialogRef.current?.focus();
+    const onKeyDown = (event: KeyboardEvent) => { if (event.key === 'Escape') onClose?.(); };
+    window.addEventListener('keydown', onKeyDown);
+    return () => { window.removeEventListener('keydown', onKeyDown); previousFocus?.focus(); };
+  }, [isWedding, onClose]);
+  const present = (content: ReactNode) => isWedding
+    ? createPortal(
+        <div className="wedding-rsvp-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose?.(); }}>
+          <div ref={dialogRef} className="wedding-rsvp-dialog" role="dialog" aria-modal="true" aria-label="Wedding RSVP" tabIndex={-1}>
+            <button type="button" className="wedding-rsvp-close" onClick={onClose} aria-label="Close RSVP form">×</button>
+            {content}
+          </div>
+        </div>, document.body)
+    : content;
   const set = <K extends keyof RsvpDraft>(k: K, v: RsvpDraft[K]) => setForm((p) => ({ ...p, [k]: v }));
   const show = (k: keyof RsvpDraft) => ((touched[k] || tried) && errors[k]) || undefined;
   const blur = (k: keyof RsvpDraft) => () => setTouched((t) => ({ ...t, [k]: true }));
@@ -982,6 +1440,7 @@ function Rsvp({ slug, accent }: { slug: string; accent: string }) {
     try {
       await submitRsvp(slug, payload);
       setSubmitted(true);
+      if (form.status === 'ATTENDING') onSuccess?.();
     } catch (err) {
       setError(errMsg(err, 'We couldn’t send your RSVP. Please try again.'));
     } finally {
@@ -990,9 +1449,9 @@ function Rsvp({ slug, accent }: { slug: string; accent: string }) {
   };
 
   if (submitted)
-    return (
-      <motion.div initial={{ opacity: 0, scale: 0.92 }} animate={{ opacity: 1, scale: 1 }} transition={spring} className="relative mt-8 overflow-hidden rounded-3xl bg-white/95 p-10 text-center shadow-xl" role="status">
-        {!reduce && Array.from({ length: 14 }, (_, i) => (
+    return present(
+      <motion.div id="rsvp-form" initial={{ opacity: 0, scale: 0.92 }} animate={{ opacity: 1, scale: 1 }} transition={spring} className={`relative mt-8 overflow-hidden rounded-3xl bg-white/95 p-10 text-center shadow-xl ${isWedding ? 'wedding-rsvp-success' : isBirthday ? 'birthday-rsvp-success' : isCorporate ? 'corporate-rsvp-success' : ''}`} role="status" aria-live="polite">
+        {!isBirthday && !reduce && Array.from({ length: 14 }, (_, i) => (
           <motion.span
             key={i}
             aria-hidden
@@ -1006,28 +1465,32 @@ function Rsvp({ slug, accent }: { slug: string; accent: string }) {
           </motion.span>
         ))}
         <svg viewBox="0 0 52 52" className="mx-auto h-20 w-20" aria-hidden>
-          <motion.circle cx="26" cy="26" r="24" fill="none" stroke="#365841" strokeWidth="2.5" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: reduce ? 0 : 0.6 }} />
-          <motion.path d="M15 27l8 8 14-16" fill="none" stroke="#365841" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: reduce ? 0 : 0.5, delay: reduce ? 0 : 0.5 }} />
+          <motion.circle className={isBirthday ? 'birthday-check-circle' : undefined} cx="26" cy="26" r="24" fill="none" stroke={isWedding ? '#e6b44c' : isBirthday ? '#153f35' : '#365841'} strokeWidth="2.5" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: reduce ? 0 : 0.7 }} />
+          <motion.path className={isBirthday ? 'birthday-check-path' : undefined} d="M15 27l8 8 14-16" fill="none" stroke={isWedding ? '#fae09b' : isBirthday ? '#a18244' : '#365841'} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: reduce ? 0 : 0.7, delay: reduce ? 0 : 0.5 }} />
         </svg>
         <h2 className="mt-5 font-serif text-3xl text-stone-800">Thank you, {form.guestName.trim()}</h2>
-        <p className="mt-2 text-stone-600">{THANKS[form.status]}</p>
+        <p className="mt-2 text-stone-600">{isBirthday ? ({ ATTENDING: 'Your seat is saved. We can’t wait to celebrate with you.', MAYBE: 'Thanks for the heads-up. Let us know when you’re sure.', DECLINED: 'We’ll miss you. Thank you for letting us know.' } as Record<Status, string>)[form.status] : THANKS[form.status]}{isBirthday ? ` ${form.status === 'ATTENDING' ? `Confirmed for ${form.guestName.trim()} (${Number(form.guestCount)} ${Number(form.guestCount) === 1 ? 'guest' : 'guests'}).` : `Recorded for ${form.guestName.trim()}.`}` : ''}</p>
+        {isCorporate && <p className="mt-3 text-sm">{form.organization && `${form.organization} · `}{form.accessTier} access · {form.guestCount} {Number(form.guestCount) === 1 ? 'seat' : 'seats'}</p>}
+        {isCorporate && <button type="button" className="mt-5 min-h-11 rounded-lg border border-amber-300/40 px-5 text-sm font-semibold text-amber-100" onClick={() => { setSubmitted(false); setError(''); }}>Edit RSVP</button>}
+        {isBirthday && <button type="button" className="birthday-btn birthday-btn-line" onClick={() => { setForm({ guestName: '', email: '', phone: '', status: 'ATTENDING', guestCount: '1', dietary: '', message: '', organization: '', accessTier: 'EXECUTIVE' }); setTouched({}); setTried(false); setSubmitted(false); setError(''); }}>Send another response</button>}
       </motion.div>
     );
 
-  return (
+  return present(
     <motion.form
+      id="rsvp-form"
       onSubmit={onSubmit}
       noValidate
       initial={{ opacity: 0, y: 24 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, amount: 0.1 }}
-      className="mt-8 space-y-5 rounded-3xl bg-white/95 p-6 shadow-xl sm:p-8"
+      className={`mt-8 space-y-5 rounded-3xl bg-white/95 p-6 shadow-xl sm:p-8 ${isWedding ? 'wedding-rsvp-form' : isBirthday ? 'birthday-rsvp-form' : isCorporate ? 'corporate-rsvp-form' : isEngagement ? 'engagement-rsvp-form' : ''}`}
       aria-label="RSVP"
     >
-      <div>
-        <h2 className="font-serif text-2xl text-stone-800">Will you be there?</h2>
-        <p className="mt-1 text-sm text-stone-500">Let the hosts know by filling in the form below.</p>
-      </div>
+      {!isBirthday && <div>
+        <h2 className="font-serif text-2xl text-stone-800">{isEngagement ? 'Send a Wish & RSVP' : 'Will you be there?'}</h2>
+        <p className="mt-1 text-sm text-stone-500">{isEngagement ? 'Leave a blessing for their new chapter.' : 'Let the hosts know by filling in the form below.'}</p>
+      </div>}
 
       <fieldset>
         <legend className="mb-1.5 text-sm font-medium text-stone-700">Your response</legend>
@@ -1042,31 +1505,36 @@ function Rsvp({ slug, accent }: { slug: string; accent: string }) {
                 aria-checked={active}
                 onClick={() => set('status', s.v)}
                 whileTap={{ scale: 0.95 }}
-                className={`relative min-h-[2.75rem] rounded-xl text-sm font-medium outline-none transition-colors focus-visible:ring-4 focus-visible:ring-stone-300 ${active ? 'text-white' : 'text-stone-600 hover:text-stone-900'}`}
+                className={`relative min-h-[2.75rem] rounded-xl text-sm font-medium outline-none transition-colors focus-visible:ring-4 focus-visible:ring-stone-300 ${active ? (isWedding ? 'text-stone-900' : 'text-white') : 'text-stone-600 hover:text-stone-900'}`}
               >
-                {active && <motion.span layoutId="rsvp-pill" className="absolute inset-0 rounded-xl shadow" style={{ background: '#365841' }} transition={spring} />}
-                <span className="relative">{s.label}</span>
+                {active && <motion.span layoutId="rsvp-pill" className="absolute inset-0 rounded-xl shadow" style={{ background: isWedding ? '#e6b44c' : '#365841' }} transition={spring} />}
+                <span className="relative">{isBirthday ? ({ ATTENDING: 'Joyfully yes', MAYBE: 'Maybe', DECLINED: 'Can’t make it' } as Record<Status, string>)[s.v] : s.label}</span>
               </motion.button>
             );
           })}
         </div>
       </fieldset>
 
-      <Field label="Full name" error={show('guestName')} count={`${form.guestName.length}/120`}>
-        <input className={inputCls(!!show('guestName'))} value={form.guestName} maxLength={120} autoComplete="name" aria-invalid={!!show('guestName')} onChange={(ev) => set('guestName', ev.target.value)} onBlur={blur('guestName')} />
+      <Field label={isEngagement ? 'Your full name' : 'Full name'} error={show('guestName')} count={`${form.guestName.length}/120`}>
+        <input className={inputCls(!!show('guestName'))} value={form.guestName} maxLength={120} autoComplete="name" placeholder={isBirthday ? 'How should we greet you?' : undefined} aria-invalid={!!show('guestName')} onChange={(ev) => set('guestName', ev.target.value)} onBlur={blur('guestName')} />
       </Field>
+
+      {isCorporate && <div className="corporate-rsvp-extra">
+        <label>Organization<input autoComplete="organization" value={form.organization} onChange={(event) => set('organization', event.target.value)} placeholder="Company or institution" /></label>
+        <label>Access / priority tier<select value={form.accessTier} onChange={(event) => set('accessTier', event.target.value as RsvpDraft['accessTier'])}><option value="STANDARD">Standard</option><option value="VIP">VIP</option><option value="EXECUTIVE">Executive keynote</option></select></label>
+      </div>}
 
       <div className="grid gap-5 sm:grid-cols-2">
         <Field label="Email" optional error={show('email')}>
-          <input type="email" className={inputCls(!!show('email'))} value={form.email} autoComplete="email" aria-invalid={!!show('email')} onChange={(ev) => set('email', ev.target.value)} onBlur={blur('email')} />
+          <input type="email" className={inputCls(!!show('email'))} value={form.email} autoComplete="email" placeholder={isBirthday ? 'you@example.com' : undefined} aria-invalid={!!show('email')} onChange={(ev) => set('email', ev.target.value)} onBlur={blur('email')} />
         </Field>
         <Field label="Phone" optional>
-          <input type="tel" className={inputCls(false)} value={form.phone} autoComplete="tel" onChange={(ev) => set('phone', ev.target.value)} />
+          <input type="tel" className={inputCls(false)} value={form.phone} autoComplete="tel" placeholder={isBirthday ? '+94 7X XXX XXXX' : undefined} onChange={(ev) => set('phone', ev.target.value)} />
         </Field>
       </div>
 
-      <Field label="Number of guests" error={show('guestCount')}>
-        <div className="flex items-center gap-2">
+      <Field label={isBirthday ? 'Number of guests (including you)' : 'Number of guests'} error={show('guestCount')}>
+        <div className={`${isBirthday ? 'birthday-stepper' : ''} flex items-center gap-2`}>
           <motion.button type="button" whileTap={{ scale: 0.9 }} onClick={() => step(-1)} aria-label="Fewer guests" className="grid h-11 w-11 place-items-center rounded-xl border border-stone-300 bg-white text-xl text-stone-700 outline-none hover:bg-stone-50 focus-visible:ring-4 focus-visible:ring-stone-200">
             −
           </motion.button>
@@ -1078,10 +1546,10 @@ function Rsvp({ slug, accent }: { slug: string; accent: string }) {
       </Field>
 
       <Field label="Dietary needs" optional error={show('dietary')} count={`${form.dietary.length}/500`}>
-        <textarea rows={2} className={inputCls(!!show('dietary'))} value={form.dietary} maxLength={500} onChange={(ev) => set('dietary', ev.target.value)} onBlur={blur('dietary')} />
+          <textarea rows={2} className={inputCls(!!show('dietary'))} value={form.dietary} maxLength={500} placeholder={isBirthday ? 'Vegetarian, allergies…' : undefined} onChange={(ev) => set('dietary', ev.target.value)} onBlur={blur('dietary')} />
       </Field>
-      <Field label="Message to the hosts" optional error={show('message')} count={`${form.message.length}/1000`}>
-        <textarea rows={3} className={inputCls(!!show('message'))} value={form.message} maxLength={1000} onChange={(ev) => set('message', ev.target.value)} onBlur={blur('message')} />
+      <Field label={isEngagement ? 'Your wish for the couple' : isBirthday ? 'A note for the host' : 'Message to the hosts'} optional error={show('message')} count={`${form.message.length}/1000`}>
+        <textarea rows={3} className={inputCls(!!show('message'))} value={form.message} maxLength={1000} placeholder={isEngagement ? 'Write a heartfelt wish…' : isBirthday ? 'Anything you’d like us to know…' : undefined} onChange={(ev) => set('message', ev.target.value)} onBlur={blur('message')} />
       </Field>
 
       <AnimatePresence>
@@ -1098,9 +1566,9 @@ function Rsvp({ slug, accent }: { slug: string; accent: string }) {
         whileHover={pending ? {} : { y: -2 }}
         whileTap={pending ? {} : { scale: 0.97 }}
         className="min-h-[3rem] w-full rounded-xl px-6 font-medium text-white shadow-lg outline-none transition focus-visible:ring-4 focus-visible:ring-stone-300 disabled:cursor-not-allowed disabled:opacity-60"
-        style={{ background: '#365841' }}
+        style={{ background: isWedding ? 'linear-gradient(135deg,#f5d284,#e6b44c 60%,#b88122)' : isEngagement ? '#555D2B' : '#365841', color: isWedding ? '#190307' : '#fff' }}
       >
-        {pending ? 'Sending…' : 'Send RSVP'}
+        {pending ? 'Sending…' : isEngagement ? 'Seal & send wish' : isBirthday ? 'Send my RSVP' : 'Send RSVP'}
       </motion.button>
     </motion.form>
   );
@@ -1108,8 +1576,8 @@ function Rsvp({ slug, accent }: { slug: string; accent: string }) {
 
 /* ───────────────────────── Page ───────────────────────── */
 
-function Shell({ children, bg = THEME.CORPORATE.bg }: { children: ReactNode; bg?: string }) {
-  return <div className={`relative min-h-screen overflow-x-hidden px-4 py-8 sm:py-12 ${bg}`}>{children}</div>;
+function Shell({ children, bg = THEME.CORPORATE.bg, style }: { children: ReactNode; bg?: string; style?: CSSProperties }) {
+  return <div className={`relative min-h-screen overflow-x-hidden px-4 py-8 sm:py-12 ${bg}`} style={style}>{children}</div>;
 }
 
 export default function PublicInvitation() {
@@ -1180,23 +1648,32 @@ export default function PublicInvitation() {
       </Shell>
     );
 
+  const music = media(str(e.data?.musicUrl));
+  if (isCorporateMeeting(e)) return <><CorporateMeetingPage invitation={e} /><EventMusic src={music} title={e.title} /></>;
+  if (e.template?.category === 'ANNIVERSARY') return <><Anniversary e={e} /><EventMusic src={music} title={e.title} /></>;
+  if (e.template?.category === 'ENGAGEMENT') return <><Engagement e={e} /><EventMusic src={music} title={e.title} /></>;
   const theme = themeOf(e);
-  const Render = RENDERERS[e.template?.category] ?? Corporate;
+  const isWedding = e.template?.category === 'WEDDING';
+  const isBirthday = e.template?.category === 'BIRTHDAY';
+  const Render: (p: { e: Invitation; slug: string }) => ReactElement = RENDERERS[e.template?.category] ?? (({ e: invitation }) => <Corporate e={invitation} />);
 
   return (
-    <Shell bg={theme.bg}>
-      {!reduce && (
+    <Shell bg={theme.bg} style={isWedding ? { background: 'radial-gradient(circle at 50% 20%, rgba(92,16,29,.42), transparent 55%), radial-gradient(circle at 50% 85%, rgba(0,0,0,.92), #0a0103 100%)' } : undefined}>
+      {!reduce && !isBirthday && (
         <>
           <motion.div aria-hidden className="pointer-events-none absolute -left-24 top-10 h-72 w-72 rounded-full opacity-30 blur-3xl" style={{ background: accentOf(e) }} animate={{ x: [0, 40, 0], y: [0, 30, 0] }} transition={{ repeat: Infinity, duration: 14, ease: 'easeInOut' }} />
           <motion.div aria-hidden className="pointer-events-none absolute -right-24 bottom-24 h-80 w-80 rounded-full bg-white/30 blur-3xl" animate={{ x: [0, -40, 0], y: [0, -30, 0] }} transition={{ repeat: Infinity, duration: 18, ease: 'easeInOut' }} />
         </>
       )}
-      <main className="relative mx-auto max-w-xl">
-        <p className={`mb-6 text-center text-sm tracking-widest ${theme.ink}`}>A gathering made for you</p>
-        <Render e={e} />
-        <Rsvp slug={e.slug} accent={accentOf(e)} />
-        <footer className={`mt-10 text-center text-sm ${theme.ink}`}>Made for meaningful moments. Made with gather.</footer>
+      <main className={`relative mx-auto w-full ${isWedding ? 'max-w-[1000px]' : isBirthday ? 'max-w-none' : 'max-w-xl'}`}>
+        {!isWedding && !isBirthday && <p className={`mb-6 text-center text-sm tracking-widest ${theme.ink}`}>A gathering made for you</p>}
+        <Render e={e} slug={e.slug} />
+        {!isBirthday && <div className={isWedding ? 'mx-auto w-full max-w-xl' : ''}>
+          {!isWedding && <Rsvp slug={e.slug} accent={accentOf(e)} />}
+          <footer className={`mt-10 text-center text-sm ${theme.ink}`}>Made for meaningful moments. Made with gather.</footer>
+        </div>}
       </main>
+      <EventMusic src={music} title={e.title} />
     </Shell>
   );
 }
