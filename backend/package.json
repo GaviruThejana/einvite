@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
+    "vercel-build": "prisma generate && tsc -p tsconfig.build.json",
     "start": "node dist/main.js",
     "dev": "node --watch -r ts-node/register src/main.ts",
     "seed": "ts-node prisma/seed.ts",

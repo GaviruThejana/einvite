@@ -24,6 +24,7 @@ import * as bcrypt from 'bcryptjs';
 import * as fs from 'fs';
 import { join } from 'path';
 import { createClient } from '@supabase/supabase-js';
+import { memoryStorage } from 'multer';
 import { PrismaService } from './prisma.service';
 import { JwtAuthGuard, Roles, RolesGuard } from './auth';
 
@@ -277,6 +278,7 @@ export class MediaController {
       if (error) throw new BadRequestException('Media upload failed. Check the configured Supabase bucket.');
       return { url: this.supabase.storage.from(this.bucket).getPublicUrl(name).data.publicUrl };
     }
+    if (process.env.VERCEL) throw new BadRequestException('Media storage is not configured. Configure Supabase Storage before uploading on Vercel.');
     const directory = join(process.cwd(), 'uploads');
     fs.mkdirSync(directory, { recursive: true });
     fs.writeFileSync(join(directory, name), file.buffer);
@@ -285,6 +287,7 @@ export class MediaController {
 
   @Post('upload')
   @UseInterceptors(FileInterceptor('file', {
+    storage: memoryStorage(),
     limits: { fileSize: 5 * 1024 * 1024 },
     fileFilter: (_request, file, callback) => callback(null, Boolean(IMAGE_TYPES[file.mimetype])),
   }))
@@ -295,6 +298,7 @@ export class MediaController {
 
   @Post('audio')
   @UseInterceptors(FileInterceptor('file', {
+    storage: memoryStorage(),
     limits: { fileSize: 15 * 1024 * 1024 },
     fileFilter: (_request, file, callback) => callback(null, Boolean(AUDIO_TYPES[file.mimetype])),
   }))
