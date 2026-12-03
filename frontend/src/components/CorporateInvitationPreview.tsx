@@ -14,7 +14,7 @@ type CorporatePreviewInvitation = {
 export type CorporateInvitationVisualState = { status: 'ATTENDING' | 'DECLINED' | 'MAYBE'; count: number; tier: 'STANDARD' | 'VIP' | 'EXECUTIVE'; submitted: boolean };
 type Props = { invitation: CorporatePreviewInvitation; viewport: 'desktop' | 'mobile'; mode?: 'preview' | 'public'; children?: ReactNode; visualState?: CorporateInvitationVisualState };
 
-/** CORORATE 3D TEMPLATE PREVIEW — isolated from wedding, birthday, engagement, and anniversary designs. */
+/** CORPORATE 3D TEMPLATE PREVIEW — isolated from wedding, birthday, engagement, and anniversary designs. */
 export function CorporateInvitationPreview({ invitation, viewport, mode = 'preview', children, visualState }: Props) {
   const rootRef = useRef<HTMLElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);

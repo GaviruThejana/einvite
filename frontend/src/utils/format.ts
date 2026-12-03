@@ -16,3 +16,18 @@ export const getApiMessage = (error: unknown, fallback: string) => {
 };
 
 export const emailIsValid = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
+
+export const isCoupleInvitationCategory = (category?: string) => /wedding|engagement|anniversary/i.test(category || '');
+
+export const parseCoupleNames = (title: string) => {
+  const couplePart = title.split(/\s+[—–-]\s+/)[0];
+  const names = couplePart.split(/\s*&\s*/);
+  return names.length === 2 ? { groomName: names[0].trim(), brideName: names[1].trim() } : { groomName: '', brideName: '' };
+};
+
+export const composeCoupleInvitationTitle = (groomName: string, brideName: string, eventName: string, fallback = '') => {
+  const names = [groomName.trim(), brideName.trim()].filter(Boolean).join(' & ');
+  const base = names || eventName.trim() || fallback.trim();
+  const title = names && eventName.trim() ? `${names} — ${eventName.trim()}` : base;
+  return title.slice(0, 120);
+};

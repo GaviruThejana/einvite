@@ -1,21 +1,26 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { Bar, BarChart, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { api, media } from '../../services/api';
 import { useAuth } from '../../auth';
 import { createCustomer as createCustomerRequest, listCustomers, resetCustomerPassword, toggleCustomer as toggleCustomerRequest } from '../../services/customers';
-import { createEvent, createTemplate, deleteTemplate, listEvents, listTemplates, updateEvent, updateTemplate } from '../../services/events';
+import { createEvent, createTemplate, deleteEvent, deleteTemplate, listEvents, listTemplates, updateEvent, updateTemplate } from '../../services/events';
 import { uploadAudio, uploadMedia } from '../../services/media';
 import { downloadEventRsvpsCsv, listEventRsvpPage } from '../../services/rsvps';
 import type { GuestPage } from '../../services/rsvps';
 import { Icon } from '../../components/Icon';
 import { Modal } from '../../components/Modal';
 import { EventPhoto as Photo } from '../../components/EventPhoto';
+import { PreviewZoomControls } from '../../components/PreviewZoomControls';
+import { PreviewSoundToggle } from '../../components/PreviewSoundToggle';
 import { CorporateInvitationPreview } from '../../components/CorporateInvitationPreview';
 import { StatusBadge as Badge } from '../../components/StatusBadge';
 import { InvitationDesignPreview } from '../PublicInvitation';
 import type { Customer, EventDraft, EventItem, Guest, Template, WorkspaceModal as ModalKind, WorkspaceView as View } from '../../types/models';
 import { BLANK_EVENT_DRAFT as blankDraft } from '../../types/models';
-import { categoryName, getApiMessage, toLocalDateTimeInput as localDateTime } from '../../utils/format';
+import { categoryName, composeCoupleInvitationTitle, getApiMessage, isCoupleInvitationCategory, parseCoupleNames, toLocalDateTimeInput as localDateTime } from '../../utils/format';
+import { clearGuestInvitationDraft, loadGuestInvitationDraft } from '../../utils/guestDraft';
+import { setEmbeddedAnniversaryPreviewSound, usePreviewSound } from '../../hooks/usePreviewSound';
 
 const photos: Record<string, string> = {
   WEDDING: '/images/wedding.png',
@@ -30,13 +35,15 @@ const statuses = ['All statuses', 'ATTENDING', 'MAYBE', 'DECLINED'];
 const exampleEvents: Record<string, { title: string; date: string; venue: string; message: string; dress: string; agenda: string; age: string; color: string }> = {
   WEDDING: { title: 'Kavya & Karthik', date: '2027-02-20T17:30', venue: 'The Grand Ballroom, Colombo', message: 'With the blessings of our families, join us as we begin our forever.', dress: 'Festive formal', agenda: 'Welcome drinks, Ceremony, Dinner & dancing', age: '', color: '#b8902b' },
   BIRTHDAY: { title: 'A Celebration for Anya', date: '2027-01-16T18:00', venue: 'The Garden Terrace, Colombo', message: 'Good friends, beautiful lights, and one more year to celebrate.', dress: 'Garden party chic', agenda: 'Welcome drinks, Cake cutting, Dinner & dancing', age: '30', color: '#a18244' },
-  ENGAGEMENT: { title: 'Nethmi & Ashan', date: '2027-03-06T18:30', venue: 'Cinnamon Lakeside, Colombo', message: 'Two hearts, one promise, and a evening shared with our favorite people.', dress: 'Cocktail attire', agenda: 'Family blessings, Ring exchange, Dinner', age: '', color: '#c4b5fd' },
+  ENGAGEMENT: { title: 'Nethmi & Ashan', date: '2027-03-06T18:30', venue: 'Cinnamon Lakeside, Colombo', message: 'Two hearts, one promise, and an evening shared with our favorite people.', dress: 'Cocktail attire', agenda: 'Family blessings, Ring exchange, Dinner', age: '', color: '#c4b5fd' },
   ANNIVERSARY: { title: 'Twenty Years Together', date: '2027-04-10T19:00', venue: 'The Ocean Pavilion, Mount Lavinia', message: 'A lifetime of little moments deserves a night to remember.', dress: 'Black tie optional', agenda: 'Champagne reception, Dinner, Toasts', age: '', color: '#e7c766' },
   CORPORATE: { title: 'An Evening of Possibility', date: '2027-05-22T18:00', venue: 'Lotus Hall, Colombo', message: 'Join us for an evening of conversation, ideas, and good company.', dress: 'Business formal', agenda: 'Registration, Keynote, Dinner & networking', age: '', color: '#2563eb' },
 };
 
 function Workspace() {
   const { user, logout } = useAuth();
+  const location = useLocation();
+  const routerNavigate = useNavigate();
   const isAdmin = user?.role === 'ADMIN';
   const [events, setEvents] = useState<EventItem[]>([]);
   const [guests, setGuests] = useState<Guest[]>([]);
@@ -62,8 +69,10 @@ function Workspace() {
   const [templateDraft, setTemplateDraft] = useState({ id: '', name: '', category: 'WEDDING', renderer: 'wedding-3d', description: '', previewImage: '', config: '{}' });
   const [editorPane, setEditorPane] = useState<'edit' | 'preview'>('edit');
   const [previewViewport, setPreviewViewport] = useState<'desktop' | 'mobile'>('desktop');
+  const [previewZoom, setPreviewZoom] = useState(100);
   const [uploading, setUploading] = useState(false);
   const [savingEvent, setSavingEvent] = useState(false);
+  const [deletingEventIds, setDeletingEventIds] = useState<Set<string>>(() => new Set());
   const [savingCustomer, setSavingCustomer] = useState(false);
   const [savingReset, setSavingReset] = useState(false);
   const [savingPassword, setSavingPassword] = useState(false);
@@ -75,6 +84,7 @@ function Workspace() {
   const [newPassword, setNewPassword] = useState('');
   const [passwordMessage, setPasswordMessage] = useState('');
   const loadRequestId = useRef(0);
+  const resumeDraftStarted = useRef(false);
 
   const load = useCallback(async () => {
     const requestId = ++loadRequestId.current;
@@ -103,6 +113,40 @@ function Workspace() {
 
   useEffect(() => { void load(); return () => { loadRequestId.current += 1; }; }, [load]);
   useEffect(() => { if (!notice) return; const timer = window.setTimeout(() => setNotice(''), 4200); return () => window.clearTimeout(timer); }, [notice]);
+
+  useEffect(() => {
+    if (!user || !new URLSearchParams(location.search).has('resumeGuestDraft') || resumeDraftStarted.current) return;
+    resumeDraftStarted.current = true;
+    const resume = async () => {
+      if (user.role !== 'CUSTOMER') {
+        routerNavigate('/admin', { replace: true });
+        return;
+      }
+      try {
+        const saved = await loadGuestInvitationDraft();
+        if (!saved) { routerNavigate('/dashboard', { replace: true }); return; }
+        const imageUrl = saved.cover ? await uploadMedia(saved.cover) : saved.form.imageUrl;
+        const galleryUrls = await Promise.all(saved.galleryFiles.map(file => uploadMedia(file)));
+        const musicUrl = saved.musicFile ? await uploadAudio(saved.musicFile) : saved.form.musicUrl;
+        const { templateId, title, date, venue, ...eventData } = saved.form;
+        await createEvent({
+          templateId,
+          title: title.trim(),
+          date: new Date(date).toISOString(),
+          venue: venue.trim(),
+          data: { ...eventData, imageUrl, gallery: [...(saved.form.gallery || []), ...galleryUrls], musicUrl },
+        });
+        await clearGuestInvitationDraft();
+        routerNavigate('/dashboard', { replace: true });
+        await load();
+        notify('Your invitation was created as a draft. An administrator will publish it before guests can open the link.');
+      } catch (error: unknown) {
+        routerNavigate('/dashboard', { replace: true });
+        notify(`${getApiMessage(error, 'We could not finish creating your invitation. Your draft is still saved; try again from Templates.')}`);
+      }
+    };
+    void resume();
+  }, [user, location.search]);
 
   useEffect(() => {
     if (view !== 'Guest list') return;
@@ -135,12 +179,20 @@ function Workspace() {
   const guestRows = view === 'Overview' ? guests.slice().sort((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt)).slice(0, 4) : visibleGuests;
 
   const previewCategory = templates.find(template => template.id === draft.templateId)?.category?.toUpperCase() || 'CORPORATE';
+  const isCoupleCategory = isCoupleInvitationCategory(previewCategory);
   const previewTemplate = templates.find(template => template.id === draft.templateId);
   const previewSample = exampleEvents[previewCategory] || exampleEvents.CORPORATE;
+  const previewMusicSource = draft.musicUrl ? media(draft.musicUrl) : undefined;
+  const { audioRef: previewAudioRef, soundOn: previewSoundOn, toggleSound: togglePreviewSound } = usePreviewSound(previewMusicSource);
+  const handlePreviewSoundToggle = () => {
+    const next = !previewSoundOn;
+    setEmbeddedAnniversaryPreviewSound(next);
+    void togglePreviewSound().then(() => { if (next && previewMusicSource && previewAudioRef.current?.paused) setEmbeddedAnniversaryPreviewSound(false); });
+  };
   const previewInvitation = useMemo(() => ({
     id: selected?.id || 'editor-preview',
     slug: selected?.slug || 'editor-preview',
-    title: draft.title.trim() || previewSample.title,
+    title: isCoupleCategory ? composeCoupleInvitationTitle(draft.groomName, draft.brideName, draft.eventName, draft.title || previewSample.title) : draft.title.trim() || previewSample.title,
     date: draft.date || previewSample.date,
     venue: draft.venue.trim() || previewSample.venue,
     data: {
@@ -154,16 +206,38 @@ function Workspace() {
       gallery: draft.gallery.length ? draft.gallery : [photos[previewCategory] || photos.CORPORATE],
       age: draft.age.trim() || previewSample.age,
       years: draft.years.trim(),
+      groomName: draft.groomName,
+      brideName: draft.brideName,
+      eventName: draft.eventName,
     },
     template: { id: previewTemplate?.id, name: previewTemplate?.name, renderer: previewTemplate?.renderer, category: previewCategory },
-  }), [selected?.id, selected?.slug, draft, previewCategory, previewSample, previewTemplate]);
+  }), [selected?.id, selected?.slug, draft, previewCategory, previewSample, previewTemplate, isCoupleCategory]);
 
   const navigate = (next: View) => { setView(next); setQuery(''); setFilter('All statuses'); setMobileNav(false); };
   const notify = (message: string) => setNotice(message);
   const startCreate = (templateId = '') => { setSelected(null); setDraft({ ...blankDraft, templateId: templateId || templates.find(template => template.active)?.id || '', customerId: isAdmin ? customers.find(customer => customer.active)?.id || '' : user?.id || '' }); setEditorPane('edit'); setPreviewViewport('desktop'); setModal('event'); };
+  const selectEventTemplate = (templateId: string) => {
+    const nextTemplate = templates.find(template => template.id === templateId);
+    setDraft(current => {
+      if (!isCoupleInvitationCategory(nextTemplate?.category)) return { ...current, templateId };
+      const parsed = parseCoupleNames(current.title);
+      const groomName = current.groomName || parsed.groomName;
+      const brideName = current.brideName || parsed.brideName;
+      const eventName = current.eventName || (!groomName && !brideName ? current.title : '');
+      return { ...current, templateId, groomName, brideName, eventName, title: composeCoupleInvitationTitle(groomName, brideName, eventName) };
+    });
+  };
+  const updateCoupleField = (field: 'groomName' | 'brideName' | 'eventName', value: string) => setDraft(current => {
+    const next = { ...current, [field]: value };
+    next.title = composeCoupleInvitationTitle(next.groomName, next.brideName, next.eventName);
+    return next;
+  });
   const startEdit = (event: EventItem) => {
     setSelected(event);
-    setDraft({ ...blankDraft, customerId: event.customerId, templateId: event.templateId, title: event.title, date: localDateTime(event.date), venue: event.venue, color: String(event.data.color || '#71856a'), message: String(event.data.message || ''), mapUrl: String(event.data.mapUrl || ''), imageUrl: String(event.data.imageUrl || ''), musicUrl: String(event.data.musicUrl || ''), gallery: Array.isArray(event.data.gallery) ? event.data.gallery as string[] : [], age: String(event.data.age || ''), years: String(event.data.years || ''), dress: String(event.data.dress || ''), agenda: Array.isArray(event.data.agenda) ? event.data.agenda.join(', ') : String(event.data.agenda || '') });
+    const coupleCategory = isCoupleInvitationCategory(event.template.category);
+    const oldTitleParts = parseCoupleNames(event.title);
+    const eventNameFromTitle = coupleCategory && !event.data.eventName && event.title.includes(' — ') ? event.title.split(' — ').slice(1).join(' — ') : '';
+    setDraft({ ...blankDraft, customerId: event.customerId, templateId: event.templateId, title: event.title, groomName: String(event.data.groomName || oldTitleParts.groomName), brideName: String(event.data.brideName || oldTitleParts.brideName), eventName: String(event.data.eventName || eventNameFromTitle), date: localDateTime(event.date), venue: event.venue, color: String(event.data.color || '#71856a'), message: String(event.data.message || ''), mapUrl: String(event.data.mapUrl || ''), imageUrl: String(event.data.imageUrl || ''), musicUrl: String(event.data.musicUrl || ''), gallery: Array.isArray(event.data.gallery) ? event.data.gallery as string[] : [], age: String(event.data.age || ''), years: String(event.data.years || ''), dress: String(event.data.dress || ''), agenda: Array.isArray(event.data.agenda) ? event.data.agenda.join(', ') : String(event.data.agenda || '') });
     setEditorPane('edit'); setPreviewViewport('desktop');
     setModal('event');
   };
@@ -182,7 +256,31 @@ function Workspace() {
     } catch (error: unknown) { notify(getApiMessage(error, 'We could not save this event. Please check the details.')); }
     finally { setSavingEvent(false); }
   };
-  const togglePublished = async (event: EventItem) => { try { await updateEvent(event.id, { published: !event.published }); await load(); notify(event.published ? 'Invitation unpublished.' : 'Invitation published.'); } catch { notify('Could not change the invitation status.'); } };
+  const togglePublished = async (event: EventItem) => {
+    try {
+      const response = await updateEvent(event.id, { published: !event.published });
+      const updated = response.data as EventItem;
+      await load();
+      notify(updated.published ? `Invitation published: ${window.location.origin}/invite/${encodeURIComponent(updated.slug)}` : 'Invitation unpublished.');
+    } catch (error: unknown) { notify(getApiMessage(error, 'Could not change the invitation status.')); }
+  };
+  const removeEvent = async (event: EventItem) => {
+    if (!isAdmin || deletingEventIds.has(event.id)) return;
+    if (!window.confirm(`Delete “${event.title}” and its guest responses? This cannot be undone.`)) return;
+    setDeletingEventIds(current => new Set(current).add(event.id));
+    try {
+      await deleteEvent(event.id);
+      setEvents(current => current.filter(item => item.id !== event.id));
+      setGuests(current => current.filter(guest => guest.eventId !== event.id));
+      setGuestStats(current => { const next = { ...current }; delete next[event.id]; return next; });
+      setSelectedEventId(current => current === event.id ? 'all' : current);
+      notify(`“${event.title}” was deleted.`);
+    } catch (error: unknown) {
+      notify(getApiMessage(error, `Could not delete “${event.title}”.`));
+    } finally {
+      setDeletingEventIds(current => { const next = new Set(current); next.delete(event.id); return next; });
+    }
+  };
   const copyLink = async (event: EventItem) => { try { await navigator.clipboard.writeText(`${window.location.origin}/invite/${event.slug}`); notify('Invitation link copied.'); } catch { notify('Clipboard access is unavailable in this browser.'); } };
   const shareLink = async (event: EventItem) => {
     const url = `${window.location.origin}/invite/${encodeURIComponent(event.slug)}`;
@@ -294,11 +392,11 @@ function Workspace() {
               {[{ label: 'Total events', value: events.length, detail: `${events.filter(event => event.published).length} published & ready to celebrate`, icon: 'calendar', color: 'bg-[#edf0e5]' }, { label: 'Total RSVPs', value: guests.length, detail: 'Every reply is a little closer', icon: 'link', color: 'bg-[#f3ebdf]' }, { label: 'Attending guests', value: guests.filter(guest => guest.status === 'ATTENDING').reduce((sum, guest) => sum + guest.guestCount, 0), detail: `${guests.filter(guest => guest.status === 'ATTENDING').length} confirmed responses`, icon: 'users', color: 'bg-[#e8eee5]' }, ...(isAdmin ? [{ label: 'Your customers', value: customers.length, detail: `${customers.filter(customer => customer.active).length} active customer accounts`, icon: 'users', color: 'bg-[#eeeaf2]' }] : [])].map(stat => <div key={stat.label} className="rounded-xl border border-[#e4e8df] bg-white p-4 md:p-5"><div className="flex items-center justify-between"><p className="text-sm text-[#697462]">{stat.label}</p><span className={`flex h-9 w-9 items-center justify-center rounded-lg ${stat.color}`}><Icon name={stat.icon} className="h-[18px] w-[18px]" /></span></div><p className="mt-2 text-[34px] font-medium tracking-[-1px] tabular-nums">{String(stat.value).padStart(2, '0')}</p><p className="mt-2 text-xs text-[#6d7865]">{stat.detail}</p></div>)}
             </section>
             <section className="relative mb-8 flex min-h-[154px] items-center overflow-hidden rounded-xl border border-[#dfe5d4] bg-[#edf0e3] px-6 py-6 md:px-8"><div className="relative z-10 max-w-[75%]"><span className="mb-2 inline-flex items-center gap-1.5 text-xs font-medium tracking-[.08em] text-[#667653]"><Icon name="sparkle" className="h-3.5 w-3.5" />LITTLE DETAILS. LASTING MEMORIES.</span><h2 className="font-serif text-[24px] tracking-[-.4px] sm:text-[27px]">Every great gathering starts with an invitation.</h2><p className="mt-1.5 text-sm text-[#68745e]">Find a design that feels just right, and make it your own.</p><button onClick={() => navigate(isAdmin ? 'Templates' : 'Events')} className="mt-3 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-[#43603b]">{isAdmin ? 'Find your perfect template' : 'See your invitations'} <Icon name="arrow" className="h-4 w-4" /></button></div><div className="absolute -right-10 bottom-[-48px] hidden h-64 w-64 rounded-full border border-[#d8dfca] sm:block"><div className="absolute inset-5 rounded-full border border-[#d8dfca]" /><div className="absolute left-10 top-14 grid h-32 w-24 -rotate-[17deg] place-items-center rounded border border-[#d8d3ba] bg-[#faf8ee] font-serif text-xl shadow-lg">You’re<br />invited.</div><div className="absolute right-8 top-8 grid h-32 w-24 rotate-[15deg] place-items-center rounded bg-[#879678] p-3 font-serif text-xl italic text-white shadow-lg">let’s<br />gather</div></div></section>
-            <section className="mb-8"><div className="mb-4 flex items-center justify-between"><div className="flex items-center gap-3"><h2 className="text-lg font-semibold">Upcoming events</h2><span className="rounded-full bg-[#e9ede2] px-2 py-0.5 text-xs text-[#637357]">{events.length} events</span></div><button className={`${button} px-0 text-[#647159]`} onClick={() => navigate('Events')}>View all events <Icon name="arrow" className="h-4 w-4" /></button></div><EventGrid events={events.slice(0, 3)} customers={customers} onEdit={startEdit} onToggle={togglePublished} onCopy={copyLink} onShare={shareLink} onWhatsApp={shareWhatsApp} onOpen={openInvite} isAdmin={isAdmin} notify={notify} /></section>
+            <section className="mb-8"><div className="mb-4 flex items-center justify-between"><div className="flex items-center gap-3"><h2 className="text-lg font-semibold">Upcoming events</h2><span className="rounded-full bg-[#e9ede2] px-2 py-0.5 text-xs text-[#637357]">{events.length} events</span></div><button className={`${button} px-0 text-[#647159]`} onClick={() => navigate('Events')}>View all events <Icon name="arrow" className="h-4 w-4" /></button></div><EventGrid events={events.slice(0, 3)} customers={customers} onEdit={startEdit} onToggle={togglePublished} onCopy={copyLink} onShare={shareLink} onWhatsApp={shareWhatsApp} onOpen={openInvite} onDelete={removeEvent} deletingEventIds={deletingEventIds} isAdmin={isAdmin} /></section>
             <section className="grid gap-6 xl:grid-cols-[1fr_300px]"><div className="min-w-0 overflow-hidden rounded-xl border border-[#e2e7dc] bg-white"><div className="flex items-center justify-between gap-3 p-5"><div><h2 className="font-semibold">The latest replies</h2><p className="mt-1 text-xs text-[#74806a]">Good company is on its way.</p></div><button className={`${button} px-2 text-xs text-[#65735d]`} onClick={() => navigate('Guest list')}>View guest list <Icon name="arrow" className="h-4 w-4" /></button></div><div className="px-5 pb-5">{guestTable}</div></div><section className="rounded-xl border border-[#e2e7dc] bg-white p-5"><h2 className="font-semibold">A happy headcount</h2><p className="mt-1 text-xs text-[#74806a]">Your RSVP snapshot, at a glance.</p><div role="img" aria-label={`${guests.length} replies: ${overviewCounts.attending} attending, ${overviewCounts.maybe} maybe, ${overviewCounts.declined} declined`} className="relative mx-auto my-6 flex h-36 w-36 items-center justify-center rounded-full" style={{ background: `conic-gradient(#71856a 0 ${overviewCounts.attending / Math.max(guests.length, 1) * 100}%, #d7c397 ${overviewCounts.attending / Math.max(guests.length, 1) * 100}% ${(overviewCounts.attending + overviewCounts.maybe) / Math.max(guests.length, 1) * 100}%, #e8d8cf 0 100%)` }}><div className="flex h-[112px] w-[112px] flex-col items-center justify-center rounded-full bg-white"><strong className="text-3xl font-medium">{guests.length}</strong><span className="text-xs text-[#74806a]">responses</span></div></div><div className="space-y-3">{[['Attending', '#71856a', overviewCounts.attending], ['Maybe', '#d7c397', overviewCounts.maybe], ['Declined', '#e8d8cf', overviewCounts.declined]].map(([label, color, count]) => <div key={String(label)} className="flex items-center gap-2 text-xs text-[#65735e]"><span className="h-2 w-2 rounded-full" style={{ backgroundColor: String(color) }} />{label}<span className="ml-auto font-medium text-[#35472e]">{count}</span></div>)}</div><p className="mt-4 text-xs text-[#74806a]">{overviewHeadcount} confirmed guests expected</p><div className="mt-5 h-36 border-t border-[#eef0e8] pt-4"><ResponsiveContainer width="100%" height="100%"><BarChart data={chart}><XAxis dataKey="name" tick={{ fontSize: 10 }} /><YAxis allowDecimals={false} width={24} tick={{ fontSize: 10 }} /><Tooltip /><Bar dataKey="count" radius={[5, 5, 0, 0]}>{chart.map(item => <Cell key={item.name} fill={item.color} />)}</Bar></BarChart></ResponsiveContainer></div></section></section>
           </>}
 
-          {view === 'Events' && <section className="mb-8"><div className="mb-5 flex flex-wrap gap-3"><input className={`${input} mt-0 max-w-md`} aria-label="Search events" placeholder="Search events, customers, or categories…" value={query} onChange={event => setQuery(event.target.value)} /><select aria-label="Filter events" className={`${input} mt-0 max-w-44`} value={filter} onChange={event => setFilter(event.target.value)}>{['All statuses', 'Published', 'Draft'].map(status => <option key={status}>{status}</option>)}</select></div><EventGrid events={filteredEvents} customers={customers} onEdit={startEdit} onToggle={togglePublished} onCopy={copyLink} onShare={shareLink} onWhatsApp={shareWhatsApp} onOpen={openInvite} isAdmin={isAdmin} notify={notify} /></section>}
+          {view === 'Events' && <section className="mb-8"><div className="mb-5 flex flex-wrap gap-3"><input className={`${input} mt-0 max-w-md`} aria-label="Search events" placeholder="Search events, customers, or categories…" value={query} onChange={event => setQuery(event.target.value)} /><select aria-label="Filter events" className={`${input} mt-0 max-w-44`} value={filter} onChange={event => setFilter(event.target.value)}>{['All statuses', 'Published', 'Draft'].map(status => <option key={status}>{status}</option>)}</select></div><EventGrid events={filteredEvents} customers={customers} onEdit={startEdit} onToggle={togglePublished} onCopy={copyLink} onShare={shareLink} onWhatsApp={shareWhatsApp} onOpen={openInvite} onDelete={removeEvent} deletingEventIds={deletingEventIds} isAdmin={isAdmin} /></section>}
 
           {view === 'Guest list' && <>
             <section className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">{[['Responses', selectedStats.total], ['Attending', attending], ['Declined', declined], ['Maybe', maybe], ['Headcount', headcount]].map(([label, count]) => <div key={String(label)} className="rounded-xl border border-[#e4e8df] bg-white p-4 text-center"><p className="text-2xl font-medium tabular-nums">{count}</p><p className="mt-1 text-xs text-[#697462]">{label}</p></div>)}</section>
@@ -353,13 +451,13 @@ function Workspace() {
       <div className="grid grid-cols-2 rounded-xl bg-[#eef1e8] p-1 lg:hidden" role="tablist" aria-label="Editor panel"><button type="button" role="tab" aria-selected={editorPane === 'edit'} onClick={() => setEditorPane('edit')} className={`min-h-10 rounded-lg text-sm ${editorPane === 'edit' ? 'bg-white font-medium shadow-sm' : 'text-[#68765e]'}`}>Edit details</button><button type="button" role="tab" aria-selected={editorPane === 'preview'} onClick={() => setEditorPane('preview')} className={`min-h-10 rounded-lg text-sm ${editorPane === 'preview' ? 'bg-white font-medium shadow-sm' : 'text-[#68765e]'}`}>Live preview</button></div>
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(360px,0.9fr)]"><div className={`${editorPane === 'preview' ? 'hidden lg:block' : ''} max-h-[68vh] space-y-4 overflow-y-auto pr-1`}><p className="text-sm text-[#6b775f]">{selected ? 'Keep the important details just the way you want them.' : 'Start with the essentials. You can always make it your own.'}</p>
       {!selected && isAdmin && <label className="block text-sm">Customer<select className={input} value={draft.customerId} onChange={event => setDraft({ ...draft, customerId: event.target.value })} required><option value="">Choose a customer</option>{customers.filter(customer => customer.active || customer.id === draft.customerId).map(customer => <option key={customer.id} value={customer.id}>{customer.name} · {customer.email}</option>)}</select></label>}
-      {!selected && <label className="block text-sm">Invitation template<select className={input} value={draft.templateId} onChange={event => setDraft({ ...draft, templateId: event.target.value })} required><option value="">Choose a design</option>{templates.filter(template => template.active || template.id === draft.templateId).map(template => <option key={template.id} value={template.id}>{template.name} · {categoryName(template.category)}</option>)}</select></label>}
-      <label className="block text-sm">{previewCategory === 'ENGAGEMENT' ? 'Couple’s names' : 'Event title'}<input className={input} value={draft.title} onChange={event => setDraft({ ...draft, title: event.target.value })} required maxLength={120} placeholder={previewCategory === 'ENGAGEMENT' ? 'Ethan & Olivia' : 'A celebration worth remembering'} /></label>
+      {!selected && <label className="block text-sm">Invitation template<select className={input} value={draft.templateId} onChange={event => selectEventTemplate(event.target.value)} required><option value="">Choose a design</option>{templates.filter(template => template.active || template.id === draft.templateId).map(template => <option key={template.id} value={template.id}>{template.name} · {categoryName(template.category)}</option>)}</select></label>}
+      {isCoupleCategory ? <><div className="grid gap-4 sm:grid-cols-2"><label className="block text-sm">Groom Name<input className={input} value={draft.groomName} onChange={event => updateCoupleField('groomName', event.target.value)} required maxLength={60} placeholder="Groom’s name" /></label><label className="block text-sm">Bride Name<input className={input} value={draft.brideName} onChange={event => updateCoupleField('brideName', event.target.value)} required maxLength={60} placeholder="Bride’s name" /></label></div><label className="block text-sm">Event Name <span className="text-xs text-[#77816c]">(optional)</span><input className={input} value={draft.eventName} onChange={event => updateCoupleField('eventName', event.target.value)} maxLength={80} placeholder={`${categoryName(previewCategory)} celebration`} /></label></> : <label className="block text-sm">Names or event title<input className={input} value={draft.title} onChange={event => setDraft({ ...draft, title: event.target.value })} required maxLength={120} placeholder="A celebration worth remembering" /></label>}
       <label className="block text-sm">Date & time<input className={input} type="datetime-local" value={draft.date} onChange={event => setDraft({ ...draft, date: event.target.value })} required /></label>
       <label className="block text-sm">Venue<input className={input} value={draft.venue} onChange={event => setDraft({ ...draft, venue: event.target.value })} required maxLength={200} placeholder="Where the memories will happen" /></label>
       <><div className="grid gap-4 sm:grid-cols-2"><label className="block text-sm">Map URL<input className={input} type="url" value={draft.mapUrl} onChange={event => setDraft({ ...draft, mapUrl: event.target.value })} placeholder="https://maps.google.com/…" /></label><label className="block text-sm">Dress code<input className={input} value={draft.dress} onChange={event => setDraft({ ...draft, dress: event.target.value })} placeholder="Optional" /></label></div><label className="block text-sm">A note for your guests<textarea className={`${input} min-h-20 py-3`} value={draft.message} onChange={event => setDraft({ ...draft, message: event.target.value })} maxLength={1000} placeholder="Share a little about the occasion…" /></label><label className="block text-sm">Timeline <span className="text-xs text-[#77816c]">(separate moments with commas)</span><input className={input} value={draft.agenda} onChange={event => setDraft({ ...draft, agenda: event.target.value })} placeholder="Welcome drinks, Dinner, Dancing" /></label><div className="grid gap-4 sm:grid-cols-3"><label className="block text-sm">Invitation color<input className={`${input} h-12 p-1`} type="color" value={draft.color} onChange={event => setDraft({ ...draft, color: event.target.value })} /></label><label className="block text-sm">Birthday age<input className={input} value={draft.age} onChange={event => setDraft({ ...draft, age: event.target.value })} /></label><label className="block text-sm">Anniversary years<input className={input} value={draft.years} onChange={event => setDraft({ ...draft, years: event.target.value })} /></label></div><div className="grid gap-4 sm:grid-cols-2"><label className="block text-sm">Cover image<input className={`${input} pt-2`} type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={event => void uploadImage(event.target.files?.[0])} />{draft.imageUrl && <span className="mt-2 block text-xs text-[#43603b]">Cover uploaded</span>}</label><label className="block text-sm">Gallery images<input className={`${input} pt-2`} type="file" multiple accept="image/jpeg,image/png,image/webp,image/gif" onChange={event => void uploadGallery(event.target.files)} />{draft.gallery.length > 0 && <span className="mt-2 block text-xs text-[#43603b]">{draft.gallery.length} images uploaded</span>}</label></div><label className="block text-sm">Optional invitation music<input className={`${input} pt-2`} type="file" accept="audio/mpeg,audio/mp4,audio/aac,audio/ogg,audio/wav,audio/webm" onChange={event => void uploadEventMusic(event.target.files?.[0])} />{draft.musicUrl && <div className="mt-2"><audio controls preload="none" src={media(draft.musicUrl)} className="w-full" /><button type="button" className="mt-1 text-xs text-[#8b4c43]" onClick={() => setDraft(current => ({ ...current, musicUrl: '' }))}>Remove music</button></div>}<span className="mt-1 block text-xs text-[#77816c]">MP3, M4A, AAC, OGG, WAV or WebM · up to 15 MB</span></label></>
       {selected && isAdmin && <p className="text-xs text-[#69765e]">Customer and template remain fixed after an event is created.</p>}
-      </div><aside className={`${editorPane === 'edit' ? 'hidden lg:block' : ''} min-w-0`} aria-label="Live invitation preview"><div className="sticky top-0 rounded-xl border border-[#dfe5d5] bg-[#eef1e8] p-3 sm:p-4"><div className="mb-3 flex flex-wrap items-center justify-between gap-2"><div><p className="text-sm font-medium text-[#304e39]">Live invitation</p><p className="text-xs text-[#748068]">Updates as you edit</p></div><div className="flex rounded-lg bg-white p-1" aria-label="Preview size"><button type="button" aria-pressed={previewViewport === 'desktop'} onClick={() => setPreviewViewport('desktop')} className={`rounded-md px-3 py-1.5 text-xs ${previewViewport === 'desktop' ? 'bg-[#365841] text-white' : 'text-[#68765e]'}`}>Desktop</button><button type="button" aria-pressed={previewViewport === 'mobile'} onClick={() => setPreviewViewport('mobile')} className={`rounded-md px-3 py-1.5 text-xs ${previewViewport === 'mobile' ? 'bg-[#365841] text-white' : 'text-[#68765e]'}`}>Mobile</button></div></div><div className="h-[58vh] overflow-auto rounded-lg border border-[#d6ddcf] bg-white p-2"><div className={`${previewViewport === 'mobile' ? 'mx-auto max-w-[390px]' : 'w-full'} overflow-hidden rounded-md shadow-sm`}>{previewCategory === 'CORPORATE' ? <CorporateInvitationPreview invitation={previewInvitation} viewport={previewViewport} /> : <InvitationDesignPreview invitation={previewInvitation} viewport={previewViewport} />}</div></div><p className="mt-2 text-center text-xs text-[#748068]">Sample details fill empty fields until you add your own.</p></div></aside></div>
+      </div><aside className={`${editorPane === 'edit' ? 'hidden lg:block' : ''} min-w-0`} aria-label="Live invitation preview"><div className="sticky top-0 rounded-xl border border-[#dfe5d5] bg-[#eef1e8] p-3 sm:p-4"><div className="mb-3 flex flex-wrap items-center justify-between gap-2"><div><p className="text-sm font-medium text-[#304e39]">Live invitation</p><p className="text-xs text-[#748068]">Updates as you edit</p></div><div className="flex flex-wrap items-center gap-2"><div className="flex rounded-lg bg-white p-1" aria-label="Preview size"><button type="button" aria-pressed={previewViewport === 'desktop'} onClick={() => setPreviewViewport('desktop')} className={`rounded-md px-3 py-1.5 text-xs ${previewViewport === 'desktop' ? 'bg-[#365841] text-white' : 'text-[#68765e]'}`}>Desktop</button><button type="button" aria-pressed={previewViewport === 'mobile'} onClick={() => setPreviewViewport('mobile')} className={`rounded-md px-3 py-1.5 text-xs ${previewViewport === 'mobile' ? 'bg-[#365841] text-white' : 'text-[#68765e]'}`}>Mobile</button></div><PreviewZoomControls value={previewZoom} onChange={setPreviewZoom} /><PreviewSoundToggle soundOn={previewSoundOn} onToggle={handlePreviewSoundToggle} /></div></div><div className="h-[58vh] overflow-auto rounded-lg border border-[#d6ddcf] bg-white p-2"><div style={{ zoom: previewZoom / 100, transition: 'zoom 180ms ease' }}><div className={`${previewViewport === 'mobile' ? 'mx-auto max-w-[390px]' : 'w-full'} overflow-hidden rounded-md shadow-sm`}>{previewCategory === 'CORPORATE' ? <CorporateInvitationPreview invitation={previewInvitation} viewport={previewViewport} /> : <InvitationDesignPreview invitation={previewInvitation} viewport={previewViewport} soundOn={previewSoundOn} />}</div></div></div><audio ref={previewAudioRef} src={previewMusicSource} loop preload="none" className="hidden" /><p className="mt-2 text-center text-xs text-[#748068]">Sample details fill empty fields until you add your own.</p></div></aside></div>
       <div className={`${editorPane === 'preview' ? 'hidden lg:flex' : 'flex'} justify-end gap-3 border-t border-[#dfe5d5] pt-5`}><button type="button" className={`${button} border border-[#dfe5d5]`} onClick={() => setModal('')}>Cancel</button><button disabled={uploading || savingEvent} className="min-h-11 rounded-lg bg-[#365841] px-5 text-sm font-medium text-white">{uploading ? 'Uploading…' : savingEvent ? 'Saving…' : selected ? 'Save changes' : 'Create event'} <Icon name="arrow" className="inline h-4 w-4" /></button></div>
     </form></Modal>}
     {modal === 'template' && isAdmin && <Modal title={templateDraft.id ? 'Edit invitation template.' : 'Add an invitation template.'} close={() => setModal('')}><form onSubmit={saveTemplate} className="space-y-4"><label className="block text-sm">Template name<input className={input} maxLength={100} value={templateDraft.name} onChange={event => setTemplateDraft({ ...templateDraft, name: event.target.value })} required /></label><div className="grid gap-4 sm:grid-cols-2"><label className="block text-sm">Category<select className={input} value={templateDraft.category} onChange={event => setTemplateDraft({ ...templateDraft, category: event.target.value })}>{['WEDDING','BIRTHDAY','ENGAGEMENT','ANNIVERSARY','CORPORATE'].map(category => <option key={category} value={category}>{categoryName(category)}</option>)}</select></label><label className="block text-sm">Renderer key<input className={input} maxLength={100} value={templateDraft.renderer} onChange={event => setTemplateDraft({ ...templateDraft, renderer: event.target.value })} required /></label></div><label className="block text-sm">Description<textarea className={`${input} py-3`} maxLength={500} value={templateDraft.description} onChange={event => setTemplateDraft({ ...templateDraft, description: event.target.value })} /></label><label className="block text-sm">Preview image URL or local path<input className={input} maxLength={2048} value={templateDraft.previewImage} onChange={event => setTemplateDraft({ ...templateDraft, previewImage: event.target.value })} placeholder="/images/wedding.png" /></label><label className="block text-sm">Template config (JSON object)<textarea className={`${input} min-h-32 py-3 font-mono text-xs`} value={templateDraft.config} onChange={event => setTemplateDraft({ ...templateDraft, config: event.target.value })} /></label><div className="flex justify-end gap-3"><button type="button" className={`${button} border border-[#dfe5d5]`} onClick={() => setModal('')}>Cancel</button><button className="min-h-11 rounded-lg bg-[#365841] px-5 text-sm font-medium text-white">Save template</button></div></form></Modal>}
@@ -370,16 +468,16 @@ function Workspace() {
   </div>;
 }
 
-function EventGrid({ events, customers, onEdit, onToggle, onCopy, onShare, onWhatsApp, onOpen, isAdmin, notify }: { events: EventItem[]; customers: Customer[]; onEdit: (event: EventItem) => void; onToggle: (event: EventItem) => void; onCopy: (event: EventItem) => void; onShare: (event: EventItem) => void; onWhatsApp: (event: EventItem) => void; onOpen: (event: EventItem) => void; isAdmin: boolean; notify: (message: string) => void }) {
+function EventGrid({ events, customers, onEdit, onToggle, onCopy, onShare, onWhatsApp, onOpen, onDelete, deletingEventIds, isAdmin }: { events: EventItem[]; customers: Customer[]; onEdit: (event: EventItem) => void; onToggle: (event: EventItem) => void; onCopy: (event: EventItem) => void; onShare: (event: EventItem) => void; onWhatsApp: (event: EventItem) => void; onOpen: (event: EventItem) => void; onDelete: (event: EventItem) => void; deletingEventIds: Set<string>; isAdmin: boolean }) {
   if (!events.length) return <p className="rounded-xl border border-dashed border-[#cbd4c2] p-12 text-center text-sm text-[#67745f]">No events found. A new memory is just one click away.</p>;
   return <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">{events.map(event => <article key={event.id} className="group overflow-hidden rounded-xl border border-[#e1e6dc] bg-white transition duration-200 hover:-translate-y-1 hover:shadow-lg motion-reduce:transform-none">
     <div className="relative h-[168px] overflow-hidden"><Photo src={media(event.data.imageUrl) || photos[event.template.category] || photos.WEDDING} alt={`${event.title} invitation`} className="h-full w-full transition duration-500 group-hover:scale-105 motion-reduce:transform-none" /><span className="absolute left-4 top-4 rounded-full bg-white/95 px-3 py-1 text-xs font-medium">{categoryName(event.template.category)}</span><span className="absolute right-3 top-3"><Badge status={event.published ? 'Published' : 'Draft'} /></span></div>
     <div className="p-5"><button onClick={() => onOpen(event)} className="min-h-11 text-left font-serif text-[23px] leading-tight hover:text-[#64835b]">{event.title}</button><p className="mb-4 text-xs text-[#76806d]">Hosted by {customers.find(customer => customer.id === event.customerId)?.name || 'Your customer'}</p>
       <div className="space-y-2 text-xs text-[#697461]"><p className="flex items-center gap-2"><Icon name="calendar" className="h-3.5 w-3.5" />{new Date(event.date).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' })}<span className="text-[#b1b7a7]">·</span>{new Date(event.date).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}</p><p className="flex items-center gap-2"><Icon name="location" className="h-3.5 w-3.5" />{event.venue}</p></div>
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[#edf0e8] pt-3"><span className="flex items-center gap-1.5 text-xs text-[#65725c]"><Icon name="users" className="h-4 w-4" /><strong className="font-medium">{event._count?.rsvps ?? 0}</strong> responses</span><div className="flex flex-wrap gap-1"><button aria-label={`Copy invitation for ${event.title}`} className={`${button} px-2`} onClick={() => onCopy(event)}><Icon name="link" className="h-4 w-4" /></button><button className={`${button} px-2 text-xs`} onClick={() => onShare(event)}>Share</button><button className={`${button} px-2 text-xs`} onClick={() => onWhatsApp(event)}>WhatsApp</button><button onClick={() => onEdit(event)} className={`${button} px-3 text-xs`}>{isAdmin ? 'Manage' : 'Edit details'} <Icon name="arrow" className="h-4 w-4" /></button></div></div>
-      {isAdmin && <button className="mt-3 min-h-11 text-xs font-semibold text-[#536b4c]" onClick={() => onToggle(event)}>{event.published ? 'Unpublish invitation' : 'Publish invitation'}</button>}
-      {!event.published && <p className="mt-2 text-xs text-[#818878]" aria-live="polite">{isAdmin ? 'Publish to make this invitation link available to guests.' : 'Your invitation link will be available after an administrator publishes it.'}</p>}
-      {event.published && <button className="mt-2 min-h-11 text-xs font-semibold text-[#536b4c]" onClick={() => { void navigator.clipboard.writeText(`${window.location.origin}/invite/${encodeURIComponent(event.slug)}`).then(() => notify('Invitation link copied.')).catch(() => notify('Clipboard access is unavailable.')); }}>Copy guest link</button>}
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[#edf0e8] pt-3"><span className="flex items-center gap-1.5 text-xs text-[#65725c]"><Icon name="users" className="h-4 w-4" /><strong className="font-medium">{event._count?.rsvps ?? 0}</strong> responses</span><div className="flex flex-wrap gap-1">{event.published && <><button aria-label={`Copy invitation for ${event.title}`} className={`${button} px-2`} onClick={() => onCopy(event)}><Icon name="link" className="h-4 w-4" /></button><button className={`${button} px-2 text-xs`} onClick={() => onShare(event)}>Share</button><button className={`${button} px-2 text-xs`} onClick={() => onWhatsApp(event)}>WhatsApp</button></>}<button onClick={() => onEdit(event)} className={`${button} px-3 text-xs`}>{isAdmin ? 'Manage' : 'Edit details'} <Icon name="arrow" className="h-4 w-4" /></button></div></div>
+      <div className="mt-2 flex flex-wrap items-center gap-x-4"> <button className="min-h-11 text-xs font-semibold text-[#536b4c]" onClick={() => onToggle(event)}>{event.published ? 'Unpublish invitation' : 'Publish invitation'}</button>{isAdmin && <button type="button" disabled={deletingEventIds.has(event.id)} aria-label={`Delete ${event.title}`} className="min-h-11 text-xs font-semibold text-[#a04b45] underline underline-offset-2 disabled:opacity-50" onClick={() => onDelete(event)}>{deletingEventIds.has(event.id) ? 'Deleting…' : 'Delete'}</button>}</div>
+      {!event.published && <p className="mt-2 text-xs text-[#818878]" aria-live="polite">{isAdmin ? 'Publish to make this invitation link available to guests.' : 'Publish when you are ready to share this invitation with guests.'}</p>}
+      {event.published && <div className="mt-2 rounded-lg bg-[#f6f8f3] p-3"><p className="text-[11px] font-medium uppercase tracking-wide text-[#748068]">Public invitation link</p><a className="mt-1 block break-all text-xs text-[#365841] underline underline-offset-2" href={`/invite/${encodeURIComponent(event.slug)}`} target="_blank" rel="noreferrer">{window.location.origin}/invite/{event.slug}</a><div className="mt-2 flex flex-wrap gap-2"><button className={`${button} min-h-9 border border-[#dce3d3] bg-white px-3 text-xs`} onClick={() => onCopy(event)}>Copy Link</button><button className={`${button} min-h-9 border border-[#dce3d3] bg-white px-3 text-xs`} onClick={() => onWhatsApp(event)}>WhatsApp Share</button></div></div>}
     </div>
   </article>)}</div>;
 }

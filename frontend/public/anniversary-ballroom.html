@@ -313,10 +313,9 @@
   </div>
 
   <!-- ========================================================================
-       FLOATING TOP CONTROLS (SHARE & SOUND)
+       FLOATING SOUND CONTROL
        ======================================================================== -->
   <header class="fixed top-4 right-4 z-[60] flex items-center gap-2.5">
-    <button id="copyShareUrlBtn" type="button" class="tactile-btn flex items-center gap-2 px-3.5 py-2.5 rounded-full bg-[#091c22]/90 backdrop-blur-md border border-amber-300/45 text-amber-100 text-xs sm:text-sm font-medium shadow-lg hover:bg-[#0e2a33] hover:border-amber-200 cursor-pointer">Share Invite</button>
     <button id="musicToggleBtn" type="button" aria-pressed="false" class="tactile-btn flex items-center gap-2 px-3.5 py-2.5 rounded-full bg-[#091c22]/90 backdrop-blur-md border border-amber-300/45 text-amber-100 text-xs sm:text-sm font-medium shadow-lg hover:bg-[#0e2a33] hover:border-amber-200 cursor-pointer">
       <span id="musicIndicator" class="w-2 h-2 rounded-full bg-amber-300/35 transition-colors"></span>
       <span id="musicLabel">Muted</span>
@@ -894,10 +893,6 @@
         if (params.has('note')) state.invitationNote = safeText(params.get('note'), state.invitationNote, 500);
         if (params.has('agenda')) state.agenda = params.get('agenda').split(',').map((item) => safeText(item, '', 120)).filter(Boolean).slice(0, 12);
         if (/^#[0-9a-f]{3,8}$/i.test(params.get('color') || '')) state.accentColor = params.get('color');
-        if (params.has('shareBase')) {
-          const shareBase = new URL(params.get('shareBase'), window.location.origin);
-          if (shareBase.origin === window.location.origin && shareBase.pathname.startsWith('/invite/')) window.__ANNIVERSARY_SHARE_BASE__ = shareBase.href;
-        }
         window.__ANNIVERSARY_EMBEDDED__ = params.get('embedded') === '1';
         window.__ANNIVERSARY_PREVIEW__ = params.get('preview') === '1';
       } catch (_) {
@@ -1250,6 +1245,10 @@
       const musicToggleBtn = document.getElementById('musicToggleBtn');
       const musicLabel = document.getElementById('musicLabel');
       const musicIndicator = document.getElementById('musicIndicator');
+      if (window.__ANNIVERSARY_PREVIEW__ && musicToggleBtn) {
+        musicToggleBtn.hidden = true;
+        musicToggleBtn.setAttribute('aria-hidden', 'true');
+      }
 
       function setSoundState(active, playConfirm = false) {
         soundOn = Boolean(active);
@@ -1285,6 +1284,8 @@
           }
         }
       }
+      // The embedded React preview toolbar controls this same sound state directly.
+      window.__einviteSetSoundState = (enabled) => setSoundState(Boolean(enabled), false);
 
       /* ----------------------------------------------------------------------
          CURTAIN UNVEIL, SHOCKWAVE RING & STAGGERED HERO ENTRANCE
@@ -1492,40 +1493,6 @@
         }
       }
 
-      /* Share URL uses the current editor state and targets the real invitation route. */
-      function buildShareableUrl() {
-        const base = window.__ANNIVERSARY_SHARE_BASE__ || window.location.href.split('?')[0].split('#')[0];
-        const u = new URL(base);
-        u.searchParams.set('names', state.coupleNames);
-        u.searchParams.set('year', state.milestone);
-        u.searchParams.set('date', state.dateISO);
-        u.searchParams.set('dt', state.eventTime);
-        u.searchParams.set('venue', state.venue);
-        u.searchParams.set('dress', state.dressCode);
-        u.searchParams.set('note', state.invitationNote);
-        u.searchParams.set('agenda', Array.isArray(state.agenda) ? state.agenda.join(', ') : '');
-        u.searchParams.set('color', state.accentColor);
-        return u.toString();
-      }
-
-      function copyShareableLink() {
-        const linkText = buildShareableUrl();
-        try {
-          const ta = document.createElement('textarea');
-          ta.value = linkText;
-          ta.setAttribute('readonly', '');
-          ta.style.position = 'fixed';
-          ta.style.left = '-9999px';
-          document.body.appendChild(ta);
-          ta.select();
-          const ok = document.execCommand('copy');
-          document.body.removeChild(ta);
-          showToast(ok ? 'Shareable link copied to clipboard' : 'Share link ready');
-        } catch (_) {
-          showToast('Copy link from address bar');
-        }
-      }
-
       /* ----------------------------------------------------------------------
          RESILIENT DELEGATED EVENT LISTENERS (FIRST-TAP GUARANTEED)
          ---------------------------------------------------------------------- */
@@ -1546,11 +1513,6 @@
         if (target.closest('#musicToggleBtn')) {
           emitBurst(e.clientX, e.clientY, 22);
           setSoundState(!soundOn, !soundOn);
-          return;
-        }
-
-        if (target.closest('#copyShareUrlBtn')) {
-          copyShareableLink();
           return;
         }
 

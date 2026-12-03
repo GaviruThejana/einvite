@@ -35,7 +35,8 @@ type Invitation = {
   data: EventData;
   template: { id?: string; category: string; name?: string; renderer?: string };
 };
-const InvitationPreviewContext = createContext(false);
+type InvitationPreviewState = { preview: boolean; soundOn: boolean };
+const InvitationPreviewContext = createContext<InvitationPreviewState>({ preview: false, soundOn: false });
 type Status = 'ATTENDING' | 'DECLINED' | 'MAYBE';
 type RsvpDraft = {
   guestName: string;
@@ -567,10 +568,12 @@ function Details({ e }: { e: Invitation }) {
 const hint = (dark: boolean) => `text-sm ${dark ? 'text-white/70' : 'text-stone-500'}`;
 
 function Wedding({ e, slug }: { e: Invitation; slug: string }) {
-  const previewMode = useContext(InvitationPreviewContext);
+  const previewState = useContext(InvitationPreviewContext);
+  const previewMode = previewState.preview;
   const [open, setOpen] = useState(false);
   const [rsvpOpen, setRsvpOpen] = useState(false);
-  const [soundOn, setSoundOn] = useState(false);
+  const [localSoundOn, setLocalSoundOn] = useState(false);
+  const soundOn = previewMode ? previewState.soundOn : localSoundOn;
   const [videoFailed, setVideoFailed] = useState(false);
   const reduce = useReducedMotion();
   const bookRef = useRef<HTMLDivElement>(null);
@@ -693,7 +696,7 @@ function Wedding({ e, slug }: { e: Invitation; slug: string }) {
   const setCardOpen = (next: boolean) => {
     if (open === next) return;
     setOpen(next);
-    playTamilWeddingSound(next);
+    if (!previewMode || soundOn) playTamilWeddingSound(next);
   };
   const onPointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
     if (reduce) return;
@@ -764,9 +767,7 @@ function Wedding({ e, slug }: { e: Invitation; slug: string }) {
         @media(max-width:779px){.tamil-stage.is-open{justify-content:flex-start;padding-top:76px}.tamil-book.is-open{height:auto;flex-direction:column;gap:14px}.tamil-book.is-open .tamil-left{width:100%;height:440px;border-radius:16px}.tamil-right{width:100%;height:auto;min-height:500px;border-left:1.5px solid color-mix(in srgb,var(--wedding-accent),transparent 12%);border-radius:16px}.tamil-right-mat{min-height:468px;height:auto}.tamil-spine{display:none}}
         @media(prefers-reduced-motion:reduce){.tamil-book,.tamil-left,.tamil-right{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important}}
       `}</style>
-      <div className="tamil-topbar">
-        <button type="button" className="tamil-pill" aria-pressed={soundOn} onClick={() => setSoundOn(value => !value)}><span aria-hidden="true">{soundOn ? '🔊' : '🔇'}</span><span>Sound {soundOn ? 'On' : 'Off'}</span></button>
-      </div>
+      {!previewMode && <div className="tamil-topbar"><button type="button" className="tamil-pill" aria-pressed={soundOn} onClick={() => setLocalSoundOn(value => !value)}><span aria-hidden="true">{soundOn ? '🔊' : '🔇'}</span><span>Sound {soundOn ? 'On' : 'Off'}</span></button></div>}
 
       <main className={`tamil-stage ${open ? 'is-open' : ''}`}>
         <motion.div
@@ -883,7 +884,7 @@ function BirthdayReveal({ children, delay = 0 }: { children: ReactNode; delay?: 
 }
 
 function Birthday({ e, slug }: { e: Invitation; slug: string }) {
-  const previewMode = useContext(InvitationPreviewContext);
+  const previewMode = useContext(InvitationPreviewContext).preview;
   const reduce = useReducedMotion();
   const age = str(e.data?.age);
   const accent = accentOf(e);
@@ -1079,7 +1080,8 @@ function Birthday({ e, slug }: { e: Invitation; slug: string }) {
 }
 
 function Engagement({ e }: { e: Invitation }) {
-  const preview = useContext(InvitationPreviewContext);
+  const previewState = useContext(InvitationPreviewContext);
+  const preview = previewState.preview;
   const imageList = [str(e.data?.imageUrl), ...(Array.isArray(e.data?.gallery) ? e.data.gallery.map(str) : [])].filter(Boolean);
   const images = Array.from(new Set(imageList)).slice(0, 8);
   return <EngagementInvitation
@@ -1087,18 +1089,19 @@ function Engagement({ e }: { e: Invitation }) {
     countdown={<Countdown date={e.date} dark/>}
     gallery={images.length ? <Gallery images={images} title={e.title}/> : undefined}
     preview={preview}
+    soundEnabled={!preview || previewState.soundOn}
     rsvp={preview ? <PreviewRsvp accent="#555D2B"/> : <Rsvp slug={e.slug} accent={accentOf(e)} presentation="engagement"/>}
   />;
 }
 
 function Anniversary({ e }: { e: Invitation }) {
-  const preview = useContext(InvitationPreviewContext);
+  const previewState = useContext(InvitationPreviewContext);
+  const preview = previewState.preview;
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const pendingRef = useRef(false);
   const [hostHeight, setHostHeight] = useState(() => window.innerHeight);
   const [frameHeight, setFrameHeight] = useState(() => window.innerHeight);
   const [wallState, setWallState] = useState<{ rows: PublicBlessing[]; loading: boolean; error: string }>({ rows: [], loading: !preview, error: '' });
-  const shareBase = `${window.location.origin}/invite/${encodeURIComponent(e.slug)}`;
   const invitationState = useMemo(() => {
     const params = new URLSearchParams(window.location.search);
     const override = (key: string, fallback: string) => params.has(key) ? str(params.get(key)) : fallback;
@@ -1132,13 +1135,19 @@ function Anniversary({ e }: { e: Invitation }) {
     };
   }, [e, hostHeight, wallState]);
   const frameUrl = useMemo(() => {
-    const params = new URLSearchParams({ shareBase, embedded: '1' });
+    const params = new URLSearchParams({ embedded: '1' });
     if (preview) params.set('preview', '1');
     return `/anniversary-ballroom.html?${params.toString()}`;
-  }, [preview, shareBase]);
+  }, [preview]);
   const sendInvitationState = useCallback(() => {
-    iframeRef.current?.contentWindow?.postMessage({ type: 'einvite:anniversary-update', payload: invitationState }, window.location.origin);
-  }, [invitationState]);
+    const frame = iframeRef.current?.contentWindow;
+    frame?.postMessage({ type: 'einvite:anniversary-update', payload: invitationState }, window.location.origin);
+    if (preview && frame) {
+      const soundFrame = frame as Window & { __einviteSetSoundState?: (enabled: boolean) => void };
+      if (soundFrame.__einviteSetSoundState) soundFrame.__einviteSetSoundState(previewState.soundOn);
+      else frame.postMessage({ type: 'einvite:anniversary-sound', enabled: previewState.soundOn }, window.location.origin);
+    }
+  }, [invitationState, preview, previewState.soundOn]);
 
   useEffect(() => {
     sendInvitationState();
@@ -1212,7 +1221,7 @@ function Anniversary({ e }: { e: Invitation }) {
     return () => window.removeEventListener('message', onMessage);
   }, [e.slug, preview]);
 
-  return <iframe ref={iframeRef} title={`${e.title || 'Anniversary'} ballroom invitation`} src={frameUrl} onLoad={sendInvitationState} className="block w-full border-0 bg-[#080407]" style={{ height: frameHeight, minHeight: '100svh' }} loading="eager" />;
+  return <iframe ref={iframeRef} data-anniversary-preview={preview ? 'true' : undefined} title={`${e.title || 'Anniversary'} ballroom invitation`} src={frameUrl} onLoad={sendInvitationState} className="block w-full border-0 bg-[#080407]" style={{ height: frameHeight, minHeight: '100svh' }} loading="eager" />;
 }
 
 const BARS = [3, 1, 2, 1, 4, 2, 1, 3, 2, 1, 4, 1, 2, 3, 1, 2, 4, 1, 2, 1, 3, 2];
@@ -1294,16 +1303,17 @@ function CorporateMeetingPage({ invitation }: { invitation: Invitation }) {
 }
 
 /** Display-only renderer used by the workspace editor; it shares the public category templates. */
-export function InvitationDesignPreview({ invitation, viewport = 'desktop' }: { invitation: Invitation; viewport?: 'desktop' | 'mobile' }) {
+export function InvitationDesignPreview({ invitation, viewport = 'desktop', soundOn = false }: { invitation: Invitation; viewport?: 'desktop' | 'mobile'; soundOn?: boolean }) {
   const category = invitation.template?.category || 'CORPORATE';
   if (category === 'CORPORATE') return <CorporateInvitationPreview invitation={invitation} viewport={viewport} />;
-  if (category === 'ANNIVERSARY') return <InvitationPreviewContext.Provider value><Anniversary e={invitation} /></InvitationPreviewContext.Provider>;
+  const previewState = { preview: true, soundOn };
+  if (category === 'ANNIVERSARY') return <InvitationPreviewContext.Provider value={previewState}><Anniversary e={invitation} /></InvitationPreviewContext.Provider>;
   const theme = themeOf(invitation);
   const isWedding = category === 'WEDDING';
   const Render: (p: { e: Invitation; slug: string }) => ReactElement = RENDERERS[category] ?? (({ e }) => <Corporate e={e} />);
   const accent = accentOf(invitation);
   return (
-    <InvitationPreviewContext.Provider value>
+    <InvitationPreviewContext.Provider value={previewState}>
       <div className={`relative isolate min-h-full overflow-hidden px-3 py-8 sm:px-6 ${theme.bg}`} style={isWedding ? { background: 'radial-gradient(circle at 50% 20%, rgba(92,16,29,.42), transparent 55%), radial-gradient(circle at 50% 85%, rgba(0,0,0,.92), #0a0103 100%)' } : undefined}>
         <main className={`relative mx-auto w-full ${isWedding ? 'max-w-[1000px]' : category === 'BIRTHDAY' ? 'max-w-none' : 'max-w-xl'}`}>
           {!isWedding && category !== 'BIRTHDAY' && category !== 'ENGAGEMENT' && <p className={`mb-6 text-center text-sm tracking-widest ${theme.ink}`}>A gathering made for you</p>}

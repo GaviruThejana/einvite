@@ -1,4 +1,7 @@
 export type EventData = Record<string, unknown> & {
+  groomName?: string;
+  brideName?: string;
+  eventName?: string;
   color?: string;
   message?: string;
   mapUrl?: string;
@@ -45,6 +48,9 @@ export type EventDraft = {
   customerId: string;
   templateId: string;
   title: string;
+  groomName: string;
+  brideName: string;
+  eventName: string;
   date: string;
   venue: string;
   color: string;
@@ -63,6 +69,6 @@ export type WorkspaceView = 'Overview' | 'Events' | 'Customers' | 'Templates' | 
 export type WorkspaceModal = '' | 'event' | 'customer' | 'reset' | 'notifications' | 'help' | 'template';
 
 export const BLANK_EVENT_DRAFT: EventDraft = {
-  customerId: '', templateId: '', title: '', date: '', venue: '', color: '#71856a',
+  customerId: '', templateId: '', title: '', groomName: '', brideName: '', eventName: '', date: '', venue: '', color: '#71856a',
   message: '', mapUrl: '', imageUrl: '', musicUrl: '', gallery: [], age: '', years: '', dress: '', agenda: '',
 };

@@ -1,4 +1,4 @@
-import { Body, CanActivate, Controller, ExecutionContext, Injectable, Post, SetMetadata, UnauthorizedException, UseGuards, Req } from '@nestjs/common';
+import { Body, CanActivate, ConflictException, Controller, ExecutionContext, HttpException, HttpStatus, Injectable, Post, SetMetadata, UnauthorizedException, UseGuards, Req } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { JwtService } from '@nestjs/jwt';
 import { AuthGuard, PassportStrategy } from '@nestjs/passport';
@@ -9,6 +9,11 @@ import { PrismaService } from './prisma.service';
 
 export class LoginDto { @IsEmail() @MaxLength(254) email!: string; @IsString() @MinLength(1) @MaxLength(128) password!: string; }
 export class ChangePasswordDto { @IsString() @MinLength(1) @MaxLength(128) currentPassword!: string; @IsString() @MinLength(8) @MaxLength(128) newPassword!: string; }
+export class RegisterCustomerDto {
+  @IsString() @MinLength(1) @MaxLength(120) name!: string;
+  @IsEmail() @MaxLength(254) email!: string;
+  @IsString() @MinLength(8) @MaxLength(128) password!: string;
+}
 
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy) {
@@ -34,7 +39,36 @@ export class RolesGuard implements CanActivate {
 
 @Controller('auth')
 export class AuthController {
+  private readonly registrationAttempts = new Map<string, number[]>();
   constructor(private db: PrismaService, private jwt: JwtService) {}
+
+  @Post('register')
+  async register(@Req() request: any, @Body() dto: RegisterCustomerDto) {
+    const key = request.ip || request.socket?.remoteAddress || 'unknown';
+    const now = Date.now();
+    const attempts = (this.registrationAttempts.get(key) || []).filter((at) => now - at < 60 * 60_000);
+    if (attempts.length >= 5) throw new HttpException('Too many account creation attempts. Please try again later.', HttpStatus.TOO_MANY_REQUESTS);
+    attempts.push(now);
+    this.registrationAttempts.set(key, attempts);
+    if (this.registrationAttempts.size > 2000) {
+      for (const [address, times] of this.registrationAttempts) {
+        if (!times.some((at) => now - at < 60 * 60_000)) this.registrationAttempts.delete(address);
+        if (this.registrationAttempts.size <= 1500) break;
+      }
+    }
+
+    const email = dto.email.trim().toLowerCase();
+    try {
+      const user = await this.db.user.create({
+        data: { name: dto.name.trim(), email, passwordHash: await bcrypt.hash(dto.password, 10), role: 'CUSTOMER' },
+        select: { id: true, name: true, email: true, role: true },
+      });
+      return { token: this.jwt.sign({ sub: user.id, role: user.role }), user: { id: user.id, name: user.name, email: user.email, role: user.role } };
+    } catch (error) {
+      if ((error as { code?: string })?.code === 'P2002') throw new ConflictException('An account with this email already exists.');
+      throw error;
+    }
+  }
 
   @Post('login')
   async login(@Body() dto: LoginDto) {

@@ -11,6 +11,11 @@ export async function listTemplates() {
   return data;
 }
 
+export async function listTemplateCategories() {
+  const { data } = await api.get<string[]>('/events/categories');
+  return data;
+}
+
 export async function createTemplate(payload: Record<string, unknown>) { return api.post('/events/templates', payload); }
 export async function updateTemplate(id: string, payload: Record<string, unknown>) { return api.patch(`/events/templates/${encodeURIComponent(id)}`, payload); }
 export async function deleteTemplate(id: string) { return api.delete(`/events/templates/${encodeURIComponent(id)}`); }
@@ -21,4 +26,8 @@ export async function createEvent(payload: Record<string, unknown>) {
 
 export async function updateEvent(id: string, payload: Record<string, unknown>) {
   return api.patch(`/events/${id}`, payload);
+}
+
+export async function deleteEvent(id: string) {
+  return api.delete(`/events/${encodeURIComponent(id)}`);
 }

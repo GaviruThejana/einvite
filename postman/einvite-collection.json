@@ -395,10 +395,21 @@
           "mode": "raw",
           "raw": "{\n \"templateId\": \"{{templateId}}\",\n \"title\": \"My invitation\",\n \"date\": \"2027-05-01T10:00:00Z\",\n \"venue\": \"Hall\",\n \"data\": {}\n}"
         }
-      }
+      },
+      "event": [
+        {
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"customer event created as draft\",function(){pm.response.to.have.status(201);var r=pm.response.json();pm.collectionVariables.set(\"eventId\",r.id);pm.collectionVariables.set(\"eventSlug\",r.slug);pm.expect(r.published).to.eql(false);});"
+            ]
+          },
+          "listen": "test"
+        }
+      ]
     },
     {
-      "name": "PATCH /events/{{eventId}} (customer publish denied)",
+      "name": "PATCH /events/{{eventId}} (customer publishes owned invitation)",
       "request": {
         "method": "PATCH",
         "header": [
@@ -416,7 +427,18 @@
           "mode": "raw",
           "raw": "{\n \"published\": true\n}"
         }
-      }
+      },
+      "event": [
+        {
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"owner can publish\",function(){pm.response.to.have.status(200);var r=pm.response.json();pm.expect(r.published).to.eql(true);pm.expect(r.slug).to.be.a(\"string\").and.not.empty;pm.collectionVariables.set(\"eventSlug\",r.slug);});"
+            ]
+          },
+          "listen": "test"
+        }
+      ]
     },
     {
       "name": "GET /rsvp/event/{{eventId}}/page?page=1&pageSize=25",
@@ -490,6 +512,21 @@
       }
     },
     {
+      "name": "DELETE /events/{{eventId}} (admin only)",
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/events/{{eventId}}",
+        "description": "Deletes one event and its RSVP entries. Admin role required; customers receive 403."
+      },
+      "response": []
+    },
+    {
       "request": {
         "header": [
           {
@@ -523,6 +560,71 @@
         "method": "DELETE"
       },
       "name": "DELETE /events/templates/{{templateId}} (admin, unassigned only)"
+    },
+    {
+      "request": {
+        "header": [],
+        "method": "GET",
+        "url": "{{baseUrl}}/events/categories"
+      },
+      "name": "GET /events/categories (public)"
+    },
+    {
+      "request": {
+        "header": [],
+        "method": "GET",
+        "url": "{{baseUrl}}/events/templates"
+      },
+      "name": "GET /events/templates (public)"
+    },
+    {
+      "request": {
+        "header": [
+          {
+            "value": "application/json",
+            "key": "Content-Type"
+          }
+        ],
+        "body": {
+          "raw": "{\n \"name\": \"New Customer\",\n \"email\": \"new-customer@example.com\",\n \"password\": \"Use-A-Unique-Password-123\"\n}",
+          "mode": "raw"
+        },
+        "method": "POST",
+        "url": "{{baseUrl}}/auth/register"
+      },
+      "name": "POST /auth/register (customer signup)"
+    },
+    {
+      "name": "PATCH /events/{{otherEventId}} (customer cannot publish another customer invitation)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"non-owner publish is forbidden\",function(){pm.response.to.have.status(403);});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "body": {
+          "raw": "{\n \"published\": true\n}",
+          "mode": "raw"
+        },
+        "url": "{{baseUrl}}/events/{{otherEventId}}",
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{customerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ]
+      }
     }
   ]
 }

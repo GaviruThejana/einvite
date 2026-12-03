@@ -128,14 +128,21 @@ export class EventsService {
 
   async update(id: string, dto: UpdateEventDto, user: { id: string; role: string }) {
     await this.owned(id, user);
-    if (user.role !== 'ADMIN' && dto.published !== undefined) {
-      throw new ForbiddenException('Only administrators can publish or unpublish invitations.');
-    }
     return this.db.event.update({
       where: { id },
       data: { ...dto, data: dto.data as Prisma.InputJsonValue | undefined, date: dto.date ? new Date(dto.date) : undefined },
       include: { template: true },
     });
+  }
+
+  async delete(id: string) {
+    const event = await this.db.event.findUnique({ where: { id }, select: { id: true } });
+    if (!event) throw new NotFoundException('Event not found.');
+    await this.db.$transaction(async (transaction) => {
+      await transaction.rsvp.deleteMany({ where: { eventId: id } });
+      await transaction.event.delete({ where: { id } });
+    });
+    return { success: true, id };
   }
 
   async bySlug(slug: string) {
@@ -144,9 +151,9 @@ export class EventsService {
     return event;
   }
 
-  async templates(user: { id: string; role: string }) {
+  async templates(user?: { id: string; role: string }) {
     return this.db.invitationTemplate.findMany({
-      where: user.role === 'ADMIN' ? {} : { OR: [{ active: true }, { events: { some: { customerId: user.id } } }] },
+      where: !user ? { active: true } : user.role === 'ADMIN' ? {} : { OR: [{ active: true }, { events: { some: { customerId: user.id } } }] },
       orderBy: [{ category: 'asc' }, { name: 'asc' }],
     });
   }
@@ -176,8 +183,10 @@ export class EventsController {
   @Get('public/:slug')
   publicInvitation(@Param('slug') slug: string) { return this.events.bySlug(slug); }
 
+  @Get('categories')
+  categories() { return Object.values(Category); }
+
   @Get('templates')
-  @UseGuards(JwtAuthGuard)
   templates(@Req() request: any) { return this.events.templates(request.user); }
 
   @Post('templates')
@@ -206,6 +215,11 @@ export class EventsController {
   @Patch(':id')
   @UseGuards(JwtAuthGuard)
   update(@Param('id') id: string, @Body() dto: UpdateEventDto, @Req() request: any) { return this.events.update(id, dto, request.user); }
+
+  @Delete(':id')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('ADMIN')
+  delete(@Param('id') id: string) { return this.events.delete(id); }
 }
 
 @Controller('users')

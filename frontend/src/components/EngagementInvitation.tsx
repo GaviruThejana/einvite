@@ -4,7 +4,7 @@ import type { EventData } from '../types/models';
 import './EngagementInvitation.css';
 
 type EngagementEvent = { slug: string; title: string; date: string; venue: string; data: EventData };
-type Props = { event: EngagementEvent; countdown?: ReactNode; gallery?: ReactNode; rsvp: ReactNode; preview?: boolean };
+type Props = { event: EngagementEvent; countdown?: ReactNode; gallery?: ReactNode; rsvp: ReactNode; preview?: boolean; soundEnabled?: boolean };
 type Swatch = { color: string; name: string; note: string };
 
 const SWATCHES: Swatch[] = [
@@ -62,7 +62,7 @@ function MilestoneArt({ index }: { index: number }) {
   return <svg viewBox="0 0 110 86" aria-hidden="true"><path d="M54 8v14m-5-9h10M36 72V34l18-13 18 13v38Z"/><path d="m32 36 22-17 22 17m-22 36V56a5 5 0 0 1 10 0v16m8-28h20v28H72"/><circle cx="54" cy="39" r="4.5"/><path d="M18 72h80M79 56v-6a3 3 0 0 1 6 0v6Z"/></svg>;
 }
 
-export function EngagementInvitation({ event, countdown, gallery, rsvp, preview = false }: Props) {
+export function EngagementInvitation({ event, countdown, gallery, rsvp, preview = false, soundEnabled = true }: Props) {
   const reduce = useReducedMotion();
   const shellRef = useRef<HTMLElement>(null);
   const audioRef = useRef<AudioContext | null>(null);
@@ -154,6 +154,7 @@ export function EngagementInvitation({ event, countdown, gallery, rsvp, preview 
     setTilt(((event.clientX - rect.left) / rect.width) * 2 - 1, ((event.clientY - rect.top) / rect.height) * 2 - 1);
   };
   const playTap = (kind: 'open' | 'pill' | 'swatch' | 'wish' = 'pill', index = 0) => {
+    if (!soundEnabled) return;
     try {
       const AudioContextClass = window.AudioContext;
       if (!AudioContextClass) return;
