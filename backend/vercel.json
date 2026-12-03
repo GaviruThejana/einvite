@@ -2,14 +2,14 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "buildCommand": "npm run vercel-build",
   "functions": {
-    "src/main.ts": {
+    "api/index.ts": {
       "includeFiles": "prisma/**"
     }
   },
   "rewrites": [
     {
       "source": "/(.*)",
-      "destination": "/src/main.ts"
+      "destination": "/api"
     }
   ]
 }
