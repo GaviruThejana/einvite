@@ -35,7 +35,7 @@ async function bootstrapLocal() {
 function applyCors(req, res) {
   const o = req.headers.origin;
   const exact = ["http://localhost:5173", "http://localhost:3000", "https://einvite-icc6.vercel.app"];
-  const ok = !o || exact.indexOf(o) !== -1 || /^https:\/\/einvite-icc6.*\.vercel\.app$/.test(o);
+  const ok = !o || exact.indexOf(o) !== -1 || o.indexOf("https://einvite-icc6") === 0;
   if (ok && o) { res.setHeader("Access-Control-Allow-Origin", o); res.setHeader("Vary", "Origin"); }
   if (ok) { res.setHeader("Access-Control-Allow-Credentials", "true"); res.setHeader("Access-Control-Allow-Methods", "GET,HEAD,PUT,PATCH,POST,DELETE,OPTIONS"); res.setHeader("Access-Control-Allow-Headers", "Content-Type,Authorization"); }
   if (req.method === "OPTIONS") { res.statusCode = 204; res.end(); return true; }
