@@ -41,7 +41,22 @@ function applyCors(req, res) {
   return false;
 }
 
+function cors(req, res) {
+  const o = req.headers && req.headers.origin;
+  const ok = o && (o.indexOf("http://localhost:") === 0 || o.indexOf("https://einvite-icc6") === 0);
+  if (ok) {
+    res.setHeader("Access-Control-Allow-Origin", o);
+    res.setHeader("Access-Control-Allow-Credentials", "true");
+    res.setHeader("Access-Control-Allow-Methods", "GET,HEAD,PUT,PATCH,POST,DELETE,OPTIONS");
+    res.setHeader("Access-Control-Allow-Headers", "Content-Type,Authorization");
+  }
+  res.setHeader("Vary", "Origin");
+  if (req.method === "OPTIONS") { res.statusCode = 204; res.end(); return true; }
+  return false;
+}
+
 export default async function handler(request: Request, response: Response) {
+  if (cors(request, response)) return;
   if (applyCors(request, response)) return;
   const app = await (appPromise ??= createApp());
   if (!app.getHttpServer().listening) await app.init();
