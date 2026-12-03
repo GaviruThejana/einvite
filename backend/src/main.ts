@@ -27,7 +27,6 @@ async function createApp(): Promise<NestExpressApplication> {
 }
 
 async function bootstrapLocal() {
-  if (applyCors(request, response)) return;
   const app = await (appPromise ??= createApp());
   await app.listen(Number(process.env.PORT) || 3000, '0.0.0.0');
 }
@@ -43,6 +42,7 @@ function applyCors(req, res) {
 }
 
 export default async function handler(request: Request, response: Response) {
+  if (applyCors(request, response)) return;
   const app = await (appPromise ??= createApp());
   if (!app.getHttpServer().listening) await app.init();
   const expressApp = app.getHttpAdapter().getInstance();
