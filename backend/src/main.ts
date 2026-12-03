@@ -20,7 +20,7 @@ async function createApp(): Promise<NestExpressApplication> {
     .split(',')
     .map(origin => origin.trim())
     .filter(Boolean);
-  app.enableCors({ origin: origins, credentials: true });
+  app.enableCors({ origin: function(origin, callback) { const list = ["http://localhost:5173","http://localhost:3000","https://einvite-icc6.vercel.app","https://einvite-icc6-duvrfpkdb-gaviru.vercel.app"]; if (!origin || list.indexOf(origin) !== -1 || /^https:\/\/einvite-icc6.*\.vercel\.app$/.test(origin)) { callback(null, true); } else { callback(new Error("CORS blocked: " + origin)); } }, credentials: true, methods: ["GET", "HEAD", "PUT", "PATCH", "POST", "DELETE", "OPTIONS"], allowedHeaders: ["Content-Type", "Authorization"] });
   app.useStaticAssets(join(process.cwd(), 'uploads'), { prefix: '/uploads/' });
   app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
   return app;
