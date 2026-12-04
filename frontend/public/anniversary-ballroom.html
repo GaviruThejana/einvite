@@ -126,7 +126,34 @@
 
     /* Curtain Parting & Overlay Fade Transitions */
     #curtainOverlay {
+      box-sizing: border-box;
+      height: 100vh;
+      height: 100dvh;
+      min-height: 0;
       transition: opacity 0.85s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.85s ease;
+    }
+    .seal-wrapper {
+      box-sizing: border-box;
+      max-height: 100%;
+      justify-content: center;
+      padding-block: clamp(0.5rem, 2dvh, 1.25rem);
+    }
+    .seal-wrapper > span:first-child { margin-bottom: clamp(0.5rem, 2dvh, 1.5rem) !important; }
+    #unveilSealBtn { flex: none; }
+    .seal-wrapper > p { margin-top: clamp(0.5rem, 2dvh, 1.75rem) !important; font-size: clamp(0.95rem, 2.8dvh, 1.25rem); line-height: 1.15; }
+    #skipCurtainBtn { flex: none; margin-top: clamp(0.5rem, 1.8dvh, 1.25rem) !important; }
+    @media (max-height: 600px) {
+      #unveilSealBtn { width: 9.5rem; height: 9.5rem; }
+      .wax-seal-btn { width: 7.75rem; height: 7.75rem; }
+      .seal-wrapper > span:first-child { letter-spacing: .2em !important; }
+    }
+    @media (max-height: 480px) {
+      .seal-wrapper { padding-block: .25rem; }
+      #unveilSealBtn { width: 8rem; height: 8rem; }
+      .wax-seal-btn { width: 6.5rem; height: 6.5rem; }
+      .wax-seal-btn > span:nth-of-type(3) { margin-top: .25rem; }
+      .seal-wrapper > p { max-width: 18rem; margin-top: .4rem !important; font-size: .9rem; }
+      #skipCurtainBtn { margin-top: .4rem !important; padding-block: .25rem; }
     }
     .curtain-left, .curtain-right {
       background: var(--velvet-curtain);
