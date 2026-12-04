@@ -29,6 +29,20 @@ export function createTemplateConfig(category: string): TemplateConfig {
   };
 }
 
+export type TemplateEventPreview = {
+  title?: string;
+  date?: string;
+  venue?: string;
+  message?: string;
+  dress?: string;
+  mapUrl?: string;
+  agenda?: string;
+  age?: string;
+  years?: string;
+  imageUrl?: string;
+  gallery?: string[];
+};
+
 function record(value: JsonValue | undefined): Record<string, JsonValue> {
   return value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, JsonValue> : {};
 }
@@ -47,7 +61,7 @@ function entries(value: JsonValue | undefined): string[] {
   return [];
 }
 
-export function TemplateConfigPreview({ config, syntaxError = '', fallbackImage = '' }: { config: TemplateConfig; syntaxError?: string; fallbackImage?: string }) {
+export function TemplateConfigPreview({ config, syntaxError = '', fallbackImage = '', eventPreview }: { config: TemplateConfig; syntaxError?: string; fallbackImage?: string; eventPreview?: TemplateEventPreview }) {
   const root = config;
   const components = record(root.components);
   const cover = record(components.cover);
@@ -61,7 +75,12 @@ export function TemplateConfigPreview({ config, syntaxError = '', fallbackImage 
   const dims = record(root.dimensions);
   const background = text(cover.color, text(theme.background, '#f7f4ee'));
   const accent = text(theme.accent, text(envelope.color, '#68734a'));
-  const coverText = entries(cover.text);
+  const configuredCoverText = entries(cover.text);
+  const coverText = eventPreview?.title?.trim()
+    ? configuredCoverText.length > 1
+      ? [...configuredCoverText.slice(0, -1), eventPreview.title.trim()]
+      : [eventPreview.title.trim()]
+    : configuredCoverText;
   const embellishments = entries(cover.embellishments);
   const interiorText = entries(interior.text_blocks);
   const elements = [...entries(interior.elements), ...entries(interior.figures)];
@@ -72,13 +91,24 @@ export function TemplateConfigPreview({ config, syntaxError = '', fallbackImage 
   const headingFont = text(typography.heading, text(fonts.heading, text(cover.font, fontFamily)));
   const categoryLabel = text(root.event_type, text(root.category, text(theme.name, 'Invitation')));
   const mood = text(style.mood);
+  const configuredCoverImage = text(cover.imageUrl, text(cover.image_url, text(cover.image, '')));
+  const coverImage = eventPreview?.imageUrl || configuredCoverImage || fallbackImage;
+  const eventDate = eventPreview?.date ? new Date(eventPreview.date) : null;
+  const formattedDate = eventDate && Number.isFinite(eventDate.getTime())
+    ? eventDate.toLocaleString(undefined, { dateStyle: 'long', timeStyle: 'short' })
+    : eventPreview?.date;
+  let safeMapUrl = '';
+  try {
+    const mapUrl = new URL(eventPreview?.mapUrl || '');
+    if (mapUrl.protocol === 'http:' || mapUrl.protocol === 'https:') safeMapUrl = mapUrl.toString();
+  } catch { /* Hide incomplete or invalid map URLs in the preview. */ }
 
   return <section className="min-w-0 rounded-xl border border-[#dfe5d5] bg-[#f6f7f2] p-3" aria-label="Template configuration preview">
-    <div className="mb-2 flex items-center justify-between"><div><p className="text-xs font-semibold uppercase tracking-wider text-[#526947]">JSON live preview</p><p className="text-[11px] text-[#748068]">Rendered from current configuration</p></div></div>
+    <div className="mb-2 flex items-center justify-between"><div><p className="text-xs font-semibold uppercase tracking-wider text-[#526947]">{eventPreview ? 'Live template preview' : 'JSON live preview'}</p><p className="text-[11px] text-[#748068]">{eventPreview ? 'Saved design with your current event details' : 'Rendered from current configuration'}</p></div></div>
     {syntaxError && <p id="template-json-error" role="status" className="mb-2 rounded-md bg-amber-50 px-2 py-1.5 text-xs text-amber-800">JSON syntax issue — showing the last valid preview. {syntaxError}</p>}
     <div className="max-h-[65vh] overflow-auto rounded-lg bg-[#e9ece4] p-3">
         <article className="mx-auto overflow-hidden border shadow-lg" style={{ width: `min(100%, ${width}px)`, minHeight: `${Math.min(height, 760)}px`, borderColor: text(style.border, '#d8c89b'), borderRadius: `${Math.max(0, Math.min(32, Number(style.radius) || 18))}px`, background: text(interiorColors.background, '#fbfaf6'), color: text(theme.text, '#33352c'), fontFamily }}>
-        <div className="relative flex min-h-[240px] flex-col items-center justify-center overflow-hidden px-6 py-8 text-center" style={{ background: fallbackImage ? `linear-gradient(#0002,#0005),url("${fallbackImage.replace(/"/g, '')}") center/cover, ${background}` : background, color: text(cover.text_color, text(theme.text, '#33352c')) }}>
+        <div className="relative flex min-h-[240px] flex-col items-center justify-center overflow-hidden px-6 py-8 text-center" style={{ background: coverImage ? `linear-gradient(#0002,#0005),url("${coverImage.replace(/"/g, '')}") center/cover, ${background}` : background, color: text(cover.text_color, text(theme.text, '#33352c')) }}>
           <span className="absolute inset-3 rounded-md border opacity-70" style={{ borderColor: accent }} />
           <span className="relative text-[10px] uppercase tracking-[.28em] opacity-70">{categoryLabel}{mood ? ` · ${mood}` : ` · ${text(cover.material, 'Invitation cover')}`}</span>
           {coverText.map((line, index) => <p key={`${index}-${line}`} className={`relative mt-3 font-serif ${index === 0 ? 'text-2xl sm:text-4xl' : 'text-lg sm:text-2xl'}`} style={{ fontFamily: headingFont }}>{line}</p>)}
@@ -88,10 +118,22 @@ export function TemplateConfigPreview({ config, syntaxError = '', fallbackImage 
         <div className="space-y-4 p-5 sm:p-7">
           <div className="flex items-center justify-between border-b pb-2 text-xs uppercase tracking-widest" style={{ borderColor: accent, color: accent }}><span>{text(interior.pop_up_structure, 'Inside the invitation')}</span><span>{text(interior.lighting, 'Soft light')}</span></div>
           {interiorText.map((line, index) => <p key={`${index}-${line}`} className="text-center font-serif text-lg">{line}</p>)}
+          {eventPreview && <section className="mx-auto max-w-xl space-y-3 border-y py-5 text-center" style={{ borderColor: accent }} aria-label="Live event details">
+            {eventPreview.message?.trim() && <blockquote className="font-serif text-base italic">“{eventPreview.message.trim()}”</blockquote>}
+            <div className="grid gap-2 text-sm sm:grid-cols-2">
+              {formattedDate && <p><span className="block text-[10px] font-semibold uppercase tracking-widest" style={{ color: accent }}>Date &amp; time</span>{formattedDate}</p>}
+              {eventPreview.venue?.trim() && <p><span className="block text-[10px] font-semibold uppercase tracking-widest" style={{ color: accent }}>Venue</span>{eventPreview.venue.trim()}</p>}
+              {eventPreview.dress?.trim() && <p><span className="block text-[10px] font-semibold uppercase tracking-widest" style={{ color: accent }}>Dress code</span>{eventPreview.dress.trim()}</p>}
+            </div>
+            {(eventPreview.age?.trim() || eventPreview.years?.trim()) && <p className="text-xs font-semibold uppercase tracking-widest" style={{ color: accent }}>{eventPreview.age?.trim() ? `Celebrating ${eventPreview.age.trim()}` : `Celebrating ${eventPreview.years?.trim()} years together`}</p>}
+            {eventPreview.agenda?.trim() && <p className="text-xs" style={{ color: accent }}>{eventPreview.agenda.split(',').map(item => item.trim()).filter(Boolean).join(' · ')}</p>}
+            {safeMapUrl && <a href={safeMapUrl} target="_blank" rel="noreferrer" className="inline-block text-xs underline underline-offset-2" style={{ color: accent }}>View directions</a>}
+          </section>}
           {elements.length > 0 && <div className="grid gap-2 sm:grid-cols-2">{elements.map((line, index) => <div key={`${index}-${line}`} className="rounded-lg border p-3 text-sm" style={{ borderColor: accent }}>{line}</div>)}</div>}
           <div className="flex flex-wrap justify-center gap-2">{Object.entries(interiorColors).map(([name, value]) => <span key={name} className="rounded-full border px-2 py-1 text-[10px]" style={{ borderColor: accent }}>{name}: {text(value)}</span>)}</div>
           {Object.keys(envelope).length > 0 && <div className="rounded-lg p-3 text-center text-sm" style={{ background: text(envelope.color, accent), color: text(envelope.text_color, '#fff') }}>{text(envelope.text, 'Envelope')} · {text(envelope.material, 'paper')}</div>}
           {Object.keys(rsvp).length > 0 && <div className="rounded-lg border p-3 text-center text-xs uppercase tracking-widest" style={{ background: text(rsvp.color, '#f2eddf'), borderColor: accent, color: text(rsvp.text_color, accent) }}>{text(rsvp.text, 'RSVP')}</div>}
+          {!!eventPreview?.gallery?.length && <div className="grid grid-cols-3 gap-2">{eventPreview.gallery.slice(0, 8).map((src, index) => <img key={`${src}-${index}`} src={src} alt={`Invitation gallery ${index + 1}`} className="aspect-square w-full rounded-md object-cover" />)}</div>}
         </div>
       </article>
     </div>
