@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import type { EventData } from '../types/models';
+import { media } from '../services/api';
 import './EngagementInvitation.css';
 
 type EngagementEvent = { slug: string; title: string; date: string; venue: string; data: EventData };
@@ -227,7 +228,7 @@ export function EngagementInvitation({ event, countdown, gallery, rsvp, preview 
               <h1>{firstName}</h1>{secondName && <><div className="engagement-amp">&amp;</div><h2>{secondName}</h2></>}
             </motion.section>
             <motion.section className="engagement-garden-card" initial={reduce ? false : { opacity: 0, y: 18 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: reduce ? 0 : .7 }}>
-              <div className="engagement-garden-glow"/><GardenIllustration image={imageUrl} title={title}/>
+              <div className="engagement-garden-glow"/><GardenIllustration image={media(imageUrl) || ''} title={title}/>
             </motion.section>
             <motion.section className="engagement-story" initial={reduce ? false : { opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: reduce ? 0 : .65 }}>
               {message.split(/\n+/).filter(Boolean).map((paragraph, index) => <p key={`${index}-${paragraph}`}>{paragraph}</p>)}
