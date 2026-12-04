@@ -262,6 +262,8 @@ const AUDIO_TYPES: Record<string, string> = {
   'audio/mpeg': '.mp3', 'audio/mp4': '.m4a', 'audio/aac': '.aac', 'audio/ogg': '.ogg',
   'audio/wav': '.wav', 'audio/x-wav': '.wav', 'audio/webm': '.webm',
 };
+const hasSupabaseStorage = Boolean(process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_KEY);
+const IMAGE_UPLOAD_LIMIT = hasSupabaseStorage ? 5 * 1024 * 1024 : 1 * 1024 * 1024;
 
 @Controller('media')
 @UseGuards(JwtAuthGuard)
@@ -278,7 +280,10 @@ export class MediaController {
       if (error) throw new BadRequestException('Media upload failed. Check the configured Supabase bucket.');
       return { url: this.supabase.storage.from(this.bucket).getPublicUrl(name).data.publicUrl };
     }
-    if (process.env.VERCEL) throw new BadRequestException('Media storage is not configured. Configure Supabase Storage before uploading on Vercel.');
+    if (process.env.VERCEL && IMAGE_TYPES[file.mimetype]) {
+      return { url: `data:${file.mimetype};base64,${file.buffer.toString('base64')}` };
+    }
+    if (process.env.VERCEL) throw new BadRequestException('Audio storage is not configured. Configure Supabase Storage before uploading audio on Vercel.');
     const directory = join(process.cwd(), 'uploads');
     fs.mkdirSync(directory, { recursive: true });
     fs.writeFileSync(join(directory, name), file.buffer);
@@ -288,11 +293,11 @@ export class MediaController {
   @Post('upload')
   @UseInterceptors(FileInterceptor('file', {
     storage: memoryStorage(),
-    limits: { fileSize: 5 * 1024 * 1024 },
+    limits: { fileSize: IMAGE_UPLOAD_LIMIT },
     fileFilter: (_request, file, callback) => callback(null, Boolean(IMAGE_TYPES[file.mimetype])),
   }))
   async uploadImage(@UploadedFile() file?: Express.Multer.File) {
-    if (!file) throw new BadRequestException('Upload a JPEG, PNG, WebP, or GIF image up to 5 MB.');
+    if (!file) throw new BadRequestException(`Upload a JPEG, PNG, WebP, or GIF image up to ${IMAGE_UPLOAD_LIMIT / 1024 / 1024} MB.`);
     return this.store(file, IMAGE_TYPES[file.mimetype]);
   }
 
