@@ -60,6 +60,12 @@ function entries(value: JsonValue | undefined): string[] {
   if (typeof value === 'string') return value.split(/[,\n]/).map(item => item.trim()).filter(Boolean);
   return [];
 }
+function metadataEntries(value: JsonValue | undefined): string[] {
+  if (value && typeof value === 'object' && !Array.isArray(value)) {
+    return Object.entries(value).map(([key, item]) => `${key.replace(/[_-]/g, ' ')}: ${text(item, JSON.stringify(item))}`);
+  }
+  return entries(value);
+}
 
 export function TemplateConfigPreview({ config, syntaxError = '', fallbackImage = '', eventPreview, publicView = false }: { config: TemplateConfig; syntaxError?: string; fallbackImage?: string; eventPreview?: TemplateEventPreview; publicView?: boolean }) {
   const root = config;
@@ -85,6 +91,11 @@ export function TemplateConfigPreview({ config, syntaxError = '', fallbackImage 
   const interiorText = entries(interior.text_blocks);
   const elements = [...entries(interior.elements), ...entries(interior.figures)];
   const interiorColors = record(interior.colors);
+  const rawScenes = root.scenes ?? root.scene;
+  const scenes = Array.isArray(rawScenes) ? rawScenes : rawScenes ? [rawScenes] : [];
+  const animationMetadata = root.animations ?? root.animation ?? root.motion ?? record(components.interior).animations;
+  const motionItems = metadataEntries(animationMetadata);
+  const dimensionMetadata = metadataEntries(root.dimensions);
   const width = Math.max(260, Math.min(960, Number(dims.width) || 760));
   const height = Math.max(320, Math.min(1200, Number(dims.height) || 980));
   const fontFamily = text(typography.body, text(theme.font_family, text(theme.font, text(fonts.body, text(style.font_family, 'Georgia, serif')))));
@@ -131,6 +142,21 @@ export function TemplateConfigPreview({ config, syntaxError = '', fallbackImage 
           </section>}
           {elements.length > 0 && <div className="grid gap-2 sm:grid-cols-2">{elements.map((line, index) => <div key={`${index}-${line}`} className="rounded-lg border p-3 text-sm" style={{ borderColor: accent }}>{line}</div>)}</div>}
           <div className="flex flex-wrap justify-center gap-2">{Object.entries(interiorColors).map(([name, value]) => <span key={name} className="rounded-full border px-2 py-1 text-[10px]" style={{ borderColor: accent }}>{name}: {text(value)}</span>)}</div>
+          {scenes.length > 0 && <section className="space-y-2" aria-label="Configured invitation scenes">{scenes.map((scene, index) => {
+            const sceneRecord = record(scene);
+            const sceneElements = metadataEntries(sceneRecord.elements ?? sceneRecord.objects ?? sceneRecord.pop_up_elements);
+            const surface = text(sceneRecord.background, text(sceneRecord.color, text(sceneRecord.surface, text(interiorColors.background, '#fbfaf6'))));
+            return <article key={`${text(sceneRecord.id, text(sceneRecord.name, String(index)))}-${index}`} className="rounded-lg border p-3 text-sm shadow-sm" style={{ borderColor: accent, background: surface }}>
+              <h3 className="font-serif text-base">{text(sceneRecord.title, text(sceneRecord.name, text(sceneRecord.type, `Scene ${index + 1}`)))}</h3>
+              {text(sceneRecord.description) && <p className="mt-1 text-xs">{text(sceneRecord.description)}</p>}
+              {sceneElements.length > 0 && <div className="mt-2 flex flex-wrap gap-1.5">{sceneElements.map((item, itemIndex) => <span key={`${item}-${itemIndex}`} className="rounded-full border bg-white/60 px-2 py-1 text-[10px]">{item}</span>)}</div>}
+            </article>;
+          })}</section>}
+          {(motionItems.length > 0 || dimensionMetadata.length > 0) && <details className="rounded-lg border p-3 text-xs" style={{ borderColor: accent }}>
+            <summary className="cursor-pointer font-semibold uppercase tracking-wider" style={{ color: accent }}>3D, dimensions &amp; motion settings</summary>
+            {!!dimensionMetadata.length && <p className="mt-2">{dimensionMetadata.join(' · ')}</p>}
+            {!!motionItems.length && <ul className="mt-2 space-y-1">{motionItems.map((item, index) => <li key={`${index}-${item}`}>{item}</li>)}</ul>}
+          </details>}
           {Object.keys(envelope).length > 0 && <div className="rounded-lg p-3 text-center text-sm" style={{ background: text(envelope.color, accent), color: text(envelope.text_color, '#fff') }}>{text(envelope.text, 'Envelope')} · {text(envelope.material, 'paper')}</div>}
           {Object.keys(rsvp).length > 0 && <div className="rounded-lg border p-3 text-center text-xs uppercase tracking-widest" style={{ background: text(rsvp.color, '#f2eddf'), borderColor: accent, color: text(rsvp.text_color, accent) }}>{text(rsvp.text, 'RSVP')}</div>}
           {!!eventPreview?.gallery?.length && <div className="grid grid-cols-3 gap-2">{eventPreview.gallery.slice(0, 8).map((src, index) => <img key={`${src}-${index}`} src={src} alt={`Invitation gallery ${index + 1}`} className="aspect-square w-full rounded-md object-cover" />)}</div>}
