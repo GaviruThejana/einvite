@@ -30,7 +30,19 @@ function isAllowedOrigin(origin?: string): boolean {
   if (!origin) return true;
   const normalized = origin.replace(/\/+$/, '');
   if (getAllowedOrigins().includes(normalized)) return true;
-  return /^https:\/\/einvite-icc6(-[a-z0-9-]+)*\.vercel\.app$/.test(normalized);
+  return /^https:\/\/einvite-icc6(-[a-z0-9-]+)*\.vercel\.app$/i.test(normalized);
+}
+
+function applyCorsHeaders(request: Request, response: Response): void {
+  const origin = request.headers.origin;
+  response.setHeader('Vary', 'Origin');
+
+  if (origin && isAllowedOrigin(origin)) {
+    response.setHeader('Access-Control-Allow-Origin', origin);
+    response.setHeader('Access-Control-Allow-Credentials', 'true');
+    response.setHeader('Access-Control-Allow-Methods', CORS_METHODS);
+    response.setHeader('Access-Control-Allow-Headers', CORS_HEADERS);
+  }
 }
 
 async function createApp(): Promise<NestExpressApplication> {
@@ -40,17 +52,13 @@ async function createApp(): Promise<NestExpressApplication> {
 
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
   app.set('trust proxy', process.env.NODE_ENV === 'production' ? 1 : false);
-  app.enableCors({
-    origin: (origin, callback) => {
-      if (isAllowedOrigin(origin)) {
-        callback(null, true);
-      } else {
-        callback(new Error(`CORS blocked: ${origin}`));
-      }
-    },
-    credentials: true,
-    methods: CORS_METHODS.split(','),
-    allowedHeaders: CORS_HEADERS.split(','),
+  app.use((req: Request, res: Response, next: () => void) => {
+    applyCorsHeaders(req, res);
+    if (req.method === 'OPTIONS') {
+      res.status(204).end();
+      return;
+    }
+    next();
   });
 
   if (!process.env.VERCEL) {
@@ -66,21 +74,19 @@ async function bootstrapLocal() {
 }
 
 export default async function handler(request: Request, response: Response) {
-  const origin = request.headers.origin;
-  response.setHeader('Vary', 'Origin');
-
-  if (origin && isAllowedOrigin(origin)) {
-    response.setHeader('Access-Control-Allow-Origin', origin);
-    response.setHeader('Access-Control-Allow-Credentials', 'true');
-    response.setHeader('Access-Control-Allow-Methods', CORS_METHODS);
-    response.setHeader('Access-Control-Allow-Headers', CORS_HEADERS);
-  }
+  applyCorsHeaders(request, response);
 
   if (request.method === 'OPTIONS') {
     response.statusCode = 204;
     response.end();
     return;
   }
+
+  const originalWriteHead = response.writeHead.bind(response);
+  response.writeHead = ((...args: Parameters<Response['writeHead']>) => {
+    applyCorsHeaders(request, response);
+    return originalWriteHead(...args);
+  }) as Response['writeHead'];
 
   const app = await (appPromise ??= createApp());
   if (!app.getHttpServer().listening) await app.init();
