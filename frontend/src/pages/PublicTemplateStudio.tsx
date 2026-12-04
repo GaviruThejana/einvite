@@ -31,8 +31,8 @@ const button = 'inline-flex min-h-11 items-center justify-center rounded-lg px-4
 
 function getTemplateConfig(template?: Template): TemplateConfig | null {
   if (!template) return null;
-  const templateWithAliases = template as Template & { templateConfig?: unknown; schema?: unknown; configJson?: unknown };
-  const savedConfig = templateWithAliases.config ?? templateWithAliases.templateConfig ?? templateWithAliases.schema ?? templateWithAliases.configJson;
+  const templateWithAliases = template as Template & { templateConfig?: unknown; template_config?: unknown; schema?: unknown; configJson?: unknown; config_json?: unknown };
+  const savedConfig = templateWithAliases.config ?? templateWithAliases.templateConfig ?? templateWithAliases.template_config ?? templateWithAliases.schema ?? templateWithAliases.configJson ?? templateWithAliases.config_json;
   if (savedConfig === undefined || savedConfig === null || savedConfig === '') return null;
   const parsed = parseTemplateConfig(typeof savedConfig === 'string' ? savedConfig : JSON.stringify(savedConfig));
   return parsed.config && Object.keys(parsed.config).length > 0 ? parsed.config : null;

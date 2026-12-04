@@ -92,15 +92,22 @@ const safeTemplateUrl = (value: string) => {
 
 export function buildHtmlTemplateDocument(htmlCode: string, event: TemplateEventPreview = {}, rsvpHref = '#einvite-rsvp', revision = 'preview') {
   const eventDate = event.date ? new Date(event.date) : null;
-  const dateTime = eventDate && Number.isFinite(eventDate.getTime()) ? eventDate.toLocaleString(undefined, { dateStyle: 'long', timeStyle: 'short' }) : (event.date || 'Date and time to be announced');
+  const validDate = eventDate && Number.isFinite(eventDate.getTime()) ? eventDate : null;
+  const dateValue = validDate ? validDate.toLocaleDateString(undefined, { dateStyle: 'long' }) : (event.date || 'Date to be announced');
+  const timeValue = validDate ? validDate.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }) : 'Time to be announced';
+  const dateTime = validDate ? validDate.toLocaleString(undefined, { dateStyle: 'long', timeStyle: 'short' }) : (event.date || 'Date and time to be announced');
   const title = event.title || event.eventName || [event.groomName, event.brideName].filter(Boolean).join(' & ') || 'Your invitation title';
+  const coupleNames = [event.groomName, event.brideName].filter(Boolean).join(' & ') || title;
+  const imageUrl = safeTemplateUrl(event.imageUrl || '') || fallbackInvitationArt;
   const values: Record<string, string> = {
     title,
     groom_name: event.groomName || 'Groom name',
     bride_name: event.brideName || 'Bride name',
+    couple_names: coupleNames,
     event_name: event.eventName || title,
     date_time: dateTime,
-    date: dateTime,
+    date: dateValue,
+    time: timeValue,
     venue: event.venue || 'Venue to be announced',
     dress_code: event.dress || 'Dress code',
     dress: event.dress || 'Dress code',
@@ -110,8 +117,8 @@ export function buildHtmlTemplateDocument(htmlCode: string, event: TemplateEvent
     message: event.message || 'A note for your guests',
     age: event.age || '',
     years: event.years || '',
-    image_url: safeTemplateUrl(event.imageUrl || '') || fallbackInvitationArt,
-    cover_image: safeTemplateUrl(event.imageUrl || '') || fallbackInvitationArt,
+    image_url: imageUrl,
+    cover_image: imageUrl,
   };
   const galleryUrls = (event.gallery || []).map(safeTemplateUrl).filter(Boolean);
   const gallery = galleryUrls.map((url, index) => {
@@ -128,10 +135,30 @@ export function buildHtmlTemplateDocument(htmlCode: string, event: TemplateEvent
   if (/<head\b[^>]*>/i.test(document)) document = document.replace(/<head\b[^>]*>/i, match => `${match}<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">${headSecurity}`);
   else document = document.replace(/<html\b[^>]*>/i, match => `${match}<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">${headSecurity}</head>`);
 
-  for (const [key, value] of Object.entries(values)) {
-    const safeValue = key === 'gallery' || key === 'gallery_images' ? value : escapeHtml(value);
-    document = document.replace(new RegExp(`\\{\\{\\s*${key}\\s*\\}\\}`, 'gi'), safeValue);
-  }
+  // Leave executable/style source intact while replacing invitation tokens in markup.
+  const protectedBlocks: string[] = [];
+  document = document.replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, block => {
+    const marker = `__EINVITE_PROTECTED_${protectedBlocks.length}__`;
+    protectedBlocks.push(block);
+    return marker;
+  });
+  const normalizeKey = (key: string) => key.trim().toLowerCase().replace(/[\s-]+/g, '_');
+  const aliases: Record<string, string> = {
+    groomname: 'groom_name', bridename: 'bride_name', couple: 'couple_names', couple_name: 'couple_names',
+    eventname: 'event_name', datetime: 'date_time', dateandtime: 'date_time', dress: 'dress_code', dresscode: 'dress_code',
+    mapurl: 'map_url', imageurl: 'image_url', coverimage: 'cover_image', galleryimages: 'gallery_images',
+  };
+  document = document.replace(/\{\{\s*([a-z0-9 _-]+)\s*\}\}/gi, (token, rawKey: string) => {
+    const normalized = normalizeKey(rawKey);
+    const key = aliases[normalized.replace(/_/g, '')] || aliases[normalized] || normalized;
+    if (key === 'rsvp_button' || key === 'rsvp_form') return token;
+    if (!Object.prototype.hasOwnProperty.call(values, key)) return token;
+    const value = values[key];
+    return key === 'gallery' || key === 'gallery_images' ? value : escapeHtml(value);
+  });
+  // Unsupported or misspelled placeholders should not leak into the finished invitation.
+  document = document.replace(/\{\{\s*[a-z0-9 _-]+\s*\}\}/gi, '');
+  document = document.replace(/__EINVITE_PROTECTED_(\d+)__/g, (_marker, index: string) => protectedBlocks[Number(index)] || '');
   const safeRsvpHref = safeTemplateUrl(rsvpHref) || '#einvite-rsvp';
   const rsvpButton = `<a class="einvite-html-rsvp" href="${escapeHtml(safeRsvpHref)}">Confirm attendance</a>`;
   document = document.replace(/\{\{\s*rsvp_button\s*\}\}/gi, rsvpButton).replace(/\{\{\s*rsvp_form\s*\}\}/gi, rsvpButton);
@@ -148,7 +175,7 @@ export function buildHtmlTemplateDocument(htmlCode: string, event: TemplateEvent
     imageUrl: values.image_url,
   };
   const safeJson = JSON.stringify(bindingData).replace(/</g, '\\u003c');
-  const bindingScript = `<style>.einvite-html-gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:10px}.einvite-html-gallery-image{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px}</style><script>(function(){var data=${safeJson};var revision=${JSON.stringify(revision)};function url(v){return /^(https?:|data:image\\/|blob:)/i.test(v)||v.charAt(0)==='/'?v:''}function bind(){document.querySelectorAll('[data-field]').forEach(function(node){var key=node.getAttribute('data-field');var value=data[key]||data[key.replace(/[A-Z]/g,function(c){return '_'+c.toLowerCase()})]||'';if((key==='gallery'||key==='gallery_images')&&Array.isArray(data.gallery)){node.replaceChildren();data.gallery.forEach(function(src,index){var image=url(src);if(!image)return;var item=document.createElement('img');item.src=image;item.alt='Invitation gallery photo '+(index+1);item.className='einvite-html-gallery-image';node.appendChild(item)});return}if(node.tagName==='IMG'){var image=url(value);if(image)node.setAttribute('src',image);return}if(node.tagName==='A'&&(/map|url|link/i.test(key))){var link=url(value);if(link)node.setAttribute('href',link);return}if(node.tagName==='INPUT'||node.tagName==='TEXTAREA'){node.value=value;return}node.textContent=value})}function resize(){parent.postMessage({type:'einvite:html-template-resize',revision:revision,height:Math.max(document.documentElement.scrollHeight,document.body.scrollHeight)},'*')}document.querySelectorAll('audio,video').forEach(function(media){media.muted=true});bind();document.addEventListener('click',function(event){var link=event.target.closest&&event.target.closest('.einvite-html-rsvp');if(link){event.preventDefault();parent.postMessage({type:'einvite:html-template-rsvp',revision:revision},'*')}});window.addEventListener('message',function(event){var data=event.data;if(data&&data.type==='einvite:html-template-sound'&&data.revision===revision)document.querySelectorAll('audio,video').forEach(function(media){media.muted=!data.soundOn})});window.addEventListener('load',resize);if('ResizeObserver'in window)new ResizeObserver(resize).observe(document.documentElement);window.addEventListener('resize',resize);setTimeout(resize,80)})()</script>`;
+  const bindingScript = `<style>.einvite-html-gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:10px}.einvite-html-gallery-image{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px}</style><script>(function(){var data=${safeJson};var revision=${JSON.stringify(revision)};function url(v){return typeof v==='string'&&(/^(https?:|data:image\\/|blob:)/i.test(v)||v.charAt(0)==='/')?v:''}function keyOf(v){return String(v||'').trim().replace(/^data-/,'').replace(/[A-Z]/g,function(c){return '_'+c.toLowerCase()}).replace(/[\\s-]+/g,'_').toLowerCase()}function aliases(key){var map={groomname:'groom_name',bridename:'bride_name',couple:'couple_names',couple_name:'couple_names',eventname:'event_name',datetime:'date_time',dateandtime:'date_time',dress:'dress_code',dresscode:'dress_code',mapurl:'map_url',imageurl:'image_url',coverimage:'cover_image',galleryimages:'gallery'};return map[keyOf(key)]||keyOf(key)}function valueOf(key){key=aliases(key);return key==='gallery'?data.gallery:(data[key]===undefined?'':data[key])}function bindNode(node,key){key=aliases(key);var value=valueOf(key);if(key==='gallery'){node.replaceChildren();(data.gallery||[]).forEach(function(src,index){var image=url(src);if(!image)return;var item=document.createElement('img');item.src=image;item.alt='Invitation gallery photo '+(index+1);item.className='einvite-html-gallery-image';node.appendChild(item)});return}if(node.tagName==='IMG'||/image|cover/.test(key)){var image=url(value);if(node.tagName==='IMG'){node.setAttribute('src',image||data.image_url);node.hidden=false}else if(image)node.style.backgroundImage='url("'+image.replace(/['"\\\\]/g,'')+'")';return}if(node.tagName==='A'&&(/map|url|link/.test(key))){var link=url(value);if(link)node.setAttribute('href',link);else node.removeAttribute('href');return}if(node.tagName==='INPUT'||node.tagName==='TEXTAREA'){node.value=value;return}node.textContent=Array.isArray(value)?value.join(' · '):String(value||'')}function bind(){document.querySelectorAll('[data-field]').forEach(function(node){bindNode(node,node.getAttribute('data-field'))});var attrs=['groom_name','bride_name','couple_names','event_name','date_time','date','time','venue','dress_code','timeline','map_url','message','cover_image','image_url','gallery_images'];attrs.forEach(function(key){document.querySelectorAll('[data-'+key.replace(/_/g,'-')+']').forEach(function(node){bindNode(node,key)})})}function resize(){parent.postMessage({type:'einvite:html-template-resize',revision:revision,height:Math.max(document.documentElement.scrollHeight,document.body.scrollHeight)},'*')}document.querySelectorAll('audio,video').forEach(function(media){media.muted=true});bind();document.addEventListener('click',function(event){var link=event.target.closest&&event.target.closest('.einvite-html-rsvp');if(link){event.preventDefault();parent.postMessage({type:'einvite:html-template-rsvp',revision:revision},'*')}});window.addEventListener('message',function(event){var message=event.data;if(message&&message.type==='einvite:html-template-sound'&&message.revision===revision)document.querySelectorAll('audio,video').forEach(function(media){media.muted=!message.soundOn})});window.addEventListener('load',resize);if('ResizeObserver'in window)new ResizeObserver(resize).observe(document.documentElement);window.addEventListener('resize',resize);setTimeout(resize,80)})()</script>`;
   document = /<\/body\s*>/i.test(document) ? document.replace(/<\/body\s*>/i, `${bindingScript}</body>`) : `${document}${bindingScript}`;
   return document;
 }

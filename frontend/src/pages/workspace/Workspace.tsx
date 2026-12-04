@@ -200,8 +200,8 @@ function Workspace() {
   const previewTemplateHtml = useMemo(() => getTemplateHtml(previewTemplate), [previewTemplate]);
   const previewTemplateConfig = useMemo<TemplateConfig | null>(() => {
     if (!previewTemplate) return null;
-    const templateWithConfigAliases = previewTemplate as Template & { templateConfig?: unknown; schema?: unknown };
-    const savedConfig = templateWithConfigAliases.config ?? templateWithConfigAliases.templateConfig ?? templateWithConfigAliases.schema;
+    const templateWithConfigAliases = previewTemplate as Template & { templateConfig?: unknown; template_config?: unknown; schema?: unknown; configJson?: unknown; config_json?: unknown };
+    const savedConfig = templateWithConfigAliases.config ?? templateWithConfigAliases.templateConfig ?? templateWithConfigAliases.template_config ?? templateWithConfigAliases.schema ?? templateWithConfigAliases.configJson ?? templateWithConfigAliases.config_json;
     if (!savedConfig) return null;
     const serialized = typeof savedConfig === 'string' ? savedConfig : JSON.stringify(savedConfig);
     const parsed = parseTemplateConfig(serialized);
@@ -380,16 +380,21 @@ function Workspace() {
     }
   };
   const openTemplateEditor = (template?: Template) => {
-    const templateAliases = template as (Template & { templateConfig?: unknown; schema?: unknown; configJson?: unknown }) | undefined;
-    const savedConfig = templateAliases?.config ?? templateAliases?.templateConfig ?? templateAliases?.schema ?? templateAliases?.configJson;
-    const rawHtmlDocument = typeof savedConfig === 'string' && /^\s*(?:<!doctype\s+html|<html\b|<style\b|<main\b|<div\b)/i.test(savedConfig);
-    const rawConfigText = typeof savedConfig === 'string' && !rawHtmlDocument ? savedConfig : JSON.stringify(savedConfig && typeof savedConfig !== 'string' ? savedConfig : (template ? {} : createTemplateConfig('WEDDING')), null, 2);
+    const templateAliases = template as (Template & { templateConfig?: unknown; template_config?: unknown; schema?: unknown; configJson?: unknown; config_json?: unknown }) | undefined;
+    const savedConfig = templateAliases?.config ?? templateAliases?.templateConfig ?? templateAliases?.template_config ?? templateAliases?.schema ?? templateAliases?.configJson ?? templateAliases?.config_json;
+    const rawHtml = template ? resolveTemplateHtmlSource(template) : '';
+    const rawHtmlDocument = Boolean(rawHtml);
+    const defaultConfig = createTemplateConfig(template?.category || 'WEDDING');
+    const rawConfigText = typeof savedConfig === 'string' && !rawHtmlDocument
+      ? savedConfig
+      : JSON.stringify(savedConfig && typeof savedConfig !== 'string' ? savedConfig : defaultConfig, null, 2);
     const parsed = parseTemplateConfig(rawConfigText);
     const configRecord = parsed.config || {};
-    const rawHtml = rawHtmlDocument ? String(savedConfig) : typeof configRecord.htmlCode === 'string' ? configRecord.htmlCode : typeof configRecord.html === 'string' ? configRecord.html : '';
-    const modeValue = configRecord.renderMode ?? configRecord.templateMode;
-    const mode: TemplateEditorMode = rawHtmlDocument || modeValue === 'html' || (!modeValue && rawHtml.trim()) ? 'html' : 'json';
-    const jsonConfig = Object.fromEntries(Object.entries(configRecord).filter(([key]) => !['html', 'htmlCode', 'renderMode', 'templateMode'].includes(key)));
+    const resolvedHtml = rawHtml || resolveTemplateHtmlSource(configRecord);
+    const modeValue = String(configRecord.renderMode ?? configRecord.templateMode ?? configRecord.mode ?? '').trim().toLowerCase();
+    const mode: TemplateEditorMode = rawHtmlDocument || modeValue === 'html' || (!modeValue && Boolean(resolvedHtml.trim())) ? 'html' : 'json';
+    const htmlKeys = new Set(['html', 'htmlcode', 'htmltemplate', 'templatehtml', 'markup', 'sourcehtml', 'rendermode', 'templatemode', 'mode']);
+    const jsonConfig = Object.fromEntries(Object.entries(configRecord).filter(([key]) => !htmlKeys.has(key.toLowerCase().replace(/[-_]/g, ''))));
     const nextDraft: TemplateEditorDraft = template ? {
       id: template.id,
       name: template.name,
@@ -399,7 +404,7 @@ function Workspace() {
       previewImage: template.previewImage || '',
       config: JSON.stringify(jsonConfig, null, 2),
       mode,
-      htmlCode: rawHtml,
+      htmlCode: resolvedHtml,
     } : { id: '', name: '', category: 'WEDDING', renderer: 'wedding-3d', description: '', previewImage: '', config: JSON.stringify(createTemplateConfig('WEDDING'), null, 2), mode: 'json', htmlCode: '' };
     setTemplateDraft(nextDraft);
     setTemplatePreviewConfig(parsed.config || createTemplateConfig(nextDraft.category));

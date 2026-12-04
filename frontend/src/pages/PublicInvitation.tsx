@@ -1593,8 +1593,8 @@ function Shell({ children, bg = THEME.CORPORATE.bg, style }: { children: ReactNo
 }
 
 function getInvitationTemplateRecord(invitation: Invitation): Record<string, unknown> | null {
-  const template = invitation.template as Invitation['template'] & { templateConfig?: unknown; schema?: unknown; configJson?: unknown };
-  const saved = template.config ?? template.templateConfig ?? template.schema ?? template.configJson;
+  const template = invitation.template as Invitation['template'] & { templateConfig?: unknown; template_config?: unknown; schema?: unknown; configJson?: unknown; config_json?: unknown };
+  const saved = template.config ?? template.templateConfig ?? template.template_config ?? template.schema ?? template.configJson ?? template.config_json;
   if (saved === undefined || saved === null || saved === '') return null;
   if (typeof saved === 'string' && /^\s*(?:<!doctype\s+html|<html\b|<style\b|<main\b|<div\b)/i.test(saved)) return { templateMode: 'html', htmlCode: saved };
   const raw = typeof saved === 'string' ? saved : JSON.stringify(saved);
