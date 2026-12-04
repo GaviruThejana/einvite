@@ -1,3 +1,5 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+
 type JsonValue = string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue };
 export type TemplateConfig = Record<string, JsonValue>;
 
@@ -31,6 +33,9 @@ export function createTemplateConfig(category: string): TemplateConfig {
 
 export type TemplateEventPreview = {
   title?: string;
+  groomName?: string;
+  brideName?: string;
+  eventName?: string;
   date?: string;
   venue?: string;
   message?: string;
@@ -42,6 +47,98 @@ export type TemplateEventPreview = {
   imageUrl?: string;
   gallery?: string[];
 };
+
+const escapeHtml = (value: string) => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+const safeTemplateUrl = (value: string) => {
+  const trimmed = value.trim();
+  if (/^(https?:|data:image\/|blob:)/i.test(trimmed) || trimmed.startsWith('/')) return trimmed;
+  return '';
+};
+
+export function buildHtmlTemplateDocument(htmlCode: string, event: TemplateEventPreview = {}, rsvpHref = '#einvite-rsvp') {
+  const eventDate = event.date ? new Date(event.date) : null;
+  const dateTime = eventDate && Number.isFinite(eventDate.getTime()) ? eventDate.toLocaleString(undefined, { dateStyle: 'long', timeStyle: 'short' }) : (event.date || 'Date and time to be announced');
+  const title = event.title || event.eventName || [event.groomName, event.brideName].filter(Boolean).join(' & ') || 'Your invitation title';
+  const values: Record<string, string> = {
+    title,
+    groom_name: event.groomName || 'Groom name',
+    bride_name: event.brideName || 'Bride name',
+    event_name: event.eventName || title,
+    date_time: dateTime,
+    date: dateTime,
+    venue: event.venue || 'Venue to be announced',
+    dress_code: event.dress || 'Dress code',
+    dress: event.dress || 'Dress code',
+    timeline: event.agenda || 'Event timeline',
+    agenda: event.agenda || 'Event timeline',
+    map_url: safeTemplateUrl(event.mapUrl || ''),
+    message: event.message || 'A note for your guests',
+    age: event.age || '',
+    years: event.years || '',
+    image_url: safeTemplateUrl(event.imageUrl || ''),
+    cover_image: safeTemplateUrl(event.imageUrl || ''),
+  };
+  const galleryUrls = (event.gallery || []).map(safeTemplateUrl).filter(Boolean);
+  const gallery = galleryUrls.map((url, index) => {
+    const safeUrl = safeTemplateUrl(url);
+    return safeUrl ? `<img src="${escapeHtml(safeUrl)}" alt="Invitation gallery photo ${index + 1}" class="einvite-html-gallery-image">` : '';
+  }).join('');
+  values.gallery = gallery ? `<div class="einvite-html-gallery">${gallery}</div>` : '';
+  values.gallery_images = values.gallery;
+
+  let document = htmlCode.trim();
+  if (!document) document = '<main><h1>{{title}}</h1><p>{{date_time}}</p><p>{{venue}}</p></main>';
+  if (!/<html\b/i.test(document)) document = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head><body>${document}</body></html>`;
+  const headSecurity = '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\'; style-src \'unsafe-inline\' https://fonts.googleapis.com; font-src data: https://fonts.gstatic.com; img-src data: blob: http: https:; media-src data: blob: http: https:; connect-src \'none\'; form-action \'none\'; frame-src \'none\'; object-src \'none\'; base-uri \'none\'">';
+  if (/<head\b[^>]*>/i.test(document)) document = document.replace(/<head\b[^>]*>/i, match => `${match}<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">${headSecurity}`);
+  else document = document.replace(/<html\b[^>]*>/i, match => `${match}<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">${headSecurity}</head>`);
+
+  for (const [key, value] of Object.entries(values)) {
+    const safeValue = key === 'gallery' || key === 'gallery_images' ? value : escapeHtml(value);
+    document = document.replace(new RegExp(`\\{\\{\\s*${key}\\s*\\}\\}`, 'gi'), safeValue);
+  }
+  const safeRsvpHref = safeTemplateUrl(rsvpHref) || '#einvite-rsvp';
+  const rsvpButton = `<a class="einvite-html-rsvp" href="${escapeHtml(safeRsvpHref)}">Confirm attendance</a>`;
+  document = document.replace(/\{\{\s*rsvp_button\s*\}\}/gi, rsvpButton).replace(/\{\{\s*rsvp_form\s*\}\}/gi, rsvpButton);
+
+  const bindingData = {
+    ...values,
+    gallery: galleryUrls,
+    groomName: values.groom_name,
+    brideName: values.bride_name,
+    eventName: values.event_name,
+    dateTime: values.date_time,
+    dressCode: values.dress_code,
+    mapUrl: values.map_url,
+    imageUrl: values.image_url,
+  };
+  const safeJson = JSON.stringify(bindingData).replace(/</g, '\\u003c');
+  const bindingScript = `<style>.einvite-html-gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:10px}.einvite-html-gallery-image{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px}</style><script>(function(){var data=${safeJson};function url(v){return /^(https?:|data:image\\/|blob:)/i.test(v)||v.charAt(0)==='/'?v:''}function bind(){document.querySelectorAll('[data-field]').forEach(function(node){var key=node.getAttribute('data-field');var value=data[key]||data[key.replace(/[A-Z]/g,function(c){return '_'+c.toLowerCase()})]||'';if((key==='gallery'||key==='gallery_images')&&Array.isArray(data.gallery)){node.replaceChildren();data.gallery.forEach(function(src,index){var image=url(src);if(!image)return;var item=document.createElement('img');item.src=image;item.alt='Invitation gallery photo '+(index+1);item.className='einvite-html-gallery-image';node.appendChild(item)});return}if(node.tagName==='IMG'){var image=url(value);if(image)node.setAttribute('src',image);return}if(node.tagName==='A'&&(/map|url|link/i.test(key))){var link=url(value);if(link)node.setAttribute('href',link);return}if(node.tagName==='INPUT'||node.tagName==='TEXTAREA'){node.value=value;return}node.textContent=value})}function resize(){parent.postMessage({type:'einvite:html-template-resize',height:Math.max(document.documentElement.scrollHeight,document.body.scrollHeight)},'*')}document.querySelectorAll('audio,video').forEach(function(media){media.muted=true});bind();document.addEventListener('click',function(event){var link=event.target.closest&&event.target.closest('.einvite-html-rsvp');if(link){event.preventDefault();parent.postMessage({type:'einvite:html-template-rsvp'},'*')}});window.addEventListener('message',function(event){var data=event.data;if(data&&data.type==='einvite:html-template-sound')document.querySelectorAll('audio,video').forEach(function(media){media.muted=!data.soundOn})});window.addEventListener('load',resize);if('ResizeObserver'in window)new ResizeObserver(resize).observe(document.documentElement);window.addEventListener('resize',resize);setTimeout(resize,80)})()</script>`;
+  document = /<\/body\s*>/i.test(document) ? document.replace(/<\/body\s*>/i, `${bindingScript}</body>`) : `${document}${bindingScript}`;
+  return document;
+}
+
+export function HtmlTemplatePreview({ htmlCode, eventPreview, rsvpHref = '#einvite-rsvp', publicView = false, title = 'HTML invitation preview', onRsvpRequest, soundOn = false }: { htmlCode: string; eventPreview?: TemplateEventPreview; rsvpHref?: string; publicView?: boolean; title?: string; onRsvpRequest?: () => void; soundOn?: boolean }) {
+  const iframeRef = useRef<HTMLIFrameElement>(null);
+  const [frameHeight, setFrameHeight] = useState(620);
+  const srcDoc = useMemo(() => buildHtmlTemplateDocument(htmlCode, eventPreview, rsvpHref), [htmlCode, eventPreview, rsvpHref]);
+  useEffect(() => {
+    const syncSound = () => iframeRef.current?.contentWindow?.postMessage({ type: 'einvite:html-template-sound', soundOn }, '*');
+    const handleMessage = (event: MessageEvent) => {
+      if (event.source !== iframeRef.current?.contentWindow) return;
+      if (event.data?.type === 'einvite:html-template-resize') {
+        const height = Number(event.data.height);
+        if (Number.isFinite(height)) setFrameHeight(Math.max(360, Math.min(12000, Math.ceil(height))));
+      } else if (event.data?.type === 'einvite:html-template-rsvp') onRsvpRequest?.();
+    };
+    window.addEventListener('message', handleMessage);
+    syncSound();
+    return () => window.removeEventListener('message', handleMessage);
+  }, [onRsvpRequest, soundOn, srcDoc]);
+  return <div className={publicView ? 'w-full overflow-hidden' : 'w-full overflow-hidden rounded-lg bg-white'}>
+    <iframe ref={iframeRef} title={title} srcDoc={srcDoc} sandbox="allow-scripts allow-popups" onLoad={() => iframeRef.current?.contentWindow?.postMessage({ type: 'einvite:html-template-sound', soundOn }, '*')} className="block w-full border-0 bg-white" style={{ height: frameHeight }} />
+  </div>;
+}
 
 function record(value: JsonValue | undefined): Record<string, JsonValue> {
   return value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, JsonValue> : {};

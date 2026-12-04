@@ -23,7 +23,7 @@ import { CorporateInvitationPreview } from '../components/CorporateInvitationPre
 import type { CorporateInvitationVisualState } from '../components/CorporateInvitationPreview';
 import { EngagementInvitation } from '../components/EngagementInvitation';
 import { EventMusic } from '../components/EventMusic';
-import { parseTemplateConfig, TemplateConfigPreview } from '../components/TemplateConfigPreview';
+import { HtmlTemplatePreview, parseTemplateConfig, TemplateConfigPreview } from '../components/TemplateConfigPreview';
 import type { TemplateConfig, TemplateEventPreview } from '../components/TemplateConfigPreview';
 
 /* ───────────────────────── Types ───────────────────────── */
@@ -1592,19 +1592,36 @@ function Shell({ children, bg = THEME.CORPORATE.bg, style }: { children: ReactNo
   return <div className={`relative min-h-screen overflow-x-hidden px-4 py-8 sm:py-12 ${bg}`} style={style}>{children}</div>;
 }
 
-function getInvitationTemplateConfig(invitation: Invitation): TemplateConfig | null {
+function getInvitationTemplateRecord(invitation: Invitation): Record<string, unknown> | null {
   const template = invitation.template as Invitation['template'] & { templateConfig?: unknown; schema?: unknown; configJson?: unknown };
   const saved = template.config ?? template.templateConfig ?? template.schema ?? template.configJson;
   if (saved === undefined || saved === null || saved === '') return null;
+  if (typeof saved === 'string' && /^\s*(?:<!doctype\s+html|<html\b|<style\b|<main\b|<div\b)/i.test(saved)) return { templateMode: 'html', htmlCode: saved };
   const raw = typeof saved === 'string' ? saved : JSON.stringify(saved);
   const parsed = parseTemplateConfig(raw);
   return parsed.config && Object.keys(parsed.config).length ? parsed.config : null;
+}
+
+function getInvitationTemplateHtml(invitation: Invitation): string {
+  const config = getInvitationTemplateRecord(invitation);
+  const html = config?.htmlCode ?? config?.html;
+  const mode = config?.templateMode ?? config?.renderMode;
+  return typeof html === 'string' && html.trim() && (mode === 'html' || !mode) ? html : '';
+}
+
+function getInvitationTemplateConfig(invitation: Invitation): TemplateConfig | null {
+  const config = getInvitationTemplateRecord(invitation);
+  if (!config || Object.keys(config).length === 0) return null;
+  return config as TemplateConfig;
 }
 
 function ConfiguredInvitationPage({ invitation, config }: { invitation: Invitation; config: TemplateConfig }) {
   const data = invitation.data || {};
   const eventPreview: TemplateEventPreview = {
     title: invitation.title,
+    groomName: str(data.groomName) || undefined,
+    brideName: str(data.brideName) || undefined,
+    eventName: str(data.eventName) || undefined,
     date: invitation.date,
     venue: invitation.venue,
     message: str(data.message) || undefined,
@@ -1613,7 +1630,7 @@ function ConfiguredInvitationPage({ invitation, config }: { invitation: Invitati
     agenda: Array.isArray(data.agenda) ? data.agenda.map(str).filter(Boolean).join(', ') : str(data.agenda) || undefined,
     age: str(data.age) || undefined,
     years: str(data.years) || undefined,
-    imageUrl: str(data.imageUrl) ? media(str(data.imageUrl)) : undefined,
+    imageUrl: str(data.imageUrl) ? media(str(data.imageUrl)) : invitation.template.previewImage ? media(invitation.template.previewImage) : undefined,
     gallery: Array.isArray(data.gallery) ? data.gallery.filter((url): url is string => typeof url === 'string' && Boolean(url)).slice(0, 8).map(media) : [],
   };
 
@@ -1622,6 +1639,34 @@ function ConfiguredInvitationPage({ invitation, config }: { invitation: Invitati
     <div className="mx-auto mt-8 max-w-2xl">
       <Rsvp slug={invitation.slug} accent={accentOf(invitation)} />
       <footer className="mt-10 text-center text-sm text-stone-500">Made for meaningful moments. Made with gather.</footer>
+    </div>
+    <EventMusic src={media(str(data.musicUrl))} title={invitation.title} />
+  </Shell>;
+}
+
+function ConfiguredHtmlInvitationPage({ invitation, htmlCode }: { invitation: Invitation; htmlCode: string }) {
+  const data = invitation.data || {};
+  const eventPreview: TemplateEventPreview = {
+    title: invitation.title,
+    groomName: str(data.groomName) || undefined,
+    brideName: str(data.brideName) || undefined,
+    eventName: str(data.eventName) || undefined,
+    date: invitation.date,
+    venue: invitation.venue,
+    message: str(data.message) || undefined,
+    dress: str(data.dress) || undefined,
+    mapUrl: str(data.mapUrl) || undefined,
+    agenda: Array.isArray(data.agenda) ? data.agenda.map(str).filter(Boolean).join(', ') : str(data.agenda) || undefined,
+    age: str(data.age) || undefined,
+    years: str(data.years) || undefined,
+    imageUrl: str(data.imageUrl) ? media(str(data.imageUrl)) : invitation.template.previewImage ? media(invitation.template.previewImage) : undefined,
+    gallery: Array.isArray(data.gallery) ? data.gallery.filter((url): url is string => typeof url === 'string' && Boolean(url)).slice(0, 8).map(media) : [],
+  };
+  const scrollToRsvp = () => document.getElementById('einvite-rsvp')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  return <Shell bg="bg-[#080407]">
+    <HtmlTemplatePreview htmlCode={htmlCode} eventPreview={eventPreview} rsvpHref="#einvite-rsvp" publicView title={`${invitation.title} invitation`} onRsvpRequest={scrollToRsvp} />
+    <div id="einvite-rsvp" className="mx-auto mt-8 max-w-2xl scroll-mt-6 rounded-2xl border border-[#e6b44c]/50 bg-[#130d10] p-4 sm:p-7">
+      <Rsvp slug={invitation.slug} accent={accentOf(invitation)} />
     </div>
     <EventMusic src={media(str(data.musicUrl))} title={invitation.title} />
   </Shell>;
@@ -1696,6 +1741,8 @@ export default function PublicInvitation() {
     );
 
   const music = media(str(e.data?.musicUrl));
+  const templateHtml = getInvitationTemplateHtml(e);
+  if (templateHtml) return <ConfiguredHtmlInvitationPage invitation={e} htmlCode={templateHtml} />;
   const templateConfig = getInvitationTemplateConfig(e);
   if (templateConfig) return <ConfiguredInvitationPage invitation={e} config={templateConfig} />;
   if (isCorporateMeeting(e)) return <><CorporateMeetingPage invitation={e} /><EventMusic src={music} title={e.title} /></>;
