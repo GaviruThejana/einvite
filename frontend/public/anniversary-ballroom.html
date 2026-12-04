@@ -130,13 +130,15 @@
       height: 100vh;
       height: 100dvh;
       min-height: 0;
+      align-items: flex-start !important;
       transition: opacity 0.85s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.85s ease;
     }
     .seal-wrapper {
       box-sizing: border-box;
-      max-height: 100%;
+      max-height: calc(100% - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 1rem);
       justify-content: center;
-      padding-block: clamp(0.5rem, 2dvh, 1.25rem);
+      padding-block: 0;
+      margin-top: calc(env(safe-area-inset-top, 0px) + clamp(1.5rem, 5dvh, 3.25rem));
     }
     .seal-wrapper > span:first-child { margin-bottom: clamp(0.5rem, 2dvh, 1.5rem) !important; }
     #unveilSealBtn { flex: none; }
@@ -148,7 +150,7 @@
       .seal-wrapper > span:first-child { letter-spacing: .2em !important; }
     }
     @media (max-height: 480px) {
-      .seal-wrapper { padding-block: .25rem; }
+      .seal-wrapper { margin-top: calc(env(safe-area-inset-top, 0px) + .75rem); }
       #unveilSealBtn { width: 8rem; height: 8rem; }
       .wax-seal-btn { width: 6.5rem; height: 6.5rem; }
       .wax-seal-btn > span:nth-of-type(3) { margin-top: .25rem; }
