@@ -3,6 +3,40 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 type JsonValue = string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue };
 export type TemplateConfig = Record<string, JsonValue>;
 
+export function resolveTemplateHtmlSource(template: unknown): string {
+  const visited = new Set<object>();
+  const visit = (value: unknown, depth = 0): string => {
+    if (depth > 5 || value === null || value === undefined) return '';
+    if (typeof value === 'string') {
+      const trimmed = value.trim();
+      if (/^\s*</.test(trimmed)) return trimmed;
+      if (/^(?:\{|\[)/.test(trimmed)) {
+        try { return visit(JSON.parse(trimmed), depth + 1); } catch { return ''; }
+      }
+      return '';
+    }
+    if (typeof value !== 'object' || Array.isArray(value) || visited.has(value)) return '';
+    visited.add(value);
+    const object = value as Record<string, unknown>;
+    const mode = String(object.templateMode ?? object.renderMode ?? object.mode ?? object.format ?? '').trim().toLowerCase();
+    if (mode === 'json') return '';
+    for (const key of ['htmlCode', 'html_code', 'html', 'htmlTemplate', 'html_template', 'templateHtml', 'template_html', 'markup', 'sourceHtml']) {
+      const source = object[key];
+      if (typeof source === 'string' && source.trim()) return source.trim();
+      if (source && typeof source === 'object') {
+        const nestedSource = visit(source, depth + 1);
+        if (nestedSource) return nestedSource;
+      }
+    }
+    for (const key of ['config', 'templateConfig', 'template_config', 'schema', 'configJson', 'config_json', 'design', 'template', 'content', 'document', 'source', 'code']) {
+      const nestedSource = visit(object[key], depth + 1);
+      if (nestedSource) return nestedSource;
+    }
+    return '';
+  };
+  return visit(template);
+}
+
 export function parseTemplateConfig(raw: string): { config: TemplateConfig | null; error: string } {
   try {
     const value: unknown = JSON.parse(raw || '{}');
@@ -49,13 +83,14 @@ export type TemplateEventPreview = {
 };
 
 const escapeHtml = (value: string) => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+const fallbackInvitationArt = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800"><defs><linearGradient id="paper" x2="1" y2="1"><stop stop-color="#354b3d"/><stop offset="1" stop-color="#161a17"/></linearGradient><radialGradient id="glow"><stop stop-color="#d9bc7b" stop-opacity=".38"/><stop offset="1" stop-color="#d9bc7b" stop-opacity="0"/></radialGradient></defs><rect width="1200" height="800" fill="url(#paper)"/><circle cx="600" cy="330" r="390" fill="url(#glow)"/><rect x="34" y="34" width="1132" height="732" rx="16" fill="none" stroke="#d9bc7b" stroke-opacity=".7" stroke-width="3"/><path d="M600 180c-72 82-72 160 0 238 72-78 72-156 0-238Zm-8 232h16v130h-16z" fill="#e6d1a1" fill-opacity=".82"/></svg>')}`;
 const safeTemplateUrl = (value: string) => {
   const trimmed = value.trim();
   if (/^(https?:|data:image\/|blob:)/i.test(trimmed) || trimmed.startsWith('/')) return trimmed;
   return '';
 };
 
-export function buildHtmlTemplateDocument(htmlCode: string, event: TemplateEventPreview = {}, rsvpHref = '#einvite-rsvp') {
+export function buildHtmlTemplateDocument(htmlCode: string, event: TemplateEventPreview = {}, rsvpHref = '#einvite-rsvp', revision = 'preview') {
   const eventDate = event.date ? new Date(event.date) : null;
   const dateTime = eventDate && Number.isFinite(eventDate.getTime()) ? eventDate.toLocaleString(undefined, { dateStyle: 'long', timeStyle: 'short' }) : (event.date || 'Date and time to be announced');
   const title = event.title || event.eventName || [event.groomName, event.brideName].filter(Boolean).join(' & ') || 'Your invitation title';
@@ -75,8 +110,8 @@ export function buildHtmlTemplateDocument(htmlCode: string, event: TemplateEvent
     message: event.message || 'A note for your guests',
     age: event.age || '',
     years: event.years || '',
-    image_url: safeTemplateUrl(event.imageUrl || ''),
-    cover_image: safeTemplateUrl(event.imageUrl || ''),
+    image_url: safeTemplateUrl(event.imageUrl || '') || fallbackInvitationArt,
+    cover_image: safeTemplateUrl(event.imageUrl || '') || fallbackInvitationArt,
   };
   const galleryUrls = (event.gallery || []).map(safeTemplateUrl).filter(Boolean);
   const gallery = galleryUrls.map((url, index) => {
@@ -113,7 +148,7 @@ export function buildHtmlTemplateDocument(htmlCode: string, event: TemplateEvent
     imageUrl: values.image_url,
   };
   const safeJson = JSON.stringify(bindingData).replace(/</g, '\\u003c');
-  const bindingScript = `<style>.einvite-html-gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:10px}.einvite-html-gallery-image{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px}</style><script>(function(){var data=${safeJson};function url(v){return /^(https?:|data:image\\/|blob:)/i.test(v)||v.charAt(0)==='/'?v:''}function bind(){document.querySelectorAll('[data-field]').forEach(function(node){var key=node.getAttribute('data-field');var value=data[key]||data[key.replace(/[A-Z]/g,function(c){return '_'+c.toLowerCase()})]||'';if((key==='gallery'||key==='gallery_images')&&Array.isArray(data.gallery)){node.replaceChildren();data.gallery.forEach(function(src,index){var image=url(src);if(!image)return;var item=document.createElement('img');item.src=image;item.alt='Invitation gallery photo '+(index+1);item.className='einvite-html-gallery-image';node.appendChild(item)});return}if(node.tagName==='IMG'){var image=url(value);if(image)node.setAttribute('src',image);return}if(node.tagName==='A'&&(/map|url|link/i.test(key))){var link=url(value);if(link)node.setAttribute('href',link);return}if(node.tagName==='INPUT'||node.tagName==='TEXTAREA'){node.value=value;return}node.textContent=value})}function resize(){parent.postMessage({type:'einvite:html-template-resize',height:Math.max(document.documentElement.scrollHeight,document.body.scrollHeight)},'*')}document.querySelectorAll('audio,video').forEach(function(media){media.muted=true});bind();document.addEventListener('click',function(event){var link=event.target.closest&&event.target.closest('.einvite-html-rsvp');if(link){event.preventDefault();parent.postMessage({type:'einvite:html-template-rsvp'},'*')}});window.addEventListener('message',function(event){var data=event.data;if(data&&data.type==='einvite:html-template-sound')document.querySelectorAll('audio,video').forEach(function(media){media.muted=!data.soundOn})});window.addEventListener('load',resize);if('ResizeObserver'in window)new ResizeObserver(resize).observe(document.documentElement);window.addEventListener('resize',resize);setTimeout(resize,80)})()</script>`;
+  const bindingScript = `<style>.einvite-html-gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:10px}.einvite-html-gallery-image{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px}</style><script>(function(){var data=${safeJson};var revision=${JSON.stringify(revision)};function url(v){return /^(https?:|data:image\\/|blob:)/i.test(v)||v.charAt(0)==='/'?v:''}function bind(){document.querySelectorAll('[data-field]').forEach(function(node){var key=node.getAttribute('data-field');var value=data[key]||data[key.replace(/[A-Z]/g,function(c){return '_'+c.toLowerCase()})]||'';if((key==='gallery'||key==='gallery_images')&&Array.isArray(data.gallery)){node.replaceChildren();data.gallery.forEach(function(src,index){var image=url(src);if(!image)return;var item=document.createElement('img');item.src=image;item.alt='Invitation gallery photo '+(index+1);item.className='einvite-html-gallery-image';node.appendChild(item)});return}if(node.tagName==='IMG'){var image=url(value);if(image)node.setAttribute('src',image);return}if(node.tagName==='A'&&(/map|url|link/i.test(key))){var link=url(value);if(link)node.setAttribute('href',link);return}if(node.tagName==='INPUT'||node.tagName==='TEXTAREA'){node.value=value;return}node.textContent=value})}function resize(){parent.postMessage({type:'einvite:html-template-resize',revision:revision,height:Math.max(document.documentElement.scrollHeight,document.body.scrollHeight)},'*')}document.querySelectorAll('audio,video').forEach(function(media){media.muted=true});bind();document.addEventListener('click',function(event){var link=event.target.closest&&event.target.closest('.einvite-html-rsvp');if(link){event.preventDefault();parent.postMessage({type:'einvite:html-template-rsvp',revision:revision},'*')}});window.addEventListener('message',function(event){var data=event.data;if(data&&data.type==='einvite:html-template-sound'&&data.revision===revision)document.querySelectorAll('audio,video').forEach(function(media){media.muted=!data.soundOn})});window.addEventListener('load',resize);if('ResizeObserver'in window)new ResizeObserver(resize).observe(document.documentElement);window.addEventListener('resize',resize);setTimeout(resize,80)})()</script>`;
   document = /<\/body\s*>/i.test(document) ? document.replace(/<\/body\s*>/i, `${bindingScript}</body>`) : `${document}${bindingScript}`;
   return document;
 }
@@ -121,11 +156,13 @@ export function buildHtmlTemplateDocument(htmlCode: string, event: TemplateEvent
 export function HtmlTemplatePreview({ htmlCode, eventPreview, rsvpHref = '#einvite-rsvp', publicView = false, title = 'HTML invitation preview', onRsvpRequest, soundOn = false }: { htmlCode: string; eventPreview?: TemplateEventPreview; rsvpHref?: string; publicView?: boolean; title?: string; onRsvpRequest?: () => void; soundOn?: boolean }) {
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const [frameHeight, setFrameHeight] = useState(620);
-  const srcDoc = useMemo(() => buildHtmlTemplateDocument(htmlCode, eventPreview, rsvpHref), [htmlCode, eventPreview, rsvpHref]);
+  const revision = useMemo(() => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`, [htmlCode, eventPreview, rsvpHref]);
+  const srcDoc = useMemo(() => buildHtmlTemplateDocument(htmlCode, eventPreview, rsvpHref, revision), [htmlCode, eventPreview, rsvpHref, revision]);
   useEffect(() => {
-    const syncSound = () => iframeRef.current?.contentWindow?.postMessage({ type: 'einvite:html-template-sound', soundOn }, '*');
+    setFrameHeight(620);
+    const syncSound = () => iframeRef.current?.contentWindow?.postMessage({ type: 'einvite:html-template-sound', revision, soundOn }, '*');
     const handleMessage = (event: MessageEvent) => {
-      if (event.source !== iframeRef.current?.contentWindow) return;
+      if (event.source !== iframeRef.current?.contentWindow || event.data?.revision !== revision) return;
       if (event.data?.type === 'einvite:html-template-resize') {
         const height = Number(event.data.height);
         if (Number.isFinite(height)) setFrameHeight(Math.max(360, Math.min(12000, Math.ceil(height))));
@@ -134,9 +171,9 @@ export function HtmlTemplatePreview({ htmlCode, eventPreview, rsvpHref = '#einvi
     window.addEventListener('message', handleMessage);
     syncSound();
     return () => window.removeEventListener('message', handleMessage);
-  }, [onRsvpRequest, soundOn, srcDoc]);
+  }, [onRsvpRequest, revision, soundOn, srcDoc]);
   return <div className={publicView ? 'w-full overflow-hidden' : 'w-full overflow-hidden rounded-lg bg-white'}>
-    <iframe ref={iframeRef} title={title} srcDoc={srcDoc} sandbox="allow-scripts allow-popups" onLoad={() => iframeRef.current?.contentWindow?.postMessage({ type: 'einvite:html-template-sound', soundOn }, '*')} className="block w-full border-0 bg-white" style={{ height: frameHeight }} />
+    <iframe ref={iframeRef} title={title} srcDoc={srcDoc} sandbox="allow-scripts allow-popups" onLoad={() => iframeRef.current?.contentWindow?.postMessage({ type: 'einvite:html-template-sound', revision, soundOn }, '*')} className="block w-full border-0 bg-white" style={{ height: frameHeight }} />
   </div>;
 }
 

@@ -18,12 +18,12 @@ import type { PublicBlessing } from '../services/rsvps';
 import { useCountdown } from '../hooks/useCountdown';
 import { media } from '../services/api';
 import type { EventData } from '../types/models';
-import { emailIsValid, getApiMessage } from '../utils/format';
+import { emailIsValid, getApiMessage, parseCoupleNames } from '../utils/format';
 import { CorporateInvitationPreview } from '../components/CorporateInvitationPreview';
 import type { CorporateInvitationVisualState } from '../components/CorporateInvitationPreview';
 import { EngagementInvitation } from '../components/EngagementInvitation';
 import { EventMusic } from '../components/EventMusic';
-import { HtmlTemplatePreview, parseTemplateConfig, TemplateConfigPreview } from '../components/TemplateConfigPreview';
+import { HtmlTemplatePreview, parseTemplateConfig, resolveTemplateHtmlSource, TemplateConfigPreview } from '../components/TemplateConfigPreview';
 import type { TemplateConfig, TemplateEventPreview } from '../components/TemplateConfigPreview';
 
 /* ───────────────────────── Types ───────────────────────── */
@@ -1603,10 +1603,7 @@ function getInvitationTemplateRecord(invitation: Invitation): Record<string, unk
 }
 
 function getInvitationTemplateHtml(invitation: Invitation): string {
-  const config = getInvitationTemplateRecord(invitation);
-  const html = config?.htmlCode ?? config?.html;
-  const mode = config?.templateMode ?? config?.renderMode;
-  return typeof html === 'string' && html.trim() && (mode === 'html' || !mode) ? html : '';
+  return resolveTemplateHtmlSource(invitation.template);
 }
 
 function getInvitationTemplateConfig(invitation: Invitation): TemplateConfig | null {
@@ -1646,10 +1643,11 @@ function ConfiguredInvitationPage({ invitation, config }: { invitation: Invitati
 
 function ConfiguredHtmlInvitationPage({ invitation, htmlCode }: { invitation: Invitation; htmlCode: string }) {
   const data = invitation.data || {};
+  const parsedNames = parseCoupleNames(invitation.title);
   const eventPreview: TemplateEventPreview = {
     title: invitation.title,
-    groomName: str(data.groomName) || undefined,
-    brideName: str(data.brideName) || undefined,
+    groomName: str(data.groomName) || parsedNames.groomName || undefined,
+    brideName: str(data.brideName) || parsedNames.brideName || undefined,
     eventName: str(data.eventName) || undefined,
     date: invitation.date,
     venue: invitation.venue,
