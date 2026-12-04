@@ -1,6 +1,6 @@
 import axios from 'axios';
 
-export const API = import.meta.env.VITE_API_URL || 'http://localhost:3000';
+export const API = (import.meta.env.VITE_API_URL || 'http://localhost:3000').replace(/\/+$/, '');
 export const media = (url?: string) => (url && url.startsWith('/') ? API + url : url);
 export const api = axios.create({ baseURL: API });
 
