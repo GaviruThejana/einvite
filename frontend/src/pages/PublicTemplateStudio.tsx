@@ -115,6 +115,7 @@ export default function PublicTemplateStudio() {
     }
   }, [hydrated, isCoupleCategory, draft.groomName, draft.brideName, draft.title]);
   const coverPreview = useMemo(() => cover ? URL.createObjectURL(cover) : '', [cover]);
+  const galleryPreviews = useMemo(() => galleryFiles.map(file => URL.createObjectURL(file)), [galleryFiles]);
   const musicPreview = useMemo(() => musicFile ? URL.createObjectURL(musicFile) : '', [musicFile]);
   const previewMusicSource = musicPreview || (draft.musicUrl ? media(draft.musicUrl) : undefined);
   const { audioRef: previewAudioRef, soundOn: previewSoundOn, toggleSound: togglePreviewSound } = usePreviewSound(previewMusicSource);
@@ -124,6 +125,7 @@ export default function PublicTemplateStudio() {
     void togglePreviewSound().then(() => { if (next && previewMusicSource && previewAudioRef.current?.paused) setEmbeddedAnniversaryPreviewSound(false); });
   };
   useEffect(() => () => { if (coverPreview) URL.revokeObjectURL(coverPreview); }, [coverPreview]);
+  useEffect(() => () => galleryPreviews.forEach(url => URL.revokeObjectURL(url)), [galleryPreviews]);
   useEffect(() => () => { if (musicPreview) URL.revokeObjectURL(musicPreview); }, [musicPreview]);
 
   const invitation = useMemo(() => ({
@@ -136,7 +138,7 @@ export default function PublicTemplateStudio() {
       mapUrl: draft.mapUrl, dress: draft.dress.trim() || sample.dress,
       agenda: draft.agenda.trim() || sample.agenda,
       imageUrl: coverPreview || draft.imageUrl || previewImages[selectedCategory] || previewImages.CORPORATE,
-      gallery: draft.gallery, musicUrl: draft.musicUrl, age: draft.age || sample.age, years: draft.years || sample.years,
+      gallery: [...draft.gallery, ...galleryPreviews], musicUrl: draft.musicUrl, age: draft.age || sample.age, years: draft.years || sample.years,
       groomName: draft.groomName, brideName: draft.brideName, eventName: draft.eventName,
     } as EventData,
     template: { id: selectedTemplate?.id, name: selectedTemplate?.name, renderer: selectedTemplate?.renderer, category: selectedCategory },
