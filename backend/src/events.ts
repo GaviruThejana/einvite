@@ -50,7 +50,7 @@ export class CreateTemplateDto {
   @IsEnum(Category) category!: Category;
   @IsString() @MinLength(1) @MaxLength(100) renderer!: string;
   @IsOptional() @IsString() @MaxLength(500) description?: string;
-  @IsOptional() @IsString() @MaxLength(2048) previewImage?: string;
+  @IsOptional() @IsString() @MaxLength(1_500_000) previewImage?: string;
   @IsOptional() @IsObject() config?: Prisma.InputJsonValue;
   @IsOptional() @IsBoolean() active?: boolean;
 }
@@ -60,7 +60,7 @@ export class UpdateTemplateDto {
   @IsOptional() @IsEnum(Category) category?: Category;
   @IsOptional() @IsString() @MinLength(1) @MaxLength(100) renderer?: string;
   @IsOptional() @IsString() @MaxLength(500) description?: string;
-  @IsOptional() @IsString() @MaxLength(2048) previewImage?: string;
+  @IsOptional() @IsString() @MaxLength(1_500_000) previewImage?: string;
   @IsOptional() @IsObject() config?: Prisma.InputJsonValue;
   @IsOptional() @IsBoolean() active?: boolean;
 }

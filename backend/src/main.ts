@@ -50,7 +50,10 @@ async function createApp(): Promise<NestExpressApplication> {
     throw new Error('JWT_SECRET must be configured with at least 32 characters.');
   }
 
-  const app = await NestFactory.create<NestExpressApplication>(AppModule);
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, { bodyParser: false });
+  // Template previewImage may contain the small-image data URL fallback used on Vercel.
+  app.useBodyParser('json', { limit: '2mb' });
+  app.useBodyParser('urlencoded', { extended: true, limit: '2mb' });
   app.set('trust proxy', process.env.NODE_ENV === 'production' ? 1 : false);
   app.use((req: Request, res: Response, next: () => void) => {
     applyCorsHeaders(req, res);
