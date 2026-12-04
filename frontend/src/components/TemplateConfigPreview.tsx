@@ -61,7 +61,7 @@ function entries(value: JsonValue | undefined): string[] {
   return [];
 }
 
-export function TemplateConfigPreview({ config, syntaxError = '', fallbackImage = '', eventPreview }: { config: TemplateConfig; syntaxError?: string; fallbackImage?: string; eventPreview?: TemplateEventPreview }) {
+export function TemplateConfigPreview({ config, syntaxError = '', fallbackImage = '', eventPreview, publicView = false }: { config: TemplateConfig; syntaxError?: string; fallbackImage?: string; eventPreview?: TemplateEventPreview; publicView?: boolean }) {
   const root = config;
   const components = record(root.components);
   const cover = record(components.cover);
@@ -103,11 +103,11 @@ export function TemplateConfigPreview({ config, syntaxError = '', fallbackImage 
     if (mapUrl.protocol === 'http:' || mapUrl.protocol === 'https:') safeMapUrl = mapUrl.toString();
   } catch { /* Hide incomplete or invalid map URLs in the preview. */ }
 
-  return <section className="min-w-0 rounded-xl border border-[#dfe5d5] bg-[#f6f7f2] p-3" aria-label="Template configuration preview">
-    <div className="mb-2 flex items-center justify-between"><div><p className="text-xs font-semibold uppercase tracking-wider text-[#526947]">{eventPreview ? 'Live template preview' : 'JSON live preview'}</p><p className="text-[11px] text-[#748068]">{eventPreview ? 'Saved design with your current event details' : 'Rendered from current configuration'}</p></div></div>
+  return <section className={`min-w-0 ${publicView ? 'mx-auto w-full max-w-5xl' : 'rounded-xl border border-[#dfe5d5] bg-[#f6f7f2] p-3'}`} aria-label={publicView ? 'Invitation design' : 'Template configuration preview'}>
+    {!publicView && <div className="mb-2 flex items-center justify-between"><div><p className="text-xs font-semibold uppercase tracking-wider text-[#526947]">{eventPreview ? 'Live template preview' : 'JSON live preview'}</p><p className="text-[11px] text-[#748068]">{eventPreview ? 'Saved design with your current event details' : 'Rendered from current configuration'}</p></div></div>}
     {syntaxError && <p id="template-json-error" role="status" className="mb-2 rounded-md bg-amber-50 px-2 py-1.5 text-xs text-amber-800">JSON syntax issue — showing the last valid preview. {syntaxError}</p>}
-    <div className="max-h-[65vh] overflow-auto rounded-lg bg-[#e9ece4] p-3">
-        <article className="mx-auto overflow-hidden border shadow-lg" style={{ width: `min(100%, ${width}px)`, minHeight: `${Math.min(height, 760)}px`, borderColor: text(style.border, '#d8c89b'), borderRadius: `${Math.max(0, Math.min(32, Number(style.radius) || 18))}px`, background: text(interiorColors.background, '#fbfaf6'), color: text(theme.text, '#33352c'), fontFamily }}>
+    <div className={publicView ? 'overflow-visible' : 'max-h-[65vh] overflow-auto rounded-lg bg-[#e9ece4] p-3'}>
+        <article className="mx-auto overflow-hidden border shadow-lg" style={{ width: `min(100%, ${width}px)`, minHeight: `${Math.min(height, 1200)}px`, borderColor: text(style.border, '#d8c89b'), borderRadius: `${Math.max(0, Math.min(32, Number(style.radius) || 18))}px`, background: text(interiorColors.background, '#fbfaf6'), color: text(theme.text, '#33352c'), fontFamily }}>
         <div className="relative flex min-h-[240px] flex-col items-center justify-center overflow-hidden px-6 py-8 text-center" style={{ background: coverImage ? `linear-gradient(#0002,#0005),url("${coverImage.replace(/"/g, '')}") center/cover, ${background}` : background, color: text(cover.text_color, text(theme.text, '#33352c')) }}>
           <span className="absolute inset-3 rounded-md border opacity-70" style={{ borderColor: accent }} />
           <span className="relative text-[10px] uppercase tracking-[.28em] opacity-70">{categoryLabel}{mood ? ` · ${mood}` : ` · ${text(cover.material, 'Invitation cover')}`}</span>
