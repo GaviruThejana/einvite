@@ -35,8 +35,8 @@ async function main() {
   for (const category of categories) {
     const template = await prisma.invitationTemplate.upsert({
       where: { id: `seed-${category.toLowerCase()}` },
-      update: { name: `${category} 3D`, renderer: `${category.toLowerCase()}-3d` },
-      create: { id: `seed-${category.toLowerCase()}`, name: `${category} 3D`, category, renderer: `${category.toLowerCase()}-3d` },
+      update: { name: `${category} 3D`, renderer: `${category.toLowerCase()}-3d`, ...(category === 'WEDDING' ? { previewImage: '/images/WEDDING%20PREMIUM.jpg' } : {}) },
+      create: { id: `seed-${category.toLowerCase()}`, name: `${category} 3D`, category, renderer: `${category.toLowerCase()}-3d`, ...(category === 'WEDDING' ? { previewImage: '/images/WEDDING%20PREMIUM.jpg' } : {}) },
     });
     templates.set(category, template.id);
   }
