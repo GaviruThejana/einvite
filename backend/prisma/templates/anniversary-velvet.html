@@ -882,7 +882,7 @@ const CONFIG = {
 const PHOTOS = [
   { src: "/images/velvet-anniversary-photo-1.jpg", label: "Moments · Toast", pose: "embrace", gown: "#ff85a1", suit: "#263248", skyTop: "#5b2c48", skyBot: "#1c1018" },
   { src: "/images/velvet-anniversary-photo-2.jpg", label: "Moments · Dance", pose: "walk", gown: "#f7a8b8", suit: "#2b2438", skyTop: "#4d2942", skyBot: "#180d14" },
-  { src: "/images/Velvet%20Anniversary.jpg",  label: "Spin",     pose: "spin",     gown: "#ff9ebb", suit: "#1f2e46", skyTop: "#63324b", skyBot: "#1f1119" },
+  { src: "/images/velvet-anniversary-photo-2.jpg", label: "Karakena · Spin", pose: "spin", gown: "#ff9ebb", suit: "#1f2e46", skyTop: "#63324b", skyBot: "#1f1119" },
   { src: "/images/Velvet%20Anniversary.jpg",  label: "Twirl",    pose: "twirl",    gown: "#f5b5c8", suit: "#2c2235", skyTop: "#522b44", skyBot: "#160c12" },
   { src: "/images/Velvet%20Anniversary.jpg",  label: "Dance",    pose: "dip",      gown: "#ff7597", suit: "#1c283d", skyTop: "#69354d", skyBot: "#1e1017" },
   { src: "/images/Velvet%20Anniversary.jpg",  label: "Sparkle",  pose: "cheers",   gown: "#fca5b9", suit: "#27293d", skyTop: "#4a283e", skyBot: "#140b10" },
@@ -1763,6 +1763,12 @@ document.addEventListener("einvite:datachange", (event) => {
       slide.art.classList.remove("active");
     }
   });
+  const spinCandidate = data.photo_spin || data.photoSpin || gallery[1] || fallbackSlots[1];
+  const spinUrl = typeof spinCandidate === "string" && /^(https?:\/\/|data:image\/|blob:|\/)/i.test(spinCandidate.trim()) ? spinCandidate.trim() : fallbackSlots[1];
+  PHOTOS[2].src = spinUrl;
+  const spinFace = faces[2]?.querySelector("img");
+  if (spinFace) spinFace.src = spinUrl;
+  if (slideItems[2]) { slideItems[2].img.style.display = ""; slideItems[2].img.src = spinUrl; slideItems[2].art.classList.remove("active"); }
   showSlide(cur);
   slideItems.forEach((item, index) => drawCartoonScene(item.art, PHOTOS[index], index));
 });

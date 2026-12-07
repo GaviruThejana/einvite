@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react';
 import type { ReactNode } from 'react';
 import type { EventData } from '../types/models';
+import { media } from '../services/api';
 
 type CorporatePreviewInvitation = {
   slug: string;
@@ -36,6 +37,9 @@ export function CorporateInvitationPreview({ invitation, viewport, mode = 'previ
       return url.protocol === 'http:' || url.protocol === 'https:' ? url.href : '';
     } catch { return ''; }
   }, [invitation.data?.mapUrl]);
+  const coverImage = typeof invitation.data?.imageUrl === 'string' ? media(invitation.data.imageUrl) : '';
+  const gallery = Array.isArray(invitation.data?.gallery) ? Array.from(new Set(invitation.data.gallery.filter((url): url is string => typeof url === 'string' && Boolean(url)).map(media))).slice(0, 8) : [];
+  const videoUrl = typeof invitation.data?.videoUrl === 'string' ? media(invitation.data.videoUrl) : '';
 
   useEffect(() => {
     if (!visualState) return;
@@ -216,10 +220,16 @@ export function CorporateInvitationPreview({ invitation, viewport, mode = 'previ
         <div className="corporate-3d-details">
           <div><small>DATE &amp; TIME</small><strong>{dateLabel}</strong></div>
           <div><small>VENUE / MEETING</small><strong>{invitation.venue || 'Venue to be confirmed'}</strong>{mapUrl && <a href={mapUrl} target="_blank" rel="noopener noreferrer">Open directions ↗</a>}</div>
+          {typeof invitation.data?.hostName === 'string' && invitation.data.hostName.trim() && <div><small>HOST / ORGANIZER</small><strong>{invitation.data.hostName}</strong></div>}
           <div><small>DRESS CODE</small><strong>{typeof invitation.data?.dress === 'string' && invitation.data.dress.trim() ? invitation.data.dress : 'Business formal'}</strong></div>
         </div>
         {typeof invitation.data?.message === 'string' && invitation.data.message.trim() && <p className="corporate-3d-note">{invitation.data.message}</p>}
         {agenda.length > 0 && <p className="corporate-3d-agenda"><span>AGENDA / HIGHLIGHTS</span>{agenda.join(' · ')}</p>}
+        {(coverImage || gallery.length > 0 || videoUrl) && <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3" aria-label="Invitation media">
+          {videoUrl && <video controls playsInline preload="metadata" poster={coverImage || undefined} src={videoUrl} className="col-span-2 max-h-72 w-full rounded-lg bg-black object-contain sm:col-span-3" aria-label="Invitation video" />}
+          {!videoUrl && coverImage && <img src={coverImage} alt="Invitation cover" className="col-span-2 max-h-72 w-full rounded-lg object-cover sm:col-span-3" loading="lazy" />}
+          {gallery.map((src, index) => <img key={`${src}-${index}`} src={src} alt={`Invitation gallery photo ${index + 1}`} className="aspect-[4/3] w-full rounded-lg object-cover" loading="lazy" />)}
+        </div>}
         <div className="corporate-3d-actions"><span>VIP ROOM · A PRIVATE GATHERING</span>{mode === 'public' ? <a className="corporate-3d-cta" href="#corporate-public-rsvp">CONFIRM ATTENDANCE ↗</a> : <span className="corporate-3d-cta">CONFIRM ATTENDANCE ↗</span>}</div>
         {mode === 'public' && <div className="corporate-public-rsvp" id="corporate-public-rsvp"><div className="corporate-public-rsvp-heading"><span>EXECUTIVE RESPONSE</span><h3>Will you be there?</h3><p>Let the hosts know by filling in the form below.</p></div>{children}</div>}
       </div>

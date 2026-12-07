@@ -485,6 +485,8 @@ function Details({ e }: { e: Invitation }) {
   }, [e.date]);
   const map = str(d.mapUrl);
   const message = str(d.message);
+  const hostName = str(d.hostName);
+  const videoUrl = str(d.videoUrl);
   const dress = str(d.dress);
   const agenda = useMemo(() => {
     const a = d.agenda;
@@ -526,6 +528,7 @@ function Details({ e }: { e: Invitation }) {
           </a>
         )}
       </motion.div>
+      {hostName && <motion.div variants={item}><p className="text-sm text-stone-500">Hosted by</p><p className="font-serif text-lg leading-snug">{hostName}</p></motion.div>}
       {message && (
         <motion.blockquote variants={item} className="border-l-2 pl-4 font-serif text-lg italic leading-relaxed text-stone-700" style={{ borderColor: accent }}>
           {message}
@@ -561,6 +564,7 @@ function Details({ e }: { e: Invitation }) {
           <Gallery images={images} />
         </motion.div>
       )}
+      {videoUrl && <motion.div variants={item} className="overflow-hidden rounded-2xl bg-black"><video controls playsInline preload="metadata" poster={images[0] ? media(images[0]) : undefined} src={media(videoUrl)} className="max-h-[min(60vh,520px)] w-full object-contain" aria-label="Invitation video" /></motion.div>}
     </motion.section>
   );
 }
@@ -726,11 +730,11 @@ function Wedding({ e, slug }: { e: Invitation; slug: string }) {
         .tamil-topbar{position:fixed;top:16px;left:16px;right:16px;z-index:50;display:flex;justify-content:space-between;align-items:center;gap:10px;pointer-events:none}
         .tamil-pill{pointer-events:auto;display:inline-flex;min-height:40px;align-items:center;gap:7px;padding:9px 14px;border:1px solid color-mix(in srgb,var(--wedding-accent),transparent 20%);border-radius:999px;background:rgba(20,4,7,.9);color:var(--wedding-highlight);font:700 12px/1.2 system-ui,sans-serif;cursor:pointer;backdrop-filter:blur(8px);box-shadow:0 10px 24px rgba(0,0,0,.55)}
         .tamil-pill:hover{background:rgba(56,10,18,.97)}.tamil-pill:focus-visible,.tamil-action:focus-visible,.tamil-rsvp:focus-visible,.tamil-close:focus-visible{outline:3px solid var(--wedding-highlight);outline-offset:3px}
-        .tamil-stage{position:relative;z-index:10;min-height:100vh;min-height:100dvh;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:68px 16px 20px;gap:14px;perspective:2200px}
-        .tamil-book{position:relative;width:min(380px,92vw);height:460px;display:flex;align-items:stretch;justify-content:center;transform-style:preserve-3d;transition:width .8s cubic-bezier(.22,1,.36,1),transform .25s ease-out}
+        .tamil-stage{position:relative;z-index:10;min-height:calc(100dvh - 96px);width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:48px 16px 8px;gap:10px;perspective:2200px}
+        .tamil-book{position:relative;width:min(380px,92vw);height:clamp(340px,52dvh,430px);display:flex;align-items:stretch;justify-content:center;transform-style:preserve-3d;transition:width .8s cubic-bezier(.22,1,.36,1),transform .25s ease-out}
         .tamil-book.is-open{height:auto;min-height:460px;align-items:stretch}
         .tamil-shadow{position:absolute;left:6%;right:6%;bottom:-24px;height:34px;border-radius:50%;background:radial-gradient(ellipse,rgba(0,0,0,.92),transparent 72%);filter:blur(11px);pointer-events:none;z-index:0}
-        .tamil-left{position:relative;width:100%;height:460px;flex-shrink:0;overflow:hidden;border:1.5px solid color-mix(in srgb,var(--wedding-accent),transparent 12%);border-radius:16px;background:linear-gradient(150deg,#4b0d18,#24050a 72%,#150306);box-shadow:0 24px 60px rgba(0,0,0,.82),inset 0 0 0 3px #120205;transition:width .8s cubic-bezier(.22,1,.36,1),border-radius .8s cubic-bezier(.22,1,.36,1)}
+        .tamil-left{position:relative;width:100%;height:100%;flex-shrink:0;overflow:hidden;border:1.5px solid color-mix(in srgb,var(--wedding-accent),transparent 12%);border-radius:16px;background:linear-gradient(150deg,#4b0d18,#24050a 72%,#150306);box-shadow:0 24px 60px rgba(0,0,0,.82),inset 0 0 0 3px #120205;transition:width .8s cubic-bezier(.22,1,.36,1),border-radius .8s cubic-bezier(.22,1,.36,1)}
         .tamil-cover{position:absolute;inset:0;z-index:4;width:100%;height:100%;padding:15px;border:0;color:inherit;text-align:initial;cursor:pointer;background:radial-gradient(circle at 80% 18%,rgba(250,224,155,.15),transparent 45%),linear-gradient(145deg,#4b0d18,#26050b 70%,#150306)}
         .tamil-cover-mat{width:100%;height:100%;padding:18px 14px;border:1px solid color-mix(in srgb,var(--wedding-accent),transparent 50%);border-radius:11px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;text-align:center;background:linear-gradient(145deg,rgba(75,13,24,.85),rgba(21,3,6,.94))}
         .tamil-kicker{font:700 10px/1.4 system-ui,sans-serif;letter-spacing:2.5px;text-transform:uppercase;color:var(--wedding-accent)}
@@ -773,8 +777,8 @@ function Wedding({ e, slug }: { e: Invitation; slug: string }) {
         .tamil-action:hover{background:color-mix(in srgb,var(--wedding-accent),transparent 72%)}
         .tamil-spine{position:absolute;top:0;bottom:0;left:50%;width:30px;transform:translateX(-50%);pointer-events:none;z-index:5;background:linear-gradient(90deg,rgba(0,0,0,.5),rgba(0,0,0,.1) 50%,transparent)}
         @keyframes tamilPageReveal{from{opacity:.25}to{opacity:1}}
-        @media(min-width:780px){.tamil-book.is-open{width:min(760px,94vw);max-width:94vw}.tamil-book.is-open .tamil-left{width:50%;border-radius:16px 2px 2px 16px;border-right:1px solid color-mix(in srgb,var(--wedding-accent),transparent 55%)}}
-        @media(max-width:779px){.tamil-stage.is-open{justify-content:flex-start;padding-top:68px}.tamil-book.is-open{height:auto;flex-direction:column;gap:10px}.tamil-book.is-open .tamil-left{width:100%;height:clamp(320px,58dvh,400px);border-radius:16px}.tamil-right{width:100%;height:auto;min-height:0;border-left:1.5px solid color-mix(in srgb,var(--wedding-accent),transparent 12%);border-radius:16px}.tamil-right-mat{min-height:0;height:auto;padding:18px 14px}.tamil-spine{display:none}}
+        @media(min-width:780px){.tamil-book.is-open{width:min(760px,94vw);height:clamp(400px,58dvh,480px);max-width:94vw}.tamil-book.is-open .tamil-left{width:50%;border-radius:16px 2px 2px 16px;border-right:1px solid color-mix(in srgb,var(--wedding-accent),transparent 55%)}.tamil-book.is-open .tamil-right{height:100%;min-height:0}}
+        @media(max-width:779px){.tamil-stage{min-height:calc(100dvh - 64px);padding:42px 12px 8px}.tamil-stage.is-open{justify-content:flex-start;padding-top:68px}.tamil-book{height:clamp(320px,50dvh,400px)}.tamil-book.is-open{height:auto;flex-direction:column;gap:10px}.tamil-book.is-open .tamil-left{width:100%;height:clamp(320px,58dvh,400px);border-radius:16px}.tamil-right{width:100%;height:auto;min-height:0;border-left:1.5px solid color-mix(in srgb,var(--wedding-accent),transparent 12%);border-radius:16px}.tamil-right-mat{min-height:0;height:auto;padding:18px 14px}.tamil-spine{display:none}}
         @media(prefers-reduced-motion:reduce){.tamil-book,.tamil-left,.tamil-right{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important}}
       `}</style>
       {!previewMode && <div className="tamil-topbar"><button type="button" className="tamil-pill" aria-pressed={soundOn} onClick={() => setLocalSoundOn(value => !value)}><span aria-hidden="true">{soundOn ? '🔊' : '🔇'}</span><span>Sound {soundOn ? 'On' : 'Off'}</span></button></div>}
@@ -822,6 +826,7 @@ function Wedding({ e, slug }: { e: Invitation; slug: string }) {
               <div className="tamil-details">
                 <div><span className="tamil-detail-tag">Date:</span><span>{dateLabel}</span></div>
                 {str(e.venue) && <div><span className="tamil-detail-tag">Venue:</span><span>{e.venue}</span></div>}
+                {str(e.data?.hostName) && <div><span className="tamil-detail-tag">Hosted by:</span><span>{str(e.data.hostName)}</span></div>}
                 {directionsUrl && <a href={directionsUrl} target="_blank" rel="noreferrer">Directions</a>}
                 {dress && <div><span className="tamil-detail-tag">Dress code:</span><span>{dress}</span></div>}
               </div>
@@ -1633,6 +1638,7 @@ function ConfiguredInvitationPage({ invitation, config }: { invitation: Invitati
     eventName: str(data.eventName),
     date: invitation.date,
     venue: invitation.venue,
+    hostName: str(data.hostName),
     message: str(data.message) || 'We look forward to celebrating with you.',
     dress: str(data.dress),
     mapUrl: str(data.mapUrl),
@@ -1640,6 +1646,7 @@ function ConfiguredInvitationPage({ invitation, config }: { invitation: Invitati
     age: str(data.age),
     years: str(data.years),
     imageUrl: str(data.imageUrl) ? media(str(data.imageUrl)) : invitation.template.previewImage ? media(invitation.template.previewImage) : undefined,
+    videoUrl: str(data.videoUrl) ? media(str(data.videoUrl)) : undefined,
     gallery: Array.isArray(data.gallery) ? data.gallery.filter((url): url is string => typeof url === 'string' && Boolean(url)).slice(0, 8).map(media) : [],
   };
 
@@ -1664,6 +1671,7 @@ function ConfiguredHtmlInvitationPage({ invitation, htmlCode }: { invitation: In
     eventName: str(data.eventName),
     date: invitation.date,
     venue: invitation.venue,
+    hostName: str(data.hostName),
     message: str(data.message) || 'We look forward to celebrating with you.',
     dress: str(data.dress),
     mapUrl: str(data.mapUrl),
@@ -1671,6 +1679,7 @@ function ConfiguredHtmlInvitationPage({ invitation, htmlCode }: { invitation: In
     age: str(data.age),
     years: str(data.years),
     imageUrl: str(data.imageUrl) ? media(str(data.imageUrl)) : invitation.template.previewImage ? media(invitation.template.previewImage) : undefined,
+    videoUrl: str(data.videoUrl) ? media(str(data.videoUrl)) : undefined,
     gallery: Array.isArray(data.gallery) ? data.gallery.filter((url): url is string => typeof url === 'string' && Boolean(url)).slice(0, 8).map(media) : [],
   };
   const scrollToRsvp = () => document.getElementById('einvite-rsvp')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
