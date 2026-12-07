@@ -46,7 +46,7 @@ model InvitationTemplate {
   description  String?
   previewImage String?
   config       Json?
-  events        Event[]
+  events       Event[]
 }
 
 model Event {

@@ -134,7 +134,7 @@ export function buildHtmlTemplateDocument(htmlCode: string, event: TemplateEvent
     groom_initial: Array.from(groomName.trim())[0] || '',
     bride_initial: Array.from(brideName.trim())[0] || '',
   };
-  const galleryUrls = (event.gallery || []).map(safeTemplateUrl).filter(Boolean);
+  const galleryUrls = (event.gallery || []).slice(0, 8).map(safeTemplateUrl).filter(Boolean);
   const gallery = galleryUrls.map((url, index) => {
     const safeUrl = safeTemplateUrl(url);
     return safeUrl ? `<img src="${escapeHtml(safeUrl)}" alt="Invitation gallery photo ${index + 1}" class="einvite-html-gallery-image">` : '';
@@ -292,8 +292,9 @@ export function TemplateConfigPreview({ config, syntaxError = '', fallbackImage 
   const headingFont = text(typography.heading, text(fonts.heading, text(cover.font, fontFamily)));
   const categoryLabel = text(root.event_type, text(root.category, text(theme.name, 'Invitation')));
   const mood = text(style.mood);
-  const configuredCoverImage = text(cover.imageUrl, text(cover.image_url, text(cover.image, '')));
-  const coverImage = eventPreview && eventPreview.imageUrl !== undefined ? eventPreview.imageUrl : configuredCoverImage || fallbackImage;
+  const configuredCoverImage = safeTemplateUrl(text(cover.imageUrl, text(cover.image_url, text(cover.image, ''))));
+  const eventCoverImage = eventPreview?.imageUrl === undefined ? '' : safeTemplateUrl(eventPreview.imageUrl);
+  const coverImage = eventPreview?.imageUrl !== undefined ? eventCoverImage : configuredCoverImage || safeTemplateUrl(fallbackImage);
   const eventDate = eventPreview?.date ? new Date(eventPreview.date) : null;
   const formattedDate = eventDate && Number.isFinite(eventDate.getTime())
     ? eventDate.toLocaleString(undefined, { dateStyle: 'long', timeStyle: 'short' })

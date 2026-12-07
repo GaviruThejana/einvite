@@ -1,7 +1,10 @@
 import { useEffect, useState } from 'react';
 
 export function useCountdown(dateTime: string) {
-  const [remaining, setRemaining] = useState(() => Math.max(0, new Date(dateTime).getTime() - Date.now()));
+  const [remaining, setRemaining] = useState(() => {
+    const timestamp = new Date(dateTime).getTime();
+    return Number.isFinite(timestamp) ? Math.max(0, timestamp - Date.now()) : 0;
+  });
   useEffect(() => {
     const update = () => {
       const timestamp = new Date(dateTime).getTime();

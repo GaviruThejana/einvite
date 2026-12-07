@@ -148,7 +148,7 @@ function Workspace() {
         await clearGuestInvitationDraft();
         routerNavigate('/dashboard', { replace: true });
         await load();
-        notify('Your invitation was created as a draft. An administrator will publish it before guests can open the link.');
+        notify('Your invitation was created as a draft. Publish it from your dashboard when it is ready to share.');
       } catch (error: unknown) {
         routerNavigate('/dashboard', { replace: true });
         notify(`${getApiMessage(error, 'We could not finish creating your invitation. Your draft is still saved; try again from Templates.')}`);

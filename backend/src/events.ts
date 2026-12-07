@@ -19,6 +19,7 @@ import {
 import { FileInterceptor } from '@nestjs/platform-express';
 import { Category, Prisma } from '@prisma/client';
 import { IsBoolean, IsDateString, IsEmail, IsEnum, IsObject, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
+import { Transform } from 'class-transformer';
 import { randomBytes } from 'crypto';
 import * as bcrypt from 'bcryptjs';
 import * as fs from 'fs';
@@ -66,6 +67,7 @@ export class UpdateTemplateDto {
 }
 
 export class CreateUserDto {
+  @Transform(({ value }) => typeof value === 'string' ? value.trim().toLowerCase() : value)
   @IsEmail() @MaxLength(254) email!: string;
   @IsString() @MinLength(1) @MaxLength(120) name!: string;
   @IsString() @MinLength(8) @MaxLength(128) password!: string;
