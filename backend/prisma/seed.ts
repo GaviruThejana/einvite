@@ -1,4 +1,6 @@
 import 'dotenv/config';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { PrismaClient } from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
 
@@ -38,6 +40,28 @@ async function main() {
     });
     templates.set(category, template.id);
   }
+
+  const anniversaryHtml = readFileSync(join(__dirname, 'templates', 'anniversary-ivory-crest-botanical-soiree.html'), 'utf8');
+  await prisma.invitationTemplate.upsert({
+    where: { id: 'seed-anniversary-ivory-crest-botanical-soiree' },
+    update: {
+      name: 'Ivory Crest & Botanical Soirée',
+      category: 'ANNIVERSARY',
+      renderer: 'anniversary-botanical-3d',
+      description: 'An ivory, botanical anniversary invitation with a 3D crest, golden particles, a live countdown, and event details.',
+      previewImage: '/images/anivasary.png',
+      config: { templateMode: 'html', htmlCode: anniversaryHtml },
+    },
+    create: {
+      id: 'seed-anniversary-ivory-crest-botanical-soiree',
+      name: 'Ivory Crest & Botanical Soirée',
+      category: 'ANNIVERSARY',
+      renderer: 'anniversary-botanical-3d',
+      description: 'An ivory, botanical anniversary invitation with a 3D crest, golden particles, a live countdown, and event details.',
+      previewImage: '/images/anivasary.png',
+      config: { templateMode: 'html', htmlCode: anniversaryHtml },
+    },
+  });
 
   const event = await prisma.event.upsert({
     where: { slug: 'alice-wedding' },
