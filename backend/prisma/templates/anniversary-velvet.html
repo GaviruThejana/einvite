@@ -880,8 +880,8 @@ const CONFIG = {
 2. IMAGE MAP: real photos + expressive cartoon fallback
    ========================================================= */
 const PHOTOS = [
-  { src: "/images/Velvet%20Anniversary.jpg",  label: "Embrace",  pose: "embrace",  gown: "#ff85a1", suit: "#263248", skyTop: "#5b2c48", skyBot: "#1c1018" },
-  { src: "/images/Velvet%20Anniversary.jpg",  label: "Walk-in",  pose: "walk",     gown: "#f7a8b8", suit: "#2b2438", skyTop: "#4d2942", skyBot: "#180d14" },
+  { src: "/images/velvet-anniversary-photo-1.jpg", label: "Moments · Toast", pose: "embrace", gown: "#ff85a1", suit: "#263248", skyTop: "#5b2c48", skyBot: "#1c1018" },
+  { src: "/images/velvet-anniversary-photo-2.jpg", label: "Moments · Dance", pose: "walk", gown: "#f7a8b8", suit: "#2b2438", skyTop: "#4d2942", skyBot: "#180d14" },
   { src: "/images/Velvet%20Anniversary.jpg",  label: "Spin",     pose: "spin",     gown: "#ff9ebb", suit: "#1f2e46", skyTop: "#63324b", skyBot: "#1f1119" },
   { src: "/images/Velvet%20Anniversary.jpg",  label: "Twirl",    pose: "twirl",    gown: "#f5b5c8", suit: "#2c2235", skyTop: "#522b44", skyBot: "#160c12" },
   { src: "/images/Velvet%20Anniversary.jpg",  label: "Dance",    pose: "dip",      gown: "#ff7597", suit: "#1c283d", skyTop: "#69354d", skyBot: "#1e1017" },
@@ -1318,6 +1318,7 @@ const faces = PHOTOS.map((p, idx) => {
   const artCanvas = f.querySelector("canvas.art-fallback");
   drawCartoonScene(artCanvas, p, idx);
   img.addEventListener("error", () => f.classList.add("missing"));
+  img.addEventListener("load", () => f.classList.remove("missing"));
   prismEl.appendChild(f);
   return f;
 });
@@ -1432,7 +1433,6 @@ const slideItems = PHOTOS.map((p, i) => {
   const img = document.createElement("img");
   img.alt = p.label;
   img.src = p.src;
-  if (i === 0) img.setAttribute("data-field", "image_url");
 
   const art = document.createElement("canvas");
   art.className = "still-art";
@@ -1746,6 +1746,24 @@ document.addEventListener("einvite:datachange", (event) => {
     }
   }
   document.title = `Velvet Anniversary · ${CONFIG.first} & ${CONFIG.second}`;
+  const gallery = Array.isArray(data.gallery) ? data.gallery : [];
+  const fallbackSlots = ["/images/velvet-anniversary-photo-1.jpg", "/images/velvet-anniversary-photo-2.jpg"];
+  [data.photo_1 || data.photo1Url || gallery[0], data.photo_2 || data.photo2Url || gallery[1]].forEach((value, slot) => {
+    const candidate = typeof value === "string" ? value.trim() : "";
+    const source = /^(https?:\/\/|data:image\/|blob:|\/)/i.test(candidate) ? candidate : fallbackSlots[slot];
+    PHOTOS[slot].src = source;
+    const name = [CONFIG.first, CONFIG.second].filter(Boolean).join(" and ") || "the couple";
+    const faceImage = faces[slot]?.querySelector("img");
+    if (faceImage) { faceImage.alt = `${PHOTOS[slot].label} – ${name}`; faceImage.src = source; }
+    const slide = slideItems[slot];
+    if (slide) {
+      slide.img.alt = `${PHOTOS[slot].label} – ${name}`;
+      slide.img.style.display = "";
+      slide.img.src = source;
+      slide.art.classList.remove("active");
+    }
+  });
+  showSlide(cur);
   slideItems.forEach((item, index) => drawCartoonScene(item.art, PHOTOS[index], index));
 });
 

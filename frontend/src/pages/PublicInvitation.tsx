@@ -598,7 +598,11 @@ function Wedding({ e, slug }: { e: Invitation; slug: string }) {
   const posterUrl = media((imageUrl && !isVideoUrl(imageUrl) ? imageUrl : gallery[0]) || '') || undefined;
   const accent = accentOf(e);
   const closeRsvp = useCallback(() => setRsvpOpen(false), []);
-  const coupleTitle = str(e.title) || [str(e.data?.groomName), str(e.data?.brideName)].filter(Boolean).join(' & ') || 'A celebration with loved ones';
+  const parsedTitleNames = parseCoupleNames(str(e.title));
+  const groomName = str(e.data?.groomName) || parsedTitleNames.groomName;
+  const brideName = str(e.data?.brideName) || parsedTitleNames.brideName;
+  const coupleTitle = [groomName, brideName].filter(Boolean).join(' & ') || str(e.title) || 'A celebration with loved ones';
+  const eventName = str(e.data?.eventName) || str(e.title).split(/\s+[—–-]\s+/).slice(1).join(' — ') || 'Wedding Celebration';
   const message = str(e.data?.message);
   const dress = str(e.data?.dress);
   const mapUrl = str(e.data?.mapUrl);
@@ -617,6 +621,7 @@ function Wedding({ e, slug }: { e: Invitation; slug: string }) {
     const date = new Date(e.date);
     return Number.isNaN(date.getTime()) ? 'The celebration date will be shared soon' : date.toLocaleString(undefined, { dateStyle: 'full', timeStyle: 'short' });
   }, [e.date]);
+  const hasValidEventDate = Number.isFinite(new Date(e.date).getTime());
 
   const playTamilWeddingSound = useCallback((opening: boolean) => {
     try {
@@ -723,6 +728,7 @@ function Wedding({ e, slug }: { e: Invitation; slug: string }) {
         .tamil-pill:hover{background:rgba(56,10,18,.97)}.tamil-pill:focus-visible,.tamil-action:focus-visible,.tamil-rsvp:focus-visible,.tamil-close:focus-visible{outline:3px solid var(--wedding-highlight);outline-offset:3px}
         .tamil-stage{position:relative;z-index:10;min-height:100vh;min-height:100dvh;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:68px 16px 20px;gap:14px;perspective:2200px}
         .tamil-book{position:relative;width:min(380px,92vw);height:460px;display:flex;align-items:stretch;justify-content:center;transform-style:preserve-3d;transition:width .8s cubic-bezier(.22,1,.36,1),transform .25s ease-out}
+        .tamil-book.is-open{height:auto;min-height:460px;align-items:stretch}
         .tamil-shadow{position:absolute;left:6%;right:6%;bottom:-24px;height:34px;border-radius:50%;background:radial-gradient(ellipse,rgba(0,0,0,.92),transparent 72%);filter:blur(11px);pointer-events:none;z-index:0}
         .tamil-left{position:relative;width:100%;height:460px;flex-shrink:0;overflow:hidden;border:1.5px solid color-mix(in srgb,var(--wedding-accent),transparent 12%);border-radius:16px;background:linear-gradient(150deg,#4b0d18,#24050a 72%,#150306);box-shadow:0 24px 60px rgba(0,0,0,.82),inset 0 0 0 3px #120205;transition:width .8s cubic-bezier(.22,1,.36,1),border-radius .8s cubic-bezier(.22,1,.36,1)}
         .tamil-cover{position:absolute;inset:0;z-index:4;width:100%;height:100%;padding:15px;border:0;color:inherit;text-align:initial;cursor:pointer;background:radial-gradient(circle at 80% 18%,rgba(250,224,155,.15),transparent 45%),linear-gradient(145deg,#4b0d18,#26050b 70%,#150306)}
@@ -736,15 +742,17 @@ function Wedding({ e, slug }: { e: Invitation; slug: string }) {
         .tamil-video,.tamil-poster{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:brightness(.86) contrast(1.06) saturate(1.14)}
         .tamil-video-scrim{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;justify-content:flex-end;padding:18px;text-align:center;pointer-events:none;background:linear-gradient(180deg,rgba(14,3,6,.08),rgba(14,3,6,.2) 55%,rgba(14,3,6,.84))}
         .tamil-quote{color:var(--wedding-highlight);font-size:13.5px;font-style:italic;line-height:1.52;text-shadow:0 2px 10px rgba(0,0,0,.9)}
-        .tamil-right{position:relative;width:50%;height:460px;flex-shrink:0;overflow:hidden;border:1.5px solid color-mix(in srgb,var(--wedding-accent),transparent 12%);border-left:0;border-radius:2px 16px 16px 2px;background:radial-gradient(circle at 50% 15%,rgba(230,180,76,.1),transparent 55%),linear-gradient(165deg,#350811,#1e0409 75%);padding:11px;box-shadow:0 24px 60px rgba(0,0,0,.82),inset 0 0 0 3px #120205;z-index:2;animation:tamilPageReveal .55s ease both}
-        .tamil-right-mat{position:relative;z-index:2;width:100%;height:100%;overflow-y:auto;overscroll-behavior:contain;border:1px solid color-mix(in srgb,var(--wedding-accent),transparent 52%);border-radius:11px;padding:14px 13px;display:flex;flex-direction:column;justify-content:center;text-align:center;scrollbar-color:var(--wedding-accent) transparent;scrollbar-width:thin}
+        .tamil-right{position:relative;width:50%;height:auto;min-height:460px;flex-shrink:0;overflow:visible;border:1.5px solid color-mix(in srgb,var(--wedding-accent),transparent 12%);border-left:0;border-radius:2px 16px 16px 2px;background:radial-gradient(circle at 50% 15%,rgba(230,180,76,.1),transparent 55%),linear-gradient(165deg,#350811,#1e0409 75%);padding:11px;box-shadow:0 24px 60px rgba(0,0,0,.82),inset 0 0 0 3px #120205;z-index:2;animation:tamilPageReveal .55s ease both}
+        .tamil-right-mat{position:relative;z-index:2;width:100%;height:auto;min-height:430px;overflow:visible;overscroll-behavior:contain;border:1px solid color-mix(in srgb,var(--wedding-accent),transparent 52%);border-radius:11px;padding:18px 14px;display:flex;flex-direction:column;justify-content:flex-start;text-align:center}
         .tamil-vip{font:700 10px/1.4 system-ui,sans-serif;letter-spacing:2.5px;text-transform:uppercase;color:var(--wedding-accent)}
         .tamil-inner-title{margin-top:6px;color:var(--wedding-highlight);font-size:25px;line-height:1.16;overflow-wrap:anywhere}
+        .tamil-event-name{margin-top:4px;color:var(--wedding-accent);font:700 10px/1.4 system-ui,sans-serif;letter-spacing:1.8px;text-transform:uppercase}
         .tamil-rule{width:82px;height:2px;margin:9px auto;background:linear-gradient(90deg,transparent,var(--wedding-highlight),var(--wedding-accent),transparent)}
         .tamil-blessing{color:rgba(255,248,235,.93);font-size:13.5px;font-style:italic;line-height:1.6}
         .tamil-details{margin-top:10px;padding-top:9px;border-top:1px solid color-mix(in srgb,var(--wedding-accent),transparent 74%);display:flex;flex-direction:column;gap:5px;color:#f7e2b4;font:12px/1.4 system-ui,sans-serif}
         .tamil-detail-tag{margin-right:4px;color:var(--wedding-accent);font-size:10px;font-weight:700;letter-spacing:.8px;text-transform:uppercase}
         .tamil-details a{color:var(--wedding-highlight);text-decoration:underline;text-underline-offset:3px}
+        .tamil-countdown{margin-top:11px;padding:10px 6px;border-block:1px solid color-mix(in srgb,var(--wedding-accent),transparent 78%)}.tamil-countdown [role=timer]{gap:5px}.tamil-countdown [role=timer]>div{min-width:42px}.tamil-countdown [role=timer] .relative.h-14{height:42px;width:44px;border-color:color-mix(in srgb,var(--wedding-accent),transparent 55%);background:rgba(255,248,235,.06)}.tamil-countdown [role=timer] .relative.h-14 span{font-size:16px}.tamil-countdown [role=timer]>div>span:last-child{font-size:9px;color:var(--wedding-accent)}
         .tamil-agenda{display:flex;justify-content:center;flex-wrap:wrap;gap:5px 12px;margin:9px 0 0;padding:0;list-style:none;color:#f7e2b4;font:11px/1.4 system-ui,sans-serif}
         .tamil-gallery{margin-top:12px}.tamil-gallery .grid{grid-template-columns:repeat(2,minmax(0,1fr))}.tamil-gallery button{aspect-ratio:3/2!important;border-radius:8px!important}.tamil-gallery img{height:100%;width:100%;object-fit:cover}
         .tamil-rsvp{width:100%;min-height:40px;margin-top:10px;padding:9px 14px;border:1px solid rgba(255,235,194,.45);border-radius:10px;background:linear-gradient(135deg,#f5d284,var(--wedding-accent) 60%,#b88122);color:#190307;font:800 11px system-ui,sans-serif;letter-spacing:1.4px;text-transform:uppercase;cursor:pointer}
@@ -786,7 +794,7 @@ function Wedding({ e, slug }: { e: Invitation; slug: string }) {
               <span className="tamil-cover-mat">
                 <span className="tamil-kicker">{e.template?.category || 'WEDDING'} INVITATION</span>
                 <span className="tamil-seal">Open</span>
-                <span><span className="tamil-cover-title">{coupleTitle}</span><span className="tamil-hint block">Tap card to open</span></span>
+                <span><span className="tamil-cover-title">{coupleTitle}</span><span className="tamil-hint block">{eventName} · Tap card to open</span></span>
               </span>
             </button>
             <div className={`tamil-video-layer ${open ? 'is-visible' : ''}`} aria-hidden={!open}>
@@ -808,6 +816,7 @@ function Wedding({ e, slug }: { e: Invitation; slug: string }) {
             <div className="tamil-right-mat">
               <p className="tamil-vip">Warmest Welcome</p>
               <h1 className="tamil-inner-title">{coupleTitle}</h1>
+              <p className="tamil-event-name">{eventName}</p>
               <div aria-hidden="true" className="tamil-rule" />
               <p className="tamil-blessing">“{blessing}”</p>
               <div className="tamil-details">
@@ -816,6 +825,7 @@ function Wedding({ e, slug }: { e: Invitation; slug: string }) {
                 {directionsUrl && <a href={directionsUrl} target="_blank" rel="noreferrer">Directions</a>}
                 {dress && <div><span className="tamil-detail-tag">Dress code:</span><span>{dress}</span></div>}
               </div>
+              {hasValidEventDate && <div className="tamil-countdown"><Countdown date={e.date} dark doneText="The celebration has begun." timerLabel="Time until the wedding" /></div>}
               {agenda.length > 0 && <ol className="tamil-agenda" aria-label="Event timeline">{agenda.map((entry, index) => <li key={`${entry}-${index}`}>{String(index + 1).padStart(2, '0')} · {entry}</li>)}</ol>}
               {gallery.length > 0 && <div className="tamil-gallery"><Gallery images={gallery} /></div>}
               <button type="button" className="tamil-rsvp" onClick={previewMode ? undefined : () => setRsvpOpen(true)} aria-disabled={previewMode}>Confirm Attendance (RSVP)</button>
