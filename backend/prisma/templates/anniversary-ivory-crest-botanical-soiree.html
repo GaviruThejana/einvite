@@ -376,7 +376,7 @@
 </div>
 
 <!-- ============ Hero ============ -->
-<header class="hero" id="top" data-preview-section="hero">
+<header class="hero" id="top">
   <svg class="flower tl parallax" data-speed=".06" viewBox="0 0 300 300" aria-hidden="true"><use href="#sprig"/></svg>
   <svg class="flower br parallax" data-speed="-.05" viewBox="0 0 300 300" aria-hidden="true"><use href="#sprig"/></svg>
 
@@ -398,7 +398,7 @@
 
 <main>
   <!-- ============ Story ============ -->
-  <section class="section story" id="story" data-preview-section="message">
+  <section class="section story" id="story">
     <div class="wrap reveal">
         <p class="eyebrow">A life shared</p>
       <h2 data-field="event_name">{{event_name}}</h2>
@@ -407,13 +407,13 @@
     </div>
   </section>
 
-  <section class="section" id="cover-photo" data-preview-section="hero" data-optional="image_url">
+  <section class="section" id="cover-photo" data-optional="image_url">
     <div class="wrap reveal">
       <figure class="event-cover tilt"><img src="{{image_url}}" data-field="image_url" alt="A photograph from the anniversary celebration" /><figcaption data-field="event_name">{{event_name}}</figcaption></figure>
     </div>
   </section>
 
-  <section class="section gallery-section" id="gallery" data-preview-section="gallery" data-optional="gallery">
+  <section class="section gallery-section" id="gallery" data-optional="gallery">
     <div class="wrap reveal">
       <div style="text-align:center"><p class="eyebrow">Captured moments</p><h2>In good company</h2></div>
       <div class="einvite-html-gallery" data-field="gallery_images">{{gallery_images}}</div>
@@ -421,7 +421,7 @@
   </section>
 
   <!-- ============ Countdown ============ -->
-  <section class="section" id="countdown" data-preview-section="date">
+  <section class="section" id="countdown">
     <div class="wrap reveal">
       <div style="text-align:center">
         <p class="eyebrow">Counting Down</p>
@@ -438,7 +438,7 @@
   </section>
 
   <!-- ============ Schedule ============ -->
-  <section class="section" id="schedule" data-preview-section="timeline">
+  <section class="section" id="schedule">
     <div class="wrap reveal">
       <div style="text-align:center">
         <p class="eyebrow">The Evening</p>
@@ -451,7 +451,7 @@
   </section>
 
   <!-- ============ Venue ============ -->
-  <section class="section" id="venue" data-preview-section="venue">
+  <section class="section" id="venue">
     <div class="wrap reveal">
       <div style="text-align:center">
         <p class="eyebrow">Where</p>
@@ -486,7 +486,7 @@
   </section>
 
   <!-- ============ Dress code ============ -->
-  <section class="section dress" id="dress" data-preview-section="dress">
+  <section class="section dress" id="dress">
     <div class="wrap reveal">
       <p class="eyebrow">Dress Code</p>
       <h2 data-field="dress_code">{{dress_code}}</h2>
@@ -502,7 +502,7 @@
   </section>
 
   <!-- ============ RSVP ============ -->
-  <section class="section" id="rsvp" data-preview-section="rsvp">
+  <section class="section" id="rsvp">
     <div class="wrap reveal">
       <div style="text-align:center">
         <p class="eyebrow">Kindly Respond</p>
@@ -607,13 +607,8 @@
   /* ---------- Countdown ---------- */
   const $ = (id) => document.getElementById(id);
   const eventDateElement = $("eventDateTime");
-  let eventDateLabel = eventDateElement?.textContent?.trim() || "Date and time to be announced";
-  let target = new Date(eventDateElement?.getAttribute("datetime") || "");
-  document.addEventListener("einvite:datachange", () => {
-    eventDateLabel = eventDateElement?.textContent?.trim() || "Date and time to be announced";
-    target = new Date(eventDateElement?.getAttribute("datetime") || "");
-    tickCountdown();
-  });
+  const eventDateLabel = eventDateElement?.textContent?.trim() || "Date and time to be announced";
+  const target = new Date(eventDateElement?.getAttribute("datetime") || "");
   function tickCountdown() {
     if (!Number.isFinite(target.getTime())) {
       ["cdDays", "cdHours", "cdMins", "cdSecs"].forEach((id) => { const node = $(id); if (node) node.textContent = "--"; });
