@@ -870,7 +870,7 @@
       }
 
       function formatInvitationDateTime(dateISO, eventTime) {
-        if (!isValidISODate(dateISO) || !isValidTime(eventTime)) return 'Date & time to be announced';
+        if (!isValidISODate(dateISO) || !isValidTime(eventTime)) return 'Celebration date and time will be shared soon.';
         const [year, month, day] = dateISO.split('-').map(Number);
         const [hour, minute] = eventTime.split(':').map(Number);
         const date = new Date(year, month - 1, day, hour, minute);

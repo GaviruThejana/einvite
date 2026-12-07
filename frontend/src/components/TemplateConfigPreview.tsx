@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { getInvitationSample } from '../utils/invitationSamples';
 
 type JsonValue = string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue };
 export type TemplateConfig = Record<string, JsonValue>;
@@ -56,8 +57,8 @@ export function createTemplateConfig(category: string): TemplateConfig {
     style: { mood: 'elegant', border: '#d8c89b', radius: 18 },
     dimensions: { width: 760, height: 980 },
     components: {
-      cover: { material: 'handmade paper', color: '#f7f4ee', embellishments: ['Fine gold border'], text: [`You’re invited`, `${category} celebration`] },
-      interior: { pop_up_structure: 'Layered invitation', elements: ['A moment to remember'], figures: [], text_blocks: ['Join us for a special celebration'], lighting: 'soft', colors: { background: '#fbfaf6', accent: '#68734a' } },
+      cover: { material: 'handmade paper', color: '#f7f4ee', embellishments: ['Fine gold border'], text: [`A celebration with loved ones`, `${category} gathering`] },
+      interior: { pop_up_structure: 'Layered invitation', elements: ['A warm welcome'], figures: [], text_blocks: ['We look forward to celebrating together.'], lighting: 'soft', colors: { background: '#fbfaf6', accent: '#68734a' } },
       envelope: { material: 'textured card', color: '#68734a', text: 'With love' },
       RSVP_card: { color: '#f2eddf', text: 'Kindly reply' },
     },
@@ -66,9 +67,11 @@ export function createTemplateConfig(category: string): TemplateConfig {
 }
 
 export type TemplateEventPreview = {
+  category?: string;
   title?: string;
   groomName?: string;
   brideName?: string;
+  coupleNames?: string;
   eventName?: string;
   date?: string;
   venue?: string;
@@ -91,40 +94,45 @@ const safeTemplateUrl = (value: string) => {
 };
 
 export function buildHtmlTemplateDocument(htmlCode: string, event: TemplateEventPreview = {}, rsvpHref = '#einvite-rsvp', revision = 'preview') {
-  const eventDate = event.date ? new Date(event.date) : null;
+  const sample = getInvitationSample(event.category);
+  const supplied = <K extends keyof TemplateEventPreview>(key: K, fallback: string) => event[key] === undefined ? fallback : String(event[key] || '');
+  const dateInput = supplied('date', sample.date);
+  const eventDate = dateInput ? new Date(dateInput) : null;
   const validDate = eventDate && Number.isFinite(eventDate.getTime()) ? eventDate : null;
-  const dateValue = validDate ? validDate.toLocaleDateString(undefined, { dateStyle: 'long' }) : (event.date || 'Date to be announced');
-  const timeValue = validDate ? validDate.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }) : 'Time to be announced';
-  const dateTime = validDate ? validDate.toLocaleString(undefined, { dateStyle: 'long', timeStyle: 'short' }) : (event.date || 'Date and time to be announced');
-  const title = event.title || event.eventName || [event.groomName, event.brideName].filter(Boolean).join(' & ') || 'Your invitation title';
-  const coupleNames = [event.groomName, event.brideName].filter(Boolean).join(' & ') || title;
-  const imageUrl = safeTemplateUrl(event.imageUrl || '') || fallbackInvitationArt;
+  const dateValue = validDate ? validDate.toLocaleDateString(undefined, { dateStyle: 'long' }) : dateInput;
+  const timeValue = validDate ? validDate.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }) : '';
+  const dateTime = validDate ? validDate.toLocaleString(undefined, { dateStyle: 'long', timeStyle: 'short' }) : dateInput;
+  const title = event.title !== undefined ? event.title : [event.groomName, event.brideName].filter(Boolean).join(' & ') || supplied('eventName', sample.title);
+  const groomName = supplied('groomName', sample.title.split(' & ')[0] || '');
+  const brideName = supplied('brideName', sample.title.split(' & ')[1] || '');
+  const coupleNames = event.coupleNames !== undefined ? event.coupleNames : [groomName, brideName].filter(Boolean).join(' & ') || title;
+  const imageUrl = safeTemplateUrl(event.imageUrl === undefined ? '' : event.imageUrl || '') || (event.imageUrl === undefined ? fallbackInvitationArt : '');
   const agendaItems = (Array.isArray(event.agenda) ? event.agenda : String(event.agenda || '').split(/[,;\n]/))
     .map(item => String(item).trim()).filter(Boolean);
-  const timeline = agendaItems.length ? agendaItems.join(' · ') : 'Schedule details will be shared soon';
+  const timeline = agendaItems.length ? agendaItems.join(' · ') : event.agenda === undefined ? sample.agenda : '';
   const values: Record<string, string> = {
     title,
-    groom_name: event.groomName || 'Groom name',
-    bride_name: event.brideName || 'Bride name',
+    groom_name: groomName,
+    bride_name: brideName,
     couple_names: coupleNames,
-    event_name: event.eventName || title,
+    event_name: supplied('eventName', sample.title),
     date_time: dateTime,
     date: dateValue,
     time: timeValue,
-    venue: event.venue || 'Venue to be announced',
-    dress_code: event.dress || 'Dress code',
-    dress: event.dress || 'Dress code',
+    venue: supplied('venue', sample.venue),
+    dress_code: supplied('dress', sample.dress),
+    dress: supplied('dress', sample.dress),
     timeline,
     agenda: timeline,
-    map_url: safeTemplateUrl(event.mapUrl || ''),
-    message: event.message || 'A note for your guests',
-    age: event.age || '',
-    years: event.years || '',
+    map_url: safeTemplateUrl(supplied('mapUrl', sample.mapUrl)),
+    message: supplied('message', sample.message),
+    age: supplied('age', sample.age),
+    years: supplied('years', sample.years),
     image_url: imageUrl,
     cover_image: imageUrl,
-    date_iso: event.date || '',
-    groom_initial: Array.from((event.groomName || '').trim())[0] || '',
-    bride_initial: Array.from((event.brideName || '').trim())[0] || '',
+    date_iso: dateInput,
+    groom_initial: Array.from(groomName.trim())[0] || '',
+    bride_initial: Array.from(brideName.trim())[0] || '',
   };
   const galleryUrls = (event.gallery || []).map(safeTemplateUrl).filter(Boolean);
   const gallery = galleryUrls.map((url, index) => {
@@ -154,13 +162,15 @@ export function buildHtmlTemplateDocument(htmlCode: string, event: TemplateEvent
     eventname: 'event_name', datetime: 'date_time', dateandtime: 'date_time', dress: 'dress_code', dresscode: 'dress_code',
     mapurl: 'map_url', imageurl: 'image_url', coverimage: 'cover_image', galleryimages: 'gallery_images',
   };
-  document = document.replace(/\{\{\s*([a-z0-9 _-]+)\s*\}\}/gi, (token, rawKey: string) => {
+  document = document.replace(/\{\{\s*([a-z0-9 _-]+)\s*\}\}/gi, (token, rawKey: string, offset: number, source: string) => {
     const normalized = normalizeKey(rawKey);
     const key = aliases[normalized.replace(/_/g, '')] || aliases[normalized] || normalized;
     if (key === 'rsvp_button' || key === 'rsvp_form') return '__EINVITE_RSVP_BUTTON__';
     if (!Object.prototype.hasOwnProperty.call(values, key)) return token;
     const value = values[key];
-    return key === 'gallery' || key === 'gallery_images' ? value : escapeHtml(value);
+    if (key === 'gallery' || key === 'gallery_images') return `<div data-einvite-token="gallery" class="einvite-html-gallery">${value}</div>`;
+    if (/=\s*[\"'][^\"']*$/.test(source.slice(0, offset))) return `__EINVITE_BIND_${key}__`;
+    return `<span data-einvite-token="${escapeHtml(key)}">${escapeHtml(value)}</span>`;
   });
   // Unsupported or misspelled placeholders should not leak into the finished invitation.
   document = document.replace(/\{\{\s*[a-z0-9 _-]+\s*\}\}/gi, '');
@@ -181,32 +191,43 @@ export function buildHtmlTemplateDocument(htmlCode: string, event: TemplateEvent
     imageUrl: values.image_url,
   };
   const safeJson = JSON.stringify(bindingData).replace(/</g, '\\u003c');
-  const bindingScript = `<style>.einvite-html-rsvp{display:inline-flex;align-items:center;justify-content:center;margin-top:30px;padding:15px 34px;border-radius:999px;background:#2b1f17;color:#ecd9a6;text-decoration:none;letter-spacing:.18em;text-transform:uppercase;font-size:12px}.einvite-html-rsvp:focus-visible{outline:2px solid #b8925a;outline-offset:3px}.einvite-html-gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:10px}.einvite-html-gallery-image{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px}</style><script>(function(){var data=${safeJson};var revision=${JSON.stringify(revision)};function url(v){return typeof v==='string'&&(/^(https?:|data:image\\/|blob:)/i.test(v)||v.charAt(0)==='/')?v:''}function keyOf(v){return String(v||'').trim().replace(/^data-/,'').replace(/[A-Z]/g,function(c){return '_'+c.toLowerCase()}).replace(/[\\s-]+/g,'_').toLowerCase()}function aliases(key){var map={groomname:'groom_name',bridename:'bride_name',couple:'couple_names',couple_name:'couple_names',eventname:'event_name',datetime:'date_time',dateandtime:'date_time',dress:'dress_code',dresscode:'dress_code',mapurl:'map_url',imageurl:'image_url',coverimage:'cover_image',galleryimages:'gallery',gallery_images:'gallery'};return map[keyOf(key)]||keyOf(key)}function valueOf(key){key=aliases(key);return key==='gallery'?data.gallery:(data[key]===undefined?'':data[key])}function bindNode(node,key){key=aliases(key);var value=valueOf(key);if(key==='gallery'){node.replaceChildren();(data.gallery||[]).forEach(function(src,index){var image=url(src);if(!image)return;var item=document.createElement('img');item.src=image;item.alt='Invitation gallery photo '+(index+1);item.className='einvite-html-gallery-image';node.appendChild(item)});return}if(node.tagName==='IMG'||/image|cover/.test(key)){var image=url(value);if(node.tagName==='IMG'){node.setAttribute('src',image||data.image_url);node.hidden=false}else if(image)node.style.backgroundImage='url("'+image.replace(/['"\\\\]/g,'')+'")';return}if(node.tagName==='A'&&(/map|url|link/.test(key))){var link=url(value);if(link){node.setAttribute('href',link);node.hidden=false}else{node.removeAttribute('href');node.hidden=true}return}if(node.tagName==='INPUT'||node.tagName==='TEXTAREA'){node.value=value;return}node.textContent=Array.isArray(value)?value.join(' · '):String(value||'')}function bind(){document.querySelectorAll('[data-field]').forEach(function(node){bindNode(node,node.getAttribute('data-field'))});var attrs=['groom_name','bride_name','couple_names','event_name','date_time','date','time','venue','dress_code','timeline','map_url','message','cover_image','image_url','gallery_images'];attrs.forEach(function(key){document.querySelectorAll('[data-'+key.replace(/_/g,'-')+']').forEach(function(node){bindNode(node,key)})});document.querySelectorAll('[data-optional]').forEach(function(node){var key=node.getAttribute('data-optional');var value=valueOf(key);node.hidden=Array.isArray(value)?value.length===0:!String(value||'').trim()})}function resize(){parent.postMessage({type:'einvite:html-template-resize',revision:revision,height:Math.max(document.documentElement.scrollHeight,document.body.scrollHeight)},'*')}document.querySelectorAll('audio,video').forEach(function(media){media.muted=true});bind();document.addEventListener('click',function(event){var link=event.target.closest&&event.target.closest('.einvite-html-rsvp');if(link){event.preventDefault();parent.postMessage({type:'einvite:html-template-rsvp',revision:revision},'*')}});window.addEventListener('message',function(event){var message=event.data;if(message&&message.type==='einvite:html-template-sound'&&message.revision===revision)document.querySelectorAll('audio,video').forEach(function(media){media.muted=!message.soundOn})});window.addEventListener('load',resize);if('ResizeObserver'in window)new ResizeObserver(resize).observe(document.documentElement);window.addEventListener('resize',resize);setTimeout(resize,80)})()</script>`;
+  const bindingScript = `<style>.einvite-html-rsvp{display:inline-flex;align-items:center;justify-content:center;margin-top:30px;padding:15px 34px;border-radius:999px;background:#2b1f17;color:#ecd9a6;text-decoration:none;letter-spacing:.18em;text-transform:uppercase;font-size:12px}.einvite-html-rsvp:focus-visible{outline:2px solid #b8925a;outline-offset:3px}.einvite-html-gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:10px}.einvite-html-gallery-image{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px}</style><script>(function(){var data=${safeJson};var revision=${JSON.stringify(revision)};function url(v){return typeof v==='string'&&(/^(https?:|data:image\\/|blob:)/i.test(v)||v.charAt(0)==='/')?v:''}function keyOf(v){return String(v||'').trim().replace(/^data-/,'').replace(/[A-Z]/g,function(c){return '_'+c.toLowerCase()}).replace(/[\\s-]+/g,'_').toLowerCase()}function aliases(key){var map={groomname:'groom_name',bridename:'bride_name',couple:'couple_names',couple_name:'couple_names',eventname:'event_name',datetime:'date_time',dateandtime:'date_time',dress:'dress_code',dresscode:'dress_code',mapurl:'map_url',imageurl:'image_url',coverimage:'cover_image',galleryimages:'gallery',gallery_images:'gallery'};return map[keyOf(key)]||keyOf(key)}function valueOf(key){key=aliases(key);if(key==='gallery')return data.gallery||[];var raw=key==='date_iso'?(data.date_iso||data.date):data[key];if((key==='date'||key==='date_time'||key==='time')&&raw){var date=new Date(raw);if(Number.isFinite(date.getTime()))return key==='date'?date.toLocaleDateString(undefined,{dateStyle:'long'}):key==='time'?date.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'}):date.toLocaleString(undefined,{dateStyle:'long',timeStyle:'short'})}return raw===undefined?'':raw}function bindNode(node,key){key=aliases(key);var value=valueOf(key);if(key==='gallery'){node.replaceChildren();(data.gallery||[]).forEach(function(src,index){var image=url(src);if(!image)return;var item=document.createElement('img');item.src=image;item.alt='Invitation gallery photo '+(index+1);item.className='einvite-html-gallery-image';node.appendChild(item)});return}if(node.tagName==='IMG'||/image|cover/.test(key)){var image=url(value);if(node.tagName==='IMG'){node.setAttribute('src',image||data.image_url);node.hidden=false}else if(image)node.style.backgroundImage='url("'+image.replace(/['"\\\\]/g,'')+'")';return}if(node.tagName==='A'&&(/map|url|link/.test(key))){var link=url(value);if(link){node.setAttribute('href',link);node.hidden=false}else{node.removeAttribute('href');node.hidden=true}return}if(node.tagName==='INPUT'||node.tagName==='TEXTAREA'){node.value=value;return}node.textContent=Array.isArray(value)?value.join(' · '):String(value||'')}function bind(){document.querySelectorAll('*').forEach(function(node){Array.from(node.attributes||[]).forEach(function(attribute){var match=attribute.value.match(/__EINVITE_BIND_([a-z0-9_]+)__/i);if(!match)return;var key=aliases(match[1]);var value=valueOf(key);var safe=url(value);if(attribute.name==='style'&&/image|cover/.test(key)){node.style.backgroundImage=safe?'url(\"'+safe.replace(/[\"']/g,'')+'\")':'';return}var output=/image|cover/.test(key)?(safe||data.image_url||''):attribute.name==='href'?(safe||'#'):(Array.isArray(value)?value.join(' · '):String(value||''));node.setAttribute(attribute.name,output)})});document.querySelectorAll('[data-field],[data-einvite-token]').forEach(function(node){bindNode(node,node.getAttribute('data-field')||node.getAttribute('data-einvite-token'))});var attrs=['groom_name','bride_name','couple_names','event_name','date_time','date','time','venue','dress_code','timeline','map_url','message','cover_image','image_url','gallery_images'];attrs.forEach(function(key){document.querySelectorAll('[data-'+key.replace(/_/g,'-')+']').forEach(function(node){bindNode(node,key)})});document.querySelectorAll('[data-optional]').forEach(function(node){var key=node.getAttribute('data-optional');var value=valueOf(key);node.hidden=Array.isArray(value)?value.length===0:!String(value||'').trim()})}function resize(){parent.postMessage({type:'einvite:html-template-resize',revision:revision,height:Math.max(document.documentElement.scrollHeight,document.body.scrollHeight)},'*')}document.querySelectorAll('audio,video').forEach(function(media){media.muted=true});bind();document.addEventListener('click',function(event){var link=event.target.closest&&event.target.closest('.einvite-html-rsvp');if(link){event.preventDefault();parent.postMessage({type:'einvite:html-template-rsvp',revision:revision},'*')}});window.addEventListener('message',function(event){var message=event.data;if(!message||message.revision!==revision)return;if(message.type==='einvite:html-template-sound')document.querySelectorAll('audio,video').forEach(function(media){media.muted=!message.soundOn});if(message.type==='einvite:html-template-data'){var incoming=message.eventPreview||{};data=Object.assign({},data,incoming,{groom_name:incoming.groomName||incoming.groom_name||'',bride_name:incoming.brideName||incoming.bride_name||'',couple_names:incoming.coupleNames!==undefined?incoming.coupleNames:incoming.couple_names!==undefined?incoming.couple_names:[incoming.groomName||incoming.groom_name,incoming.brideName||incoming.bride_name].filter(Boolean).join(' & ')||incoming.title||'',event_name:incoming.eventName||incoming.event_name||'',date_time:incoming.dateTime||incoming.date_time||incoming.date||'',date_iso:incoming.date||incoming.date_iso||'',dress_code:incoming.dressCode||incoming.dress_code||incoming.dress||'',map_url:incoming.mapUrl||incoming.map_url||'',image_url:incoming.imageUrl||incoming.image_url||'',cover_image:incoming.imageUrl||incoming.cover_image||'',gallery:incoming.gallery||[],agenda:incoming.agenda||[],timeline:incoming.agenda||incoming.timeline||[]});bind();document.dispatchEvent(new CustomEvent('einvite:datachange',{detail:data}));if(message.focusField){var field=keyOf(message.focusField);var map={venue:'venue',map_url:'venue',dress:'dress',dress_code:'dress',message:'story',note:'story',agenda:'schedule',timeline:'schedule',gallery:'gallery',image:'cover-photo',cover_image:'cover-photo',date:'countdown',time:'countdown',date_time:'countdown',rsvp:'rsvp',groom_name:'top',bride_name:'top',event_name:'top',title:'top'};var target=map[field]||field;var node=document.querySelector('[data-preview-section='+target+']')||document.querySelector('[data-section='+target+']')||document.querySelector('[data-field='+target+']')||document.querySelector('[data-einvite-token='+field+']')||document.getElementById(target);if(node)parent.postMessage({type:'einvite:html-template-focus',revision:revision,offset:node.getBoundingClientRect().top+window.scrollY},'*')}resize()}});window.addEventListener('load',resize);if('ResizeObserver'in window)new ResizeObserver(resize).observe(document.documentElement);window.addEventListener('resize',resize);setTimeout(resize,80)})()</script>`;
   document = /<\/body\s*>/i.test(document) ? document.replace(/<\/body\s*>/i, `${bindingScript}</body>`) : `${document}${bindingScript}`;
   return document;
 }
 
-export function HtmlTemplatePreview({ htmlCode, eventPreview, rsvpHref = '#einvite-rsvp', publicView = false, title = 'HTML invitation preview', onRsvpRequest, soundOn = false }: { htmlCode: string; eventPreview?: TemplateEventPreview; rsvpHref?: string; publicView?: boolean; title?: string; onRsvpRequest?: () => void; soundOn?: boolean }) {
+export function HtmlTemplatePreview({ htmlCode, eventPreview, focusField, rsvpHref = '#einvite-rsvp', publicView = false, title = 'HTML invitation preview', onRsvpRequest, soundOn = false }: { htmlCode: string; eventPreview?: TemplateEventPreview; rsvpHref?: string; publicView?: boolean; title?: string; onRsvpRequest?: () => void; soundOn?: boolean; focusField?: string }) {
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const [frameHeight, setFrameHeight] = useState(620);
-  const revision = useMemo(() => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`, [htmlCode, eventPreview, rsvpHref]);
-  const srcDoc = useMemo(() => buildHtmlTemplateDocument(htmlCode, eventPreview, rsvpHref, revision), [htmlCode, eventPreview, rsvpHref, revision]);
+  const revision = useMemo(() => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`, [htmlCode, rsvpHref]);
+  const srcDoc = useMemo(() => buildHtmlTemplateDocument(htmlCode, eventPreview, rsvpHref, revision), [htmlCode, rsvpHref, revision]);
   useEffect(() => {
-    setFrameHeight(620);
-    const syncSound = () => iframeRef.current?.contentWindow?.postMessage({ type: 'einvite:html-template-sound', revision, soundOn }, '*');
+    const syncFrame = () => { const frame = iframeRef.current?.contentWindow; frame?.postMessage({ type: 'einvite:html-template-data', revision, eventPreview }, '*'); frame?.postMessage({ type: 'einvite:html-template-sound', revision, soundOn }, '*'); };
     const handleMessage = (event: MessageEvent) => {
       if (event.source !== iframeRef.current?.contentWindow || event.data?.revision !== revision) return;
       if (event.data?.type === 'einvite:html-template-resize') {
         const height = Number(event.data.height);
         if (Number.isFinite(height)) setFrameHeight(Math.max(360, Math.min(12000, Math.ceil(height))));
       } else if (event.data?.type === 'einvite:html-template-rsvp') onRsvpRequest?.();
+      else if (event.data?.type === 'einvite:html-template-focus') {
+        const iframe = iframeRef.current;
+        const offset = Number(event.data.offset);
+        let scrollParent = iframe?.parentElement;
+        while (scrollParent && scrollParent.scrollHeight <= scrollParent.clientHeight + 2) scrollParent = scrollParent.parentElement;
+        if (iframe && scrollParent && Number.isFinite(offset)) {
+          const scale = iframe.offsetHeight ? iframe.getBoundingClientRect().height / iframe.offsetHeight : 1;
+          const relativeTop = iframe.getBoundingClientRect().top - scrollParent.getBoundingClientRect().top + scrollParent.scrollTop + offset * scale;
+          scrollParent.scrollTo({ top: Math.max(0, relativeTop - scrollParent.clientHeight * 0.3), behavior: 'smooth' });
+        }
+      }
     };
     window.addEventListener('message', handleMessage);
-    syncSound();
+    syncFrame();
     return () => window.removeEventListener('message', handleMessage);
-  }, [onRsvpRequest, revision, soundOn, srcDoc]);
+  }, [eventPreview, onRsvpRequest, revision, soundOn, srcDoc]);
+  useEffect(() => { if (focusField) iframeRef.current?.contentWindow?.postMessage({ type: 'einvite:html-template-data', revision, eventPreview, focusField }, '*'); }, [eventPreview, focusField, revision]);
   return <div className={publicView ? 'w-full overflow-hidden' : 'w-full overflow-hidden rounded-lg bg-white'}>
-    <iframe ref={iframeRef} title={title} srcDoc={srcDoc} sandbox="allow-scripts allow-popups" onLoad={() => iframeRef.current?.contentWindow?.postMessage({ type: 'einvite:html-template-sound', revision, soundOn }, '*')} className="block w-full border-0 bg-white" style={{ height: frameHeight }} />
+    <iframe ref={iframeRef} title={title} srcDoc={srcDoc} sandbox="allow-scripts allow-popups" onLoad={() => { const frame = iframeRef.current?.contentWindow; frame?.postMessage({ type: 'einvite:html-template-data', revision, eventPreview }, '*'); frame?.postMessage({ type: 'einvite:html-template-sound', revision, soundOn }, '*'); }} className="block w-full border-0 bg-white" style={{ height: frameHeight }} />
   </div>;
 }
 
@@ -234,7 +255,9 @@ function metadataEntries(value: JsonValue | undefined): string[] {
   return entries(value);
 }
 
-export function TemplateConfigPreview({ config, syntaxError = '', fallbackImage = '', eventPreview, publicView = false }: { config: TemplateConfig; syntaxError?: string; fallbackImage?: string; eventPreview?: TemplateEventPreview; publicView?: boolean }) {
+export function TemplateConfigPreview({ config, syntaxError = '', fallbackImage = '', eventPreview, focusField, publicView = false }: { config: TemplateConfig; syntaxError?: string; fallbackImage?: string; eventPreview?: TemplateEventPreview; focusField?: string; publicView?: boolean }) {
+  const previewScrollRef = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (!focusField) return; const field = focusField.toLowerCase(); const section = /date/.test(field) ? 'date' : /venue|map/.test(field) ? 'venue' : /dress/.test(field) ? 'dress' : /message|note/.test(field) ? 'message' : /agenda|timeline/.test(field) ? 'timeline' : /gallery/.test(field) ? 'gallery' : /image|cover/.test(field) ? 'hero' : /rsvp|guest|email|phone|response|status/.test(field) ? 'rsvp' : 'hero'; previewScrollRef.current?.querySelector<HTMLElement>(`[data-preview-section="${section}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, [focusField]);
   const root = config;
   const components = record(root.components);
   const cover = record(components.cover);
@@ -249,10 +272,10 @@ export function TemplateConfigPreview({ config, syntaxError = '', fallbackImage 
   const background = text(cover.color, text(theme.background, '#f7f4ee'));
   const accent = text(theme.accent, text(envelope.color, '#68734a'));
   const configuredCoverText = entries(cover.text);
-  const coverText = eventPreview?.title?.trim()
-    ? configuredCoverText.length > 1
-      ? [...configuredCoverText.slice(0, -1), eventPreview.title.trim()]
-      : [eventPreview.title.trim()]
+  const coverText = eventPreview?.title !== undefined
+    ? eventPreview.title.trim()
+      ? configuredCoverText.length > 1 ? [...configuredCoverText.slice(0, -1), eventPreview.title.trim()] : [eventPreview.title.trim()]
+      : configuredCoverText.slice(0, -1)
     : configuredCoverText;
   const embellishments = entries(cover.embellishments);
   const interiorText = entries(interior.text_blocks);
@@ -270,7 +293,7 @@ export function TemplateConfigPreview({ config, syntaxError = '', fallbackImage 
   const categoryLabel = text(root.event_type, text(root.category, text(theme.name, 'Invitation')));
   const mood = text(style.mood);
   const configuredCoverImage = text(cover.imageUrl, text(cover.image_url, text(cover.image, '')));
-  const coverImage = eventPreview?.imageUrl || configuredCoverImage || fallbackImage;
+  const coverImage = eventPreview && eventPreview.imageUrl !== undefined ? eventPreview.imageUrl : configuredCoverImage || fallbackImage;
   const eventDate = eventPreview?.date ? new Date(eventPreview.date) : null;
   const formattedDate = eventDate && Number.isFinite(eventDate.getTime())
     ? eventDate.toLocaleString(undefined, { dateStyle: 'long', timeStyle: 'short' })
@@ -288,27 +311,27 @@ export function TemplateConfigPreview({ config, syntaxError = '', fallbackImage 
   return <section className={`min-w-0 ${publicView ? 'mx-auto w-full max-w-5xl' : 'rounded-xl border border-[#dfe5d5] bg-[#f6f7f2] p-3'}`} aria-label={publicView ? 'Invitation design' : 'Template configuration preview'}>
     {!publicView && <div className="mb-2 flex items-center justify-between"><div><p className="text-xs font-semibold uppercase tracking-wider text-[#526947]">{eventPreview ? 'Live template preview' : 'JSON live preview'}</p><p className="text-[11px] text-[#748068]">{eventPreview ? 'Saved design with your current event details' : 'Rendered from current configuration'}</p></div></div>}
     {syntaxError && <p id="template-json-error" role="status" className="mb-2 rounded-md bg-amber-50 px-2 py-1.5 text-xs text-amber-800">JSON syntax issue — showing the last valid preview. {syntaxError}</p>}
-    <div className={publicView ? 'overflow-visible' : 'max-h-[65vh] overflow-auto rounded-lg bg-[#e9ece4] p-3'}>
+    <div ref={previewScrollRef} className={publicView ? 'overflow-visible' : 'max-h-[65vh] overflow-auto rounded-lg bg-[#e9ece4] p-3'}>
         <article className="mx-auto overflow-hidden border shadow-lg" style={{ width: `min(100%, ${width}px)`, minHeight: `${Math.min(height, 1200)}px`, borderColor: text(style.border, '#d8c89b'), borderRadius: `${Math.max(0, Math.min(32, Number(style.radius) || 18))}px`, background: text(interiorColors.background, '#fbfaf6'), color: text(theme.text, '#33352c'), fontFamily }}>
-        <div className="relative flex min-h-[240px] flex-col items-center justify-center overflow-hidden px-6 py-8 text-center" style={{ background: coverImage ? `linear-gradient(#0002,#0005),url("${coverImage.replace(/"/g, '')}") center/cover, ${background}` : background, color: text(cover.text_color, text(theme.text, '#33352c')) }}>
+        <div data-preview-section="hero" className="relative flex min-h-[240px] flex-col items-center justify-center overflow-hidden px-6 py-8 text-center" style={{ background: coverImage ? `linear-gradient(#0002,#0005),url("${coverImage.replace(/"/g, '')}") center/cover, ${background}` : background, color: text(cover.text_color, text(theme.text, '#33352c')) }}>
           <span className="absolute inset-3 rounded-md border opacity-70" style={{ borderColor: accent }} />
           <span className="relative text-[10px] uppercase tracking-[.28em] opacity-70">{categoryLabel}{mood ? ` · ${mood}` : ` · ${text(cover.material, 'Invitation cover')}`}</span>
           {coverText.map((line, index) => <p key={`${index}-${line}`} className={`relative mt-3 font-serif ${index === 0 ? 'text-2xl sm:text-4xl' : 'text-lg sm:text-2xl'}`} style={{ fontFamily: headingFont }}>{line}</p>)}
-          {!coverText.length && <p className="relative mt-4 font-serif text-3xl">Add cover.text in JSON</p>}
+          {!coverText.length && eventPreview?.title === undefined && <p className="relative mt-4 font-serif text-3xl">Your invitation</p>}
           {embellishments.length > 0 && <div className="relative mt-4 flex flex-wrap justify-center gap-2">{embellishments.map((item, index) => <span key={`${index}-${item}`} className="rounded-full border px-2 py-1 text-[10px]" style={{ borderColor: accent }}>{item}</span>)}</div>}
         </div>
         <div className="space-y-4 p-5 sm:p-7">
           <div className="flex items-center justify-between border-b pb-2 text-xs uppercase tracking-widest" style={{ borderColor: accent, color: accent }}><span>{text(interior.pop_up_structure, 'Inside the invitation')}</span><span>{text(interior.lighting, 'Soft light')}</span></div>
           {interiorText.map((line, index) => <p key={`${index}-${line}`} className="text-center font-serif text-lg">{line}</p>)}
-          {eventPreview && <section className="mx-auto max-w-xl space-y-3 border-y py-5 text-center" style={{ borderColor: accent }} aria-label="Live event details">
-            {eventPreview.message?.trim() && <blockquote className="font-serif text-base italic">“{eventPreview.message.trim()}”</blockquote>}
+          {eventPreview && <section data-preview-section="date" className="mx-auto max-w-xl space-y-3 border-y py-5 text-center" style={{ borderColor: accent }} aria-label="Live event details">
+            {eventPreview.message?.trim() && <blockquote data-preview-section="message" className="font-serif text-base italic">“{eventPreview.message.trim()}”</blockquote>}
             <div className="grid gap-2 text-sm sm:grid-cols-2">
               {formattedDate && <p><span className="block text-[10px] font-semibold uppercase tracking-widest" style={{ color: accent }}>Date &amp; time</span>{formattedDate}</p>}
-              {eventPreview.venue?.trim() && <p><span className="block text-[10px] font-semibold uppercase tracking-widest" style={{ color: accent }}>Venue</span>{eventPreview.venue.trim()}</p>}
-              {eventPreview.dress?.trim() && <p><span className="block text-[10px] font-semibold uppercase tracking-widest" style={{ color: accent }}>Dress code</span>{eventPreview.dress.trim()}</p>}
+              {eventPreview.venue?.trim() && <p data-preview-section="venue"><span className="block text-[10px] font-semibold uppercase tracking-widest" style={{ color: accent }}>Venue</span>{eventPreview.venue.trim()}</p>}
+              {eventPreview.dress?.trim() && <p data-preview-section="dress"><span className="block text-[10px] font-semibold uppercase tracking-widest" style={{ color: accent }}>Dress code</span>{eventPreview.dress.trim()}</p>}
             </div>
             {(eventPreview.age?.trim() || eventPreview.years?.trim()) && <p className="text-xs font-semibold uppercase tracking-widest" style={{ color: accent }}>{eventPreview.age?.trim() ? `Celebrating ${eventPreview.age.trim()}` : `Celebrating ${eventPreview.years?.trim()} years together`}</p>}
-            {agendaPreview && <p className="text-xs" style={{ color: accent }}>{agendaPreview}</p>}
+            {agendaPreview && <p data-preview-section="timeline" className="text-xs" style={{ color: accent }}>{agendaPreview}</p>}
             {safeMapUrl && <a href={safeMapUrl} target="_blank" rel="noreferrer" className="inline-block text-xs underline underline-offset-2" style={{ color: accent }}>View directions</a>}
           </section>}
           {elements.length > 0 && <div className="grid gap-2 sm:grid-cols-2">{elements.map((line, index) => <div key={`${index}-${line}`} className="rounded-lg border p-3 text-sm" style={{ borderColor: accent }}>{line}</div>)}</div>}
@@ -329,8 +352,8 @@ export function TemplateConfigPreview({ config, syntaxError = '', fallbackImage 
             {!!motionItems.length && <ul className="mt-2 space-y-1">{motionItems.map((item, index) => <li key={`${index}-${item}`}>{item}</li>)}</ul>}
           </details>}
           {Object.keys(envelope).length > 0 && <div className="rounded-lg p-3 text-center text-sm" style={{ background: text(envelope.color, accent), color: text(envelope.text_color, '#fff') }}>{text(envelope.text, 'Envelope')} · {text(envelope.material, 'paper')}</div>}
-          {Object.keys(rsvp).length > 0 && <div className="rounded-lg border p-3 text-center text-xs uppercase tracking-widest" style={{ background: text(rsvp.color, '#f2eddf'), borderColor: accent, color: text(rsvp.text_color, accent) }}>{text(rsvp.text, 'RSVP')}</div>}
-          {!!eventPreview?.gallery?.length && <div className="grid grid-cols-3 gap-2">{eventPreview.gallery.slice(0, 8).map((src, index) => <img key={`${src}-${index}`} src={src} alt={`Invitation gallery ${index + 1}`} className="aspect-square w-full rounded-md object-cover" />)}</div>}
+          {Object.keys(rsvp).length > 0 && <div data-preview-section="rsvp" className="rounded-lg border p-3 text-center text-xs uppercase tracking-widest" style={{ background: text(rsvp.color, '#f2eddf'), borderColor: accent, color: text(rsvp.text_color, accent) }}>{text(rsvp.text, 'Please reply at your convenience')}</div>}
+          {!!eventPreview?.gallery?.length && <div data-preview-section="gallery" className="grid grid-cols-3 gap-2">{eventPreview.gallery.slice(0, 8).map((src, index) => <img key={`${src}-${index}`} src={src} alt={`Invitation gallery ${index + 1}`} className="aspect-square w-full rounded-md object-cover" />)}</div>}
         </div>
       </article>
     </div>

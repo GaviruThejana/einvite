@@ -607,12 +607,12 @@
   /* ---------- Countdown ---------- */
   const $ = (id) => document.getElementById(id);
   const eventDateElement = $("eventDateTime");
-  const eventDateLabel = eventDateElement?.textContent?.trim() || "Date and time to be announced";
-  const target = new Date(eventDateElement?.getAttribute("datetime") || "");
+  let eventDateLabel = eventDateElement?.textContent?.trim() || "Join us for the anniversary celebration";
+  let target = new Date(eventDateElement?.getAttribute("datetime") || "");
   function tickCountdown() {
     if (!Number.isFinite(target.getTime())) {
       ["cdDays", "cdHours", "cdMins", "cdSecs"].forEach((id) => { const node = $(id); if (node) node.textContent = "--"; });
-      $("cdMsg").textContent = "Date and time to be announced";
+      $("cdMsg").textContent = "Celebration date and time will be shared soon.";
       return;
     }
     const diff = target - new Date();
@@ -631,6 +631,11 @@
     $("cdSecs").textContent = String(s).padStart(2, "0");
     $("cdMsg").textContent = eventDateLabel;
   }
+  document.addEventListener("einvite:datachange", () => {
+    eventDateLabel = eventDateElement?.textContent?.trim() || "Join us for the anniversary celebration";
+    target = new Date(eventDateElement?.getAttribute("datetime") || "");
+    tickCountdown();
+  });
   tickCountdown();
   setInterval(tickCountdown, 1000);
 

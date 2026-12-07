@@ -481,7 +481,7 @@ function Details({ e }: { e: Invitation }) {
   const accent = accentOf(e);
   const when = useMemo(() => {
     const t = new Date(e.date);
-    return Number.isNaN(t.getTime()) ? 'Date to be announced.' : t.toLocaleString(undefined, { dateStyle: 'full', timeStyle: 'short' });
+    return Number.isNaN(t.getTime()) ? 'The celebration date will be shared soon.' : t.toLocaleString(undefined, { dateStyle: 'full', timeStyle: 'short' });
   }, [e.date]);
   const map = str(d.mapUrl);
   const message = str(d.message);
@@ -598,7 +598,7 @@ function Wedding({ e, slug }: { e: Invitation; slug: string }) {
   const posterUrl = media((imageUrl && !isVideoUrl(imageUrl) ? imageUrl : gallery[0]) || '') || undefined;
   const accent = accentOf(e);
   const closeRsvp = useCallback(() => setRsvpOpen(false), []);
-  const coupleTitle = str(e.title) || 'Kavya & Karthik';
+  const coupleTitle = str(e.title) || [str(e.data?.groomName), str(e.data?.brideName)].filter(Boolean).join(' & ') || 'A celebration with loved ones';
   const message = str(e.data?.message);
   const dress = str(e.data?.dress);
   const mapUrl = str(e.data?.mapUrl);
@@ -615,7 +615,7 @@ function Wedding({ e, slug }: { e: Invitation; slug: string }) {
   })();
   const dateLabel = useMemo(() => {
     const date = new Date(e.date);
-    return Number.isNaN(date.getTime()) ? 'Date to be announced' : date.toLocaleString(undefined, { dateStyle: 'full', timeStyle: 'short' });
+    return Number.isNaN(date.getTime()) ? 'The celebration date will be shared soon' : date.toLocaleString(undefined, { dateStyle: 'full', timeStyle: 'short' });
   }, [e.date]);
 
   const playTamilWeddingSound = useCallback((opening: boolean) => {
@@ -1028,7 +1028,7 @@ function Birthday({ e, slug }: { e: Invitation; slug: string }) {
                 {age && <p className="birthday-mile">Turning {age} — A Milestone Chapter</p>}
                 <h1 className="birthday-name">{str(e.title) || 'Birthday Celebration'}</h1>
                 <p className="birthday-when">
-                  {date ? <><strong>{date.date}</strong><br />{date.time} · {venue}</> : <><strong>Date to be announced.</strong><br />{venue}</>}
+                  {date ? <><strong>{date.date}</strong><br />{date.time} · {venue}</> : <><strong>The celebration date will be shared soon.</strong><br />{venue}</>}
                 </p>
                 <div className="birthday-rule" aria-hidden="true">
                   <i />
@@ -1049,7 +1049,7 @@ function Birthday({ e, slug }: { e: Invitation; slug: string }) {
       <section className="birthday-section birthday-wrap" aria-label="Event details">
         <BirthdayReveal><div className="birthday-head"><p className="birthday-lab">The celebration</p><h2>Everything you need to know</h2></div></BirthdayReveal>
         <div className="birthday-grid2">
-          <BirthdayReveal delay={0.05}><article className="birthday-tile"><p className="birthday-lab">When</p><p className="birthday-big">{date?.date || 'Date to be announced.'}</p><p className="birthday-meta">{date ? `Doors open at ${date.time}` : ''}</p></article></BirthdayReveal>
+          <BirthdayReveal delay={0.05}><article className="birthday-tile"><p className="birthday-lab">When</p><p className="birthday-big">{date?.date || 'The celebration date will be shared soon.'}</p><p className="birthday-meta">{date ? `Doors open at ${date.time}` : ''}</p></article></BirthdayReveal>
           <BirthdayReveal delay={0.15}><article className="birthday-tile"><p className="birthday-lab">Where</p><p className="birthday-big">{venue}</p>{directionsUrl && <div className="birthday-btns"><a className="birthday-btn birthday-btn-line" href={directionsUrl} target="_blank" rel="noopener noreferrer">Get directions</a></div>}</article></BirthdayReveal>
         </div>
         {message && <BirthdayReveal delay={0.1}><blockquote className="birthday-message">{message}</blockquote></BirthdayReveal>}
@@ -1125,7 +1125,7 @@ function Anniversary({ e }: { e: Invitation }) {
       milestone,
       dateISO,
       eventTime,
-      venue: override('venue', e.venue || 'Venue to be announced'),
+      venue: override('venue', e.venue || 'Venue details will be shared soon'),
       dressCode: override('dress', str(e.data?.dress) || 'Royal Evening Attire • Champagne, Ivory & Gold'),
       invitationNote: override('note', str(e.data?.message) || 'Join us beneath the chandeliers for an evening of music, laughter, and dancing.'),
       agenda: params.has('agenda') ? (params.get('agenda') || '').split(',').map((item) => item.trim()).filter(Boolean).slice(0, 12) : agenda,
@@ -1615,18 +1615,20 @@ function getInvitationTemplateConfig(invitation: Invitation): TemplateConfig | n
 function ConfiguredInvitationPage({ invitation, config }: { invitation: Invitation; config: TemplateConfig }) {
   const data = invitation.data || {};
   const eventPreview: TemplateEventPreview = {
+    category: invitation.template.category,
     title: invitation.title,
-    groomName: str(data.groomName) || undefined,
-    brideName: str(data.brideName) || undefined,
-    eventName: str(data.eventName) || undefined,
+    coupleNames: [str(data.groomName), str(data.brideName)].filter(Boolean).join(' & ') || invitation.title,
+    groomName: str(data.groomName),
+    brideName: str(data.brideName),
+    eventName: str(data.eventName),
     date: invitation.date,
     venue: invitation.venue,
-    message: str(data.message) || undefined,
-    dress: str(data.dress) || undefined,
-    mapUrl: str(data.mapUrl) || undefined,
+    message: str(data.message) || 'We look forward to celebrating with you.',
+    dress: str(data.dress),
+    mapUrl: str(data.mapUrl),
     agenda: Array.isArray(data.agenda) ? data.agenda.map(str).filter(Boolean).join(', ') : str(data.agenda) || undefined,
-    age: str(data.age) || undefined,
-    years: str(data.years) || undefined,
+    age: str(data.age),
+    years: str(data.years),
     imageUrl: str(data.imageUrl) ? media(str(data.imageUrl)) : invitation.template.previewImage ? media(invitation.template.previewImage) : undefined,
     gallery: Array.isArray(data.gallery) ? data.gallery.filter((url): url is string => typeof url === 'string' && Boolean(url)).slice(0, 8).map(media) : [],
   };
@@ -1646,17 +1648,18 @@ function ConfiguredHtmlInvitationPage({ invitation, htmlCode }: { invitation: In
   const parsedNames = parseCoupleNames(invitation.title);
   const eventPreview: TemplateEventPreview = {
     title: invitation.title,
-    groomName: str(data.groomName) || parsedNames.groomName || undefined,
-    brideName: str(data.brideName) || parsedNames.brideName || undefined,
-    eventName: str(data.eventName) || undefined,
+    category: invitation.template.category,
+    groomName: str(data.groomName) || parsedNames.groomName,
+    brideName: str(data.brideName) || parsedNames.brideName,
+    eventName: str(data.eventName),
     date: invitation.date,
     venue: invitation.venue,
-    message: str(data.message) || undefined,
-    dress: str(data.dress) || undefined,
-    mapUrl: str(data.mapUrl) || undefined,
+    message: str(data.message) || 'We look forward to celebrating with you.',
+    dress: str(data.dress),
+    mapUrl: str(data.mapUrl),
     agenda: Array.isArray(data.agenda) ? data.agenda.map(str).filter(Boolean).join(', ') : str(data.agenda) || undefined,
-    age: str(data.age) || undefined,
-    years: str(data.years) || undefined,
+    age: str(data.age),
+    years: str(data.years),
     imageUrl: str(data.imageUrl) ? media(str(data.imageUrl)) : invitation.template.previewImage ? media(invitation.template.previewImage) : undefined,
     gallery: Array.isArray(data.gallery) ? data.gallery.filter((url): url is string => typeof url === 'string' && Boolean(url)).slice(0, 8).map(media) : [],
   };

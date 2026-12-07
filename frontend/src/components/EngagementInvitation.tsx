@@ -211,8 +211,8 @@ export function EngagementInvitation({ event, countdown, gallery, rsvp, preview 
     window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
     showToast('Engagement celebration saved to your calendar.');
   };
-  const dateLabel = eventDate ? eventDate.toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' }) : 'Date to be announced';
-  const timeLabel = eventDate ? eventDate.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }) : 'Time to be announced';
+  const dateLabel = eventDate ? eventDate.toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' }) : 'Celebration date to follow';
+  const timeLabel = eventDate ? eventDate.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }) : 'Celebration time to follow';
   const selectedSwatch = SWATCHES[activeSwatch] || SWATCHES[0];
 
   return (

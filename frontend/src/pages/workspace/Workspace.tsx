@@ -22,6 +22,8 @@ import { BLANK_EVENT_DRAFT as blankDraft } from '../../types/models';
 import { categoryName, composeCoupleInvitationTitle, getApiMessage, isCoupleInvitationCategory, parseCoupleNames, toLocalDateTimeInput as localDateTime } from '../../utils/format';
 import { clearGuestInvitationDraft, loadGuestInvitationDraft } from '../../utils/guestDraft';
 import { setEmbeddedAnniversaryPreviewSound, usePreviewSound } from '../../hooks/usePreviewSound';
+import { previewFieldFromTarget, previewValue } from '../../utils/previewData';
+import { getInvitationSample } from '../../utils/invitationSamples';
 
 const photos: Record<string, string> = {
   WEDDING: '/images/wedding.png',
@@ -35,13 +37,6 @@ const input = 'mt-2 min-h-11 w-full rounded-lg border border-[#dfe3dc] bg-white 
 const statuses = ['All statuses', 'ATTENDING', 'MAYBE', 'DECLINED'];
 type TemplateEditorMode = 'json' | 'html';
 type TemplateEditorDraft = { id: string; name: string; category: string; renderer: string; description: string; previewImage: string; config: string; mode: TemplateEditorMode; htmlCode: string };
-const exampleEvents: Record<string, { title: string; date: string; venue: string; message: string; dress: string; agenda: string; age: string; color: string }> = {
-  WEDDING: { title: 'Kavya & Karthik', date: '2027-02-20T17:30', venue: 'The Grand Ballroom, Colombo', message: 'With the blessings of our families, join us as we begin our forever.', dress: 'Festive formal', agenda: 'Welcome drinks, Ceremony, Dinner & dancing', age: '', color: '#b8902b' },
-  BIRTHDAY: { title: 'A Celebration for Anya', date: '2027-01-16T18:00', venue: 'The Garden Terrace, Colombo', message: 'Good friends, beautiful lights, and one more year to celebrate.', dress: 'Garden party chic', agenda: 'Welcome drinks, Cake cutting, Dinner & dancing', age: '30', color: '#a18244' },
-  ENGAGEMENT: { title: 'Nethmi & Ashan', date: '2027-03-06T18:30', venue: 'Cinnamon Lakeside, Colombo', message: 'Two hearts, one promise, and an evening shared with our favorite people.', dress: 'Cocktail attire', agenda: 'Family blessings, Ring exchange, Dinner', age: '', color: '#c4b5fd' },
-  ANNIVERSARY: { title: 'Twenty Years Together', date: '2027-04-10T19:00', venue: 'The Ocean Pavilion, Mount Lavinia', message: 'A lifetime of little moments deserves a night to remember.', dress: 'Black tie optional', agenda: 'Champagne reception, Dinner, Toasts', age: '', color: '#e7c766' },
-  CORPORATE: { title: 'An Evening of Possibility', date: '2027-05-22T18:00', venue: 'Lotus Hall, Colombo', message: 'Join us for an evening of conversation, ideas, and good company.', dress: 'Business formal', agenda: 'Registration, Keynote, Dinner & networking', age: '', color: '#2563eb' },
-};
 function getTemplateHtml(template?: Template): string {
   return resolveTemplateHtmlSource(template);
 }
@@ -78,6 +73,8 @@ function Workspace() {
   const [editorPane, setEditorPane] = useState<'edit' | 'preview'>('edit');
   const [previewViewport, setPreviewViewport] = useState<'desktop' | 'mobile'>('desktop');
   const [previewZoom, setPreviewZoom] = useState(100);
+  const [activePreviewField, setActivePreviewField] = useState('');
+  const [editedPreviewFields, setEditedPreviewFields] = useState<Set<string>>(() => new Set());
   const [uploading, setUploading] = useState(false);
   const [uploadingTemplateImage, setUploadingTemplateImage] = useState(false);
   const [savingEvent, setSavingEvent] = useState(false);
@@ -190,15 +187,16 @@ function Workspace() {
   const chart = [{ name: 'Attending', count: overviewCounts.attending, color: '#71856a' }, { name: 'Maybe', count: overviewCounts.maybe, color: '#d7c397' }, { name: 'Declined', count: overviewCounts.declined, color: '#d59b8f' }];
   const guestRows = view === 'Overview' ? guests.slice().sort((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt)).slice(0, 4) : visibleGuests;
   const templateExample = useMemo<TemplateEventPreview>(() => {
-    const example = exampleEvents[templateDraft.category] || exampleEvents.CORPORATE;
+    const example = getInvitationSample(templateDraft.category);
     const [groomName = '', brideName = ''] = isCoupleInvitationCategory(templateDraft.category) ? example.title.split(' & ') : [];
-    return { title: example.title, groomName, brideName, eventName: categoryName(templateDraft.category), date: example.date, venue: example.venue, message: example.message, dress: example.dress, agenda: example.agenda, age: example.age || undefined };
+    return { category: templateDraft.category, title: example.title, groomName, brideName, eventName: categoryName(templateDraft.category), date: example.date, venue: example.venue, message: example.message, dress: example.dress, agenda: example.agenda, age: example.age || undefined };
   }, [templateDraft.category]);
 
   const previewCategory = templates.find(template => template.id === draft.templateId)?.category?.toUpperCase() || 'CORPORATE';
   const isCoupleCategory = isCoupleInvitationCategory(previewCategory);
   const previewTemplate = templates.find(template => template.id === draft.templateId);
-  const previewSample = exampleEvents[previewCategory] || exampleEvents.CORPORATE;
+  const previewSample = getInvitationSample(previewCategory);
+  const sampleField = useCallback((value: string, key: string, fallback: string) => previewValue(value, editedPreviewFields.has(key), fallback), [editedPreviewFields]);
   const previewTemplateHtml = useMemo(() => getTemplateHtml(previewTemplate), [previewTemplate]);
   const previewTemplateConfig = useMemo<TemplateConfig | null>(() => {
     if (!previewTemplate) return null;
@@ -210,32 +208,24 @@ function Workspace() {
     return parsed.config && Object.keys(parsed.config).length > 0 ? parsed.config : null;
   }, [previewTemplate]);
   const liveTemplateEvent = useMemo<TemplateEventPreview>(() => ({
-    title: draft.title.trim() || undefined,
-    date: draft.date || undefined,
-    venue: draft.venue.trim() || undefined,
-    message: draft.message.trim() || undefined,
-    dress: draft.dress.trim() || undefined,
-    mapUrl: draft.mapUrl.trim() || undefined,
-    agenda: draft.agenda.trim() || undefined,
-    age: draft.age.trim() || undefined,
-    years: draft.years.trim() || undefined,
-    imageUrl: draft.imageUrl ? media(draft.imageUrl) : undefined,
+    category: previewCategory,
+    title: sampleField(draft.title, 'title', previewSample.title),
+    coupleNames: [sampleField(draft.groomName, 'groomName', isCoupleCategory ? parseCoupleNames(previewSample.title).groomName : ''), sampleField(draft.brideName, 'brideName', isCoupleCategory ? parseCoupleNames(previewSample.title).brideName : '')].filter(Boolean).join(' & ') || sampleField(draft.title, 'title', previewSample.title),
+    groomName: sampleField(draft.groomName, 'groomName', isCoupleCategory ? parseCoupleNames(previewSample.title).groomName : ''),
+    brideName: sampleField(draft.brideName, 'brideName', isCoupleCategory ? parseCoupleNames(previewSample.title).brideName : ''),
+    eventName: sampleField(draft.eventName, 'eventName', `${categoryName(previewCategory)} celebration`),
+    date: sampleField(draft.date, 'date', previewSample.date),
+    venue: sampleField(draft.venue, 'venue', previewSample.venue),
+    message: sampleField(draft.message, 'message', previewSample.message),
+    dress: sampleField(draft.dress, 'dress', previewSample.dress),
+    mapUrl: sampleField(draft.mapUrl, 'mapUrl', previewSample.mapUrl),
+    agenda: sampleField(draft.agenda, 'agenda', previewSample.agenda),
+    age: sampleField(draft.age, 'age', previewSample.age),
+    years: sampleField(draft.years, 'years', previewSample.years),
+    imageUrl: draft.imageUrl ? media(draft.imageUrl) : editedPreviewFields.has('image') ? '' : photos[previewCategory] || photos.CORPORATE,
     gallery: draft.gallery.map(media),
-  }), [draft]);
-  const liveHtmlTemplateEvent = useMemo<TemplateEventPreview>(() => ({
-    ...liveTemplateEvent,
-    title: liveTemplateEvent.title || (isCoupleCategory ? composeCoupleInvitationTitle(draft.groomName, draft.brideName, draft.eventName, previewSample.title) : draft.title.trim() || previewSample.title),
-    groomName: draft.groomName || (isCoupleCategory ? parseCoupleNames(previewSample.title).groomName : undefined),
-    brideName: draft.brideName || (isCoupleCategory ? parseCoupleNames(previewSample.title).brideName : undefined),
-    eventName: draft.eventName || (isCoupleCategory ? `${categoryName(previewCategory)} celebration` : previewSample.title),
-    date: draft.date || previewSample.date,
-    venue: draft.venue.trim() || previewSample.venue,
-    message: draft.message.trim() || previewSample.message,
-    dress: draft.dress.trim() || previewSample.dress,
-    agenda: draft.agenda.trim() || previewSample.agenda,
-    age: draft.age.trim() || previewSample.age || undefined,
-    imageUrl: liveTemplateEvent.imageUrl || (previewTemplate?.previewImage ? media(previewTemplate.previewImage) : photos[previewCategory] || photos.CORPORATE),
-  }), [liveTemplateEvent, isCoupleCategory, draft, previewSample, previewCategory, previewTemplate]);
+  }), [draft, sampleField, previewSample, isCoupleCategory, previewCategory]);
+  const liveHtmlTemplateEvent = liveTemplateEvent;
   const previewMusicSource = draft.musicUrl ? media(draft.musicUrl) : undefined;
   const { audioRef: previewAudioRef, soundOn: previewSoundOn, toggleSound: togglePreviewSound } = usePreviewSound(previewMusicSource);
   const handlePreviewSoundToggle = () => {
@@ -246,30 +236,30 @@ function Workspace() {
   const previewInvitation = useMemo(() => ({
     id: selected?.id || 'editor-preview',
     slug: selected?.slug || 'editor-preview',
-    title: isCoupleCategory ? composeCoupleInvitationTitle(draft.groomName, draft.brideName, draft.eventName, draft.title || previewSample.title) : draft.title.trim() || previewSample.title,
-    date: draft.date || previewSample.date,
-    venue: draft.venue.trim() || previewSample.venue,
+    title: isCoupleCategory ? composeCoupleInvitationTitle(liveTemplateEvent.groomName || '', liveTemplateEvent.brideName || '', liveTemplateEvent.eventName || '', liveTemplateEvent.title || '') : liveTemplateEvent.title || '',
+    date: liveTemplateEvent.date || '',
+    venue: liveTemplateEvent.venue || '',
     data: {
       color: draft.color || previewSample.color,
-      message: draft.message.trim() || previewSample.message,
-      mapUrl: draft.mapUrl.trim() || 'https://maps.google.com/?q=Colombo',
-      dress: draft.dress.trim() || previewSample.dress,
-      agenda: draft.agenda.trim() || previewSample.agenda,
-      imageUrl: draft.imageUrl || photos[previewCategory] || photos.CORPORATE,
+      message: liveTemplateEvent.message || '',
+      mapUrl: liveTemplateEvent.mapUrl || '',
+      dress: liveTemplateEvent.dress || '',
+      agenda: liveTemplateEvent.agenda || '',
+      imageUrl: liveTemplateEvent.imageUrl || '',
       musicUrl: draft.musicUrl,
-      gallery: draft.gallery.length ? draft.gallery : [photos[previewCategory] || photos.CORPORATE],
-      age: draft.age.trim() || previewSample.age,
-      years: draft.years.trim(),
+      gallery: liveTemplateEvent.gallery || [],
+      age: liveTemplateEvent.age || '',
+      years: liveTemplateEvent.years || '',
       groomName: draft.groomName,
       brideName: draft.brideName,
       eventName: draft.eventName,
     },
     template: { id: previewTemplate?.id, name: previewTemplate?.name, renderer: previewTemplate?.renderer, category: previewCategory },
-  }), [selected?.id, selected?.slug, draft, previewCategory, previewSample, previewTemplate, isCoupleCategory]);
+  }), [selected?.id, selected?.slug, draft, previewCategory, previewSample, previewTemplate, isCoupleCategory, liveTemplateEvent]);
 
   const navigate = (next: View) => { setView(next); setQuery(''); setFilter('All statuses'); setMobileNav(false); };
   const notify = (message: string) => setNotice(message);
-  const startCreate = (templateId = '') => { setSelected(null); setDraft({ ...blankDraft, templateId: templateId || templates.find(template => template.active)?.id || '', customerId: isAdmin ? customers.find(customer => customer.active)?.id || '' : user?.id || '' }); setEditorPane('edit'); setPreviewViewport('desktop'); setModal('event'); };
+  const startCreate = (templateId = '') => { setEditedPreviewFields(new Set()); setActivePreviewField(''); setSelected(null); setDraft({ ...blankDraft, templateId: templateId || templates.find(template => template.active)?.id || '', customerId: isAdmin ? customers.find(customer => customer.active)?.id || '' : user?.id || '' }); setEditorPane('edit'); setPreviewViewport('desktop'); setModal('event'); };
   const selectEventTemplate = (templateId: string) => {
     const nextTemplate = templates.find(template => template.id === templateId);
     setDraft(current => {
@@ -287,6 +277,7 @@ function Workspace() {
     return next;
   });
   const startEdit = (event: EventItem) => {
+    setEditedPreviewFields(new Set()); setActivePreviewField('');
     setSelected(event);
     const coupleCategory = isCoupleInvitationCategory(event.template.category);
     const oldTitleParts = parseCoupleNames(event.title);
@@ -551,7 +542,7 @@ function Workspace() {
     </div>
 
     {notice && <div role="status" className="fixed bottom-6 left-1/2 z-[60] flex w-[90%] max-w-md -translate-x-1/2 items-center gap-3 rounded-xl bg-[#304e39] px-5 py-4 text-sm text-white shadow-xl"><Icon name="check" />{notice}</div>}
-    {modal === 'event' && <Modal title={selected ? 'A few lovely details.' : 'Let’s make a moment.'} close={() => setModal('')} className="max-w-7xl"><form onSubmit={saveEvent} className="space-y-4">
+    {modal === 'event' && <Modal title={selected ? 'A few lovely details.' : 'Let’s make a moment.'} close={() => setModal('')} className="max-w-7xl"><form onSubmit={saveEvent} onFocusCapture={event => { const field = previewFieldFromTarget(event.target); if (field) setActivePreviewField(field); }} onChangeCapture={event => { const field = previewFieldFromTarget(event.target); if (field) setEditedPreviewFields(current => { const next = new Set(current).add(field); if (['groomName', 'brideName', 'eventName'].includes(field)) next.add('title'); return next; }); }} onClickCapture={event => { const field = previewFieldFromTarget(event.target); if (field && /remove|clear/i.test((event.target as HTMLElement).textContent || '')) setEditedPreviewFields(current => new Set(current).add(field)); }} className="space-y-4">
       <div className="grid grid-cols-2 rounded-xl bg-[#eef1e8] p-1 lg:hidden" role="tablist" aria-label="Editor panel"><button type="button" role="tab" aria-selected={editorPane === 'edit'} onClick={() => setEditorPane('edit')} className={`min-h-10 rounded-lg text-sm ${editorPane === 'edit' ? 'bg-white font-medium shadow-sm' : 'text-[#68765e]'}`}>Edit details</button><button type="button" role="tab" aria-selected={editorPane === 'preview'} onClick={() => setEditorPane('preview')} className={`min-h-10 rounded-lg text-sm ${editorPane === 'preview' ? 'bg-white font-medium shadow-sm' : 'text-[#68765e]'}`}>Live preview</button></div>
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(360px,0.9fr)]"><div className={`${editorPane === 'preview' ? 'hidden lg:block' : ''} max-h-[68vh] space-y-4 overflow-y-auto pr-1`}><p className="text-sm text-[#6b775f]">{selected ? 'Keep the important details just the way you want them.' : 'Start with the essentials. You can always make it your own.'}</p>
       {!selected && isAdmin && <label className="block text-sm">Customer<select className={input} value={draft.customerId} onChange={event => setDraft({ ...draft, customerId: event.target.value })} required><option value="">Choose a customer</option>{customers.filter(customer => customer.active || customer.id === draft.customerId).map(customer => <option key={customer.id} value={customer.id}>{customer.name} · {customer.email}</option>)}</select></label>}
@@ -561,7 +552,7 @@ function Workspace() {
       <label className="block text-sm">Venue<input className={input} value={draft.venue} onChange={event => setDraft({ ...draft, venue: event.target.value })} required maxLength={200} placeholder="Where the memories will happen" /></label>
       <><div className="grid gap-4 sm:grid-cols-2"><label className="block text-sm">Map URL<input className={input} type="url" value={draft.mapUrl} onChange={event => setDraft({ ...draft, mapUrl: event.target.value })} placeholder="https://maps.google.com/…" /></label><label className="block text-sm">Dress code<input className={input} value={draft.dress} onChange={event => setDraft({ ...draft, dress: event.target.value })} placeholder="Optional" /></label></div><label className="block text-sm">A note for your guests<textarea className={`${input} min-h-20 py-3`} value={draft.message} onChange={event => setDraft({ ...draft, message: event.target.value })} maxLength={1000} placeholder="Share a little about the occasion…" /></label><label className="block text-sm">Timeline <span className="text-xs text-[#77816c]">(separate moments with commas)</span><input className={input} value={draft.agenda} onChange={event => setDraft({ ...draft, agenda: event.target.value })} placeholder="Welcome drinks, Dinner, Dancing" /></label><div className="grid gap-4 sm:grid-cols-3"><label className="block text-sm">Invitation color<input className={`${input} h-12 p-1`} type="color" value={draft.color} onChange={event => setDraft({ ...draft, color: event.target.value })} /></label><label className="block text-sm">Birthday age<input className={input} value={draft.age} onChange={event => setDraft({ ...draft, age: event.target.value })} /></label><label className="block text-sm">Anniversary years<input className={input} value={draft.years} onChange={event => setDraft({ ...draft, years: event.target.value })} /></label></div><div className="grid gap-4 sm:grid-cols-2"><div className="text-sm">Cover image<input ref={coverUploadInputRef} className={`${input} pt-2`} type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={event => { void uploadImage(event.target.files?.[0]); event.currentTarget.value = ''; }} />{draft.imageUrl && <div className="mt-2 flex items-center justify-between gap-3 text-xs text-[#43603b]"><span className="truncate">Cover uploaded</span><button type="button" className="min-h-9 text-[#8b4c43] underline" onClick={() => { setDraft(current => ({ ...current, imageUrl: '' })); if (coverUploadInputRef.current) coverUploadInputRef.current.value = ''; }}>Remove cover</button></div>}</div><div className="text-sm">Gallery images<input ref={galleryUploadInputRef} className={`${input} pt-2`} type="file" multiple accept="image/jpeg,image/png,image/webp,image/gif" onChange={event => { void uploadGallery(event.target.files); event.currentTarget.value = ''; }} />{draft.gallery.length > 0 && <ul className="mt-2 space-y-1 text-xs text-[#43603b]">{draft.gallery.map((url, index) => <li key={`${url.slice(0, 40)}-${index}`} className="flex items-center justify-between gap-2"><span className="truncate">Photo {index + 1}</span><button type="button" aria-label={`Remove gallery photo ${index + 1}`} className="min-h-9 shrink-0 text-[#8b4c43] underline" onClick={() => setDraft(current => ({ ...current, gallery: current.gallery.filter((_, itemIndex) => itemIndex !== index) }))}>Remove</button></li>)}</ul>}</div></div><label className="block text-sm">Optional invitation music<input className={`${input} pt-2`} type="file" accept="audio/mpeg,audio/mp4,audio/aac,audio/ogg,audio/wav,audio/webm" onChange={event => void uploadEventMusic(event.target.files?.[0])} />{draft.musicUrl && <div className="mt-2"><audio controls preload="none" src={media(draft.musicUrl)} className="w-full" /><button type="button" className="mt-1 text-xs text-[#8b4c43]" onClick={() => setDraft(current => ({ ...current, musicUrl: '' }))}>Remove music</button></div>}<span className="mt-1 block text-xs text-[#77816c]">MP3, M4A, AAC, OGG, WAV or WebM · up to 15 MB</span></label></>
       {selected && isAdmin && <p className="text-xs text-[#69765e]">Customer and template remain fixed after an event is created.</p>}
-      </div><aside className={`${editorPane === 'edit' ? 'hidden lg:block' : ''} min-w-0`} aria-label="Live invitation preview"><div className="sticky top-0 rounded-xl border border-[#dfe5d5] bg-[#eef1e8] p-3 sm:p-4"><div className="mb-3 flex flex-wrap items-center justify-between gap-2"><div><p className="text-sm font-medium text-[#304e39]">Live invitation</p><p className="text-xs text-[#748068]">Updates as you edit</p></div><div className="flex flex-wrap items-center gap-2"><div className="flex rounded-lg bg-white p-1" aria-label="Preview size"><button type="button" aria-pressed={previewViewport === 'desktop'} onClick={() => setPreviewViewport('desktop')} className={`rounded-md px-3 py-1.5 text-xs ${previewViewport === 'desktop' ? 'bg-[#365841] text-white' : 'text-[#68765e]'}`}>Desktop</button><button type="button" aria-pressed={previewViewport === 'mobile'} onClick={() => setPreviewViewport('mobile')} className={`rounded-md px-3 py-1.5 text-xs ${previewViewport === 'mobile' ? 'bg-[#365841] text-white' : 'text-[#68765e]'}`}>Mobile</button></div><PreviewZoomControls value={previewZoom} onChange={setPreviewZoom} /><PreviewSoundToggle soundOn={previewSoundOn} onToggle={handlePreviewSoundToggle} /></div></div><div className="h-[58vh] overflow-auto rounded-lg border border-[#d6ddcf] bg-white p-2"><div style={{ zoom: previewZoom / 100, transition: 'zoom 180ms ease' }}><div className={`${previewViewport === 'mobile' ? 'mx-auto max-w-[390px]' : 'w-full'} overflow-hidden rounded-md shadow-sm`}>{previewTemplateHtml ? <HtmlTemplatePreview key={`${previewTemplate?.id ?? 'unselected'}-${previewViewport}-${previewZoom}`} htmlCode={previewTemplateHtml} eventPreview={liveHtmlTemplateEvent} rsvpHref="#event-rsvp" title="HTML invitation preview" soundOn={previewSoundOn} /> : previewTemplateConfig ? <TemplateConfigPreview config={previewTemplateConfig} eventPreview={liveTemplateEvent} fallbackImage={previewTemplate?.previewImage ? media(previewTemplate.previewImage) : ''} /> : previewCategory === 'CORPORATE' ? <CorporateInvitationPreview invitation={previewInvitation} viewport={previewViewport} /> : <InvitationDesignPreview invitation={previewInvitation} viewport={previewViewport} soundOn={previewSoundOn} />}</div></div></div><audio ref={previewAudioRef} src={previewMusicSource} loop preload="none" className="hidden" /><p className="mt-2 text-center text-xs text-[#748068]">Sample details fill empty fields until you add your own.</p></div></aside></div>
+      </div><aside className={`${editorPane === 'edit' ? 'hidden lg:block' : ''} min-w-0`} aria-label="Live invitation preview"><div className="sticky top-0 rounded-xl border border-[#dfe5d5] bg-[#eef1e8] p-3 sm:p-4"><div className="mb-3 flex flex-wrap items-center justify-between gap-2"><div><p className="text-sm font-medium text-[#304e39]">Live invitation</p><p className="text-xs text-[#748068]">Updates as you edit</p></div><div className="flex flex-wrap items-center gap-2"><div className="flex rounded-lg bg-white p-1" aria-label="Preview size"><button type="button" aria-pressed={previewViewport === 'desktop'} onClick={() => setPreviewViewport('desktop')} className={`rounded-md px-3 py-1.5 text-xs ${previewViewport === 'desktop' ? 'bg-[#365841] text-white' : 'text-[#68765e]'}`}>Desktop</button><button type="button" aria-pressed={previewViewport === 'mobile'} onClick={() => setPreviewViewport('mobile')} className={`rounded-md px-3 py-1.5 text-xs ${previewViewport === 'mobile' ? 'bg-[#365841] text-white' : 'text-[#68765e]'}`}>Mobile</button></div><PreviewZoomControls value={previewZoom} onChange={setPreviewZoom} /><PreviewSoundToggle soundOn={previewSoundOn} onToggle={handlePreviewSoundToggle} /></div></div><div data-invite-preview-scroll className="h-[58vh] overflow-auto rounded-lg border border-[#d6ddcf] bg-white p-2"><div style={{ zoom: previewZoom / 100, transition: 'zoom 180ms ease' }}><div className={`${previewViewport === 'mobile' ? 'mx-auto max-w-[390px]' : 'w-full'} overflow-hidden rounded-md shadow-sm`}>{previewTemplateHtml ? <HtmlTemplatePreview key={previewTemplate?.id ?? 'unselected'} htmlCode={previewTemplateHtml} eventPreview={liveHtmlTemplateEvent} focusField={activePreviewField} rsvpHref="#event-rsvp" title="HTML invitation preview" soundOn={previewSoundOn} /> : previewTemplateConfig ? <TemplateConfigPreview config={previewTemplateConfig} eventPreview={liveTemplateEvent} focusField={activePreviewField} fallbackImage={previewTemplate?.previewImage ? media(previewTemplate.previewImage) : ''} /> : previewCategory === 'CORPORATE' ? <CorporateInvitationPreview invitation={previewInvitation} viewport={previewViewport} /> : <InvitationDesignPreview invitation={previewInvitation} viewport={previewViewport} soundOn={previewSoundOn} />}</div></div></div><audio ref={previewAudioRef} src={previewMusicSource} loop preload="none" className="hidden" /><p className="mt-2 text-center text-xs text-[#748068]">Sample details fill empty fields until you add your own.</p></div></aside></div>
       <div className={`${editorPane === 'preview' ? 'hidden lg:flex' : 'flex'} justify-end gap-3 border-t border-[#dfe5d5] pt-5`}><button type="button" className={`${button} border border-[#dfe5d5]`} onClick={() => setModal('')}>Cancel</button><button disabled={uploading || savingEvent} className="min-h-11 rounded-lg bg-[#365841] px-5 text-sm font-medium text-white">{uploading ? 'Uploading…' : savingEvent ? 'Saving…' : selected ? 'Save changes' : 'Create event'} <Icon name="arrow" className="inline h-4 w-4" /></button></div>
     </form></Modal>}
     {modal === 'template' && isAdmin && <Modal title={templateDraft.id ? 'Edit invitation template.' : 'Add an invitation template.'} close={() => setModal('')}><form onSubmit={saveTemplate} className="space-y-4"><label className="block text-sm">Template name<input className={input} maxLength={100} value={templateDraft.name} onChange={event => setTemplateDraft({ ...templateDraft, name: event.target.value })} required /></label><div className="grid gap-4 sm:grid-cols-2"><label className="block text-sm">Category<select className={input} value={templateDraft.category} onChange={event => { const category = event.target.value; if (!templateDraft.id) { const config = createTemplateConfig(category); const configText = JSON.stringify(config, null, 2); setTemplateDraft(current => ({ ...current, category, renderer: `${category.toLowerCase()}-3d`, config: configText, mode: 'json', htmlCode: '' })); setTemplatePreviewConfig(config); setTemplateJsonError(''); } else { setTemplateDraft(current => ({ ...current, category })); } }}>{['WEDDING','BIRTHDAY','ENGAGEMENT','ANNIVERSARY','CORPORATE'].map(category => <option key={category} value={category}>{categoryName(category)}</option>)}</select></label><label className="block text-sm">Renderer key<input className={input} maxLength={100} value={templateDraft.renderer} onChange={event => setTemplateDraft({ ...templateDraft, renderer: event.target.value })} required /></label></div><label className="block text-sm">Description<textarea className={`${input} py-3`} maxLength={500} value={templateDraft.description} onChange={event => setTemplateDraft({ ...templateDraft, description: event.target.value })} /></label><div className="space-y-2"><label className="block text-sm">Cover / thumbnail image URL<input className={input} maxLength={1500000} value={templateDraft.previewImage.startsWith('data:image/') ? '' : templateDraft.previewImage} onChange={event => setTemplateDraft(current => ({ ...current, previewImage: event.target.value }))} placeholder="https://… or /images/wedding.png" /></label><div className="flex flex-wrap items-center gap-3"><label className={`${button} min-h-9 cursor-pointer border border-[#dfe5d5] bg-white px-3 text-xs`}>{uploadingTemplateImage ? 'Uploading…' : 'Upload cover photo'}<input ref={templateImageInputRef} className="sr-only" type="file" accept="image/jpeg,image/png,image/webp,image/gif" disabled={uploadingTemplateImage} onChange={event => { const file = event.currentTarget.files?.[0]; event.currentTarget.value = ''; void uploadTemplateImage(file); }} /></label>{templateDraft.previewImage && <button type="button" className="min-h-9 text-xs font-medium text-[#8b4c43] underline underline-offset-2" onClick={() => setTemplateDraft(current => ({ ...current, previewImage: '' }))}>Clear image</button>}<span className="text-xs text-[#718067]">JPEG, PNG, WebP, or GIF · up to 1 MB{templateDraft.previewImage.startsWith('data:image/') ? ' · Stored as uploaded image data' : ''}</span></div>{templateDraft.previewImage && <div className="h-36 w-full max-w-sm overflow-hidden rounded-lg border border-[#dfe5d5] bg-[#e8e9e1]"><Photo src={media(templateDraft.previewImage)} alt={`${templateDraft.name || 'Template'} cover preview`} className="h-full w-full object-cover" /></div>}</div><div className="space-y-3"><div role="tablist" aria-label="Template design source" className="inline-flex rounded-lg bg-[#eef1e8] p-1"><button type="button" role="tab" aria-selected={templateDraft.mode === 'json'} onClick={() => setTemplateDraft(current => ({ ...current, mode: 'json' }))} className={`${button} min-h-9 px-3 text-xs ${templateDraft.mode === 'json' ? 'bg-white shadow-sm' : ''}`}>JSON config</button><button type="button" role="tab" aria-selected={templateDraft.mode === 'html'} onClick={() => setTemplateDraft(current => ({ ...current, mode: 'html' }))} className={`${button} min-h-9 px-3 text-xs ${templateDraft.mode === 'html' ? 'bg-white shadow-sm' : ''}`}>HTML code</button></div><div className="grid gap-4 xl:grid-cols-2">{templateDraft.mode === 'json' ? <label className="block text-sm">Template config (JSON object)<textarea className={`${input} min-h-[360px] py-3 font-mono text-xs`} value={templateDraft.config} onChange={event => updateTemplateJson(event.target.value)} aria-invalid={Boolean(templateJsonError)} aria-describedby={templateJsonError ? 'template-json-error' : undefined} spellCheck={false} /></label> : <label className="block text-sm">HTML code<textarea className={`${input} min-h-[360px] py-3 font-mono text-xs`} value={templateDraft.htmlCode} onChange={event => setTemplateDraft(current => ({ ...current, htmlCode: event.target.value }))} spellCheck={false} placeholder="Paste a full HTML document or a snippet with optional style and script tags." /><span className="mt-1 block text-xs text-[#718067]">HTML runs in an isolated preview. Use tokens such as <code>{'{{groom_name}}'}</code>, <code>{'{{bride_name}}'}</code>, <code>{'{{event_name}}'}</code>, <code>{'{{date_time}}'}</code>, <code>{'{{venue}}'}</code>, <code>{'{{dress_code}}'}</code>, <code>{'{{message}}'}</code>, <code>{'{{timeline}}'}</code>, <code>{'{{image_url}}'}</code>, <code>{'{{gallery_images}}'}</code>, and <code>{'{{rsvp_button}}'}</code>.</span></label>}{templateDraft.mode === 'html' ? <HtmlTemplatePreview key={`${templateDraft.id || 'new'}-${templateDraft.category}`} htmlCode={templateDraft.htmlCode} eventPreview={templateExample} rsvpHref="#customize-invitation" title="HTML template live preview" /> : <TemplateConfigPreview config={templatePreviewConfig} syntaxError={templateJsonError} fallbackImage={media(templateDraft.previewImage)} />}</div></div><div className="flex justify-end gap-3"><button type="button" className={`${button} border border-[#dfe5d5]`} onClick={() => setModal('')}>Cancel</button><button disabled={uploadingTemplateImage} className="min-h-11 rounded-lg bg-[#365841] px-5 text-sm font-medium text-white disabled:opacity-50">Save template</button></div></form></Modal>}
