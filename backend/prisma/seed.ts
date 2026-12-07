@@ -63,6 +63,30 @@ async function main() {
     },
   });
 
+  const velvetAnniversaryHtml = readFileSync(join(__dirname, 'templates', 'anniversary-velvet.html'), 'utf8');
+  await prisma.invitationTemplate.upsert({
+    where: { id: 'seed-anniversary-velvet' },
+    update: {
+      name: 'Velvet Anniversary',
+      category: 'ANNIVERSARY',
+      renderer: 'anniversary-velvet-html',
+      description: 'A romantic velvet anniversary invitation with a 3D photo carousel, motion effects, event details, and an interactive invitation card.',
+      previewImage: '/images/Velvet%20Anniversary.jpg',
+      config: { templateMode: 'html', htmlCode: velvetAnniversaryHtml },
+      active: true,
+    },
+    create: {
+      id: 'seed-anniversary-velvet',
+      name: 'Velvet Anniversary',
+      category: 'ANNIVERSARY',
+      renderer: 'anniversary-velvet-html',
+      description: 'A romantic velvet anniversary invitation with a 3D photo carousel, motion effects, event details, and an interactive invitation card.',
+      previewImage: '/images/Velvet%20Anniversary.jpg',
+      config: { templateMode: 'html', htmlCode: velvetAnniversaryHtml },
+      active: true,
+    },
+  });
+
   const event = await prisma.event.upsert({
     where: { slug: 'alice-wedding' },
     update: {},
