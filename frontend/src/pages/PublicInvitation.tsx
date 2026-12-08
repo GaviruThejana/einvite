@@ -725,7 +725,7 @@ function Wedding({ e, slug }: { e: Invitation; slug: string }) {
   } as CSSProperties;
 
   return (
-    <section className="tamil-wedding" style={style}>
+    <section className={`tamil-wedding${previewMode ? ' is-preview' : ''}${isPremiumWedding ? ' is-premium' : ''}`} style={style}>
       <style>{`
         .tamil-wedding,.tamil-wedding *{box-sizing:border-box}.tamil-wedding{position:relative;z-index:10;width:100%;min-width:0;color:#fff8eb;font-family:Georgia,"Times New Roman",serif}
         .tamil-wedding:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.04;background-image:repeating-linear-gradient(0deg,rgba(255,248,235,.5) 0 1px,transparent 1px 3px),repeating-linear-gradient(90deg,rgba(255,248,235,.5) 0 1px,transparent 1px 3px)}
@@ -733,6 +733,9 @@ function Wedding({ e, slug }: { e: Invitation; slug: string }) {
         .tamil-pill{pointer-events:auto;display:inline-flex;min-height:40px;align-items:center;gap:7px;padding:9px 14px;border:1px solid color-mix(in srgb,var(--wedding-accent),transparent 20%);border-radius:999px;background:rgba(20,4,7,.9);color:var(--wedding-highlight);font:700 12px/1.2 system-ui,sans-serif;cursor:pointer;backdrop-filter:blur(8px);box-shadow:0 10px 24px rgba(0,0,0,.55)}
         .tamil-pill:hover{background:rgba(56,10,18,.97)}.tamil-pill:focus-visible,.tamil-action:focus-visible,.tamil-rsvp:focus-visible,.tamil-close:focus-visible{outline:3px solid var(--wedding-highlight);outline-offset:3px}
         .tamil-stage{position:relative;z-index:10;min-height:calc(100dvh - 96px);width:100%;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:48px 16px 8px;gap:10px;perspective:2200px}
+        .tamil-wedding.is-premium .tamil-stage{justify-content:flex-start;padding:clamp(12px,2.5dvh,24px) 16px 16px}
+        .tamil-wedding.is-preview.is-premium .tamil-stage{height:auto;min-height:0;padding:8px 8px 12px}
+        .tamil-wedding.is-preview.is-premium .tamil-book:not(.is-open){height:clamp(220px,36vh,320px)}
         .tamil-stage.is-open{justify-content:flex-start;padding-top:72px;padding-bottom:28px}
         .tamil-book{position:relative;width:min(380px,92vw);height:clamp(340px,52dvh,430px);display:flex;align-items:stretch;justify-content:center;transform-style:preserve-3d;transition:width .8s cubic-bezier(.22,1,.36,1),transform .25s ease-out}
         .tamil-book.is-open{height:auto;min-height:460px;align-items:stretch}
