@@ -16,10 +16,11 @@
             box-sizing: border-box;
         }
 
-        /* Lock vertical scroll until first video finishes */
+        /* Lock vertical scroll until first video finishes; reveal a single page flow afterwards. */
         body, html {
             width: 100%;
             min-height: 100%;
+            overflow-x: hidden;
             overflow: hidden;
             background-color: #090605;
             font-family: 'Plus Jakarta Sans', sans-serif;
@@ -244,8 +245,8 @@
             display: none;
             flex-direction: column;
             align-items: center;
-            padding: clamp(24px, 8vh, 76px) 18px 90px;
-            gap: 28px;
+            padding: clamp(22px, 4vh, 46px) 18px 56px;
+            gap: clamp(16px, 2.5vh, 24px);
             opacity: 0;
             transform: translateY(28px);
             transition: opacity 0.9s ease, transform 0.9s ease;
@@ -533,6 +534,7 @@
         }
 
         @media (max-width: 600px) {
+            #invitationContent { padding: 22px 12px 40px; gap: 16px; }
             .luxury-crest-btn {
                 width: 185px;
                 height: 185px;
@@ -695,7 +697,7 @@
     </main>
 
     <!-- Side mute/unmute button -->
-    <button id="muteBtn" onclick="toggleMute()" title="Mute / Unmute">🔊</button>
+    <button id="muteBtn" type="button" onclick="toggleMute()" title="Mute invitation video" aria-label="Mute invitation video" aria-pressed="false">🔊</button>
 
     <script>
         (() => {
@@ -726,6 +728,7 @@
             let rsvpRequestId = '';
             let templateRevision = '';
             let rsvpTimeout = 0;
+            let resizeFrame = 0;
             const EARLY_SWITCH_OFFSET = 0.25;
             const EARLY_LOOP_OFFSET = 0.12;
             const TEXT_FIELDS = {
@@ -739,6 +742,14 @@
 
             function text(value, fallback = '') {
                 return typeof value === 'string' || typeof value === 'number' ? String(value).trim() : fallback;
+            }
+            function reportContentHeight() {
+                if (window.parent === window || !templateRevision) return;
+                if (resizeFrame) cancelAnimationFrame(resizeFrame);
+                resizeFrame = requestAnimationFrame(() => {
+                    const height = Math.ceil(Math.max(document.documentElement.scrollHeight, document.body.scrollHeight, document.documentElement.offsetHeight, document.body.offsetHeight));
+                    if (Number.isFinite(height) && height > 0) window.parent.postMessage({ type: 'einvite:html-template-resize', revision: templateRevision, height }, '*');
+                });
             }
             function safeImageUrl(value) {
                 const candidate = text(value);
@@ -868,8 +879,9 @@
                     const url = safeMapUrl(state.mapUrl);
                     if (node.tagName === 'A') { if (url) { node.href = url; node.hidden = false; } else { node.removeAttribute('href'); node.hidden = true; } }
                 });
-                if (Array.isArray(data.agenda) || typeof data.agenda === 'string' || Array.isArray(data.timeline) || typeof data.timeline === 'string') renderTimeline(data.agenda ?? data.timeline);
+                renderTimeline(data.agenda ?? data.timeline ?? DEFAULTS.agenda);
                 document.title = `${state.groomName} & ${state.brideName} · Luxury Kandyan Wedding`;
+                reportContentHeight();
             }
             window.updateWedding3Template = updateWedding3Template;
 
@@ -880,13 +892,17 @@
                 document.body.style.overflowY = 'auto';
                 bgVignette.classList.add('visible');
                 invitationContent.style.display = 'flex';
-                requestAnimationFrame(() => invitationContent.classList.add('loaded'));
+                requestAnimationFrame(() => {
+                    invitationContent.classList.add('loaded');
+                    reportContentHeight();
+                    requestAnimationFrame(reportContentHeight);
+                });
             }
             function switchToVideo2(revealAfterSwitch = false) {
                 if (switched) { if (revealAfterSwitch) revealInvitationDetails(); return; }
                 switched = true;
                 video2.muted = isMuted;
-                video2.currentTime = 0;
+                video2.currentTime = EARLY_LOOP_OFFSET;
                 video2.play().then(() => {
                     video2.classList.add('visible');
                     video1.style.opacity = '0';
@@ -901,7 +917,7 @@
             }
             function monitorVideos() {
                 if (!switched && Number.isFinite(video1.duration) && !video1.paused && video1.duration - video1.currentTime <= EARLY_SWITCH_OFFSET) switchToVideo2();
-                if (switched && Number.isFinite(video2.duration) && !video2.paused && video2.duration - video2.currentTime <= EARLY_LOOP_OFFSET) video2.currentTime = 0;
+                if (switched && Number.isFinite(video2.duration) && !video2.paused && video2.duration - video2.currentTime <= EARLY_LOOP_OFFSET) video2.currentTime = EARLY_LOOP_OFFSET;
                 rafId = requestAnimationFrame(monitorVideos);
             }
             function startInvitation() {
@@ -924,9 +940,12 @@
             window.addEventListener('pagehide', () => { if (rafId) cancelAnimationFrame(rafId); clearTimeout(rsvpTimeout); });
             function toggleMute() {
                 isMuted = !isMuted;
-                (switched ? video2 : video1).muted = isMuted;
+                video1.muted = isMuted;
+                video2.muted = isMuted;
                 muteBtn.textContent = isMuted ? '🔇' : '🔊';
                 muteBtn.setAttribute('aria-label', isMuted ? 'Unmute invitation video' : 'Mute invitation video');
+                muteBtn.setAttribute('title', isMuted ? 'Unmute invitation video' : 'Mute invitation video');
+                muteBtn.setAttribute('aria-pressed', String(isMuted));
             }
             window.toggleMute = toggleMute;
 
@@ -979,6 +998,15 @@
                 templateRevision = text(event.data.revision, templateRevision);
                 updateWedding3Template(event.data.eventPreview || event.data.data || {});
             });
+            window.addEventListener('resize', reportContentHeight);
+            window.addEventListener('load', reportContentHeight);
+            document.addEventListener('transitionend', reportContentHeight, true);
+            if ('ResizeObserver' in window) {
+                const contentObserver = new ResizeObserver(reportContentHeight);
+                contentObserver.observe(document.documentElement);
+                contentObserver.observe(document.body);
+                contentObserver.observe(invitationContent);
+            }
             document.addEventListener('input', event => {
                 const node = event.target;
                 if (!(node instanceof HTMLInputElement || node instanceof HTMLTextAreaElement || node instanceof HTMLSelectElement)) return;

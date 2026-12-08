@@ -1717,7 +1717,7 @@ function ConfiguredHtmlInvitationPage({ invitation, htmlCode }: { invitation: In
   const scrollToRsvp = () => document.getElementById('einvite-rsvp')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   const usesEmbeddedTemplateRsvp = ['seed-wedding-luxury-kandyan', 'seed-wedding-western'].includes(invitation.template.id);
   return <Shell bg="bg-[#080407]">
-    <HtmlTemplatePreview htmlCode={htmlCode} eventPreview={eventPreview} rsvpHref="#einvite-rsvp" publicView title={`${invitation.title} invitation`} onRsvpRequest={scrollToRsvp} onRsvpSubmit={usesEmbeddedTemplateRsvp ? async payload => { await submitRsvp(invitation.slug, payload); } : undefined} />
+    <HtmlTemplatePreview key={`${invitation.template.id}:${invitation.slug}`} htmlCode={htmlCode} eventPreview={eventPreview} rsvpHref="#einvite-rsvp" publicView title={`${invitation.title} invitation`} onRsvpRequest={scrollToRsvp} onRsvpSubmit={usesEmbeddedTemplateRsvp ? async payload => { await submitRsvp(invitation.slug, payload); } : undefined} />
     {!usesEmbeddedTemplateRsvp && <div id="einvite-rsvp" className="mx-auto mt-8 max-w-2xl scroll-mt-6 rounded-2xl border border-[#e6b44c]/50 bg-[#130d10] p-4 sm:p-7">
       <Rsvp slug={invitation.slug} accent={accentOf(invitation)} />
     </div>}

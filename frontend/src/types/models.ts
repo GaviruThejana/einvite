@@ -33,7 +33,7 @@ export type EventItem = {
   customerId: string;
   templateId: string;
   data: EventData;
-  template: { id: string; name: string; category: string; renderer: string };
+  template: { id: string; name: string; category: string; renderer: string; previewImage?: string | null; config?: Record<string, unknown> | string | null };
   _count?: { rsvps: number };
 };
 
@@ -51,7 +51,7 @@ export type Guest = {
 };
 
 export type Customer = { id: string; name: string; email: string; active: boolean };
-export type Template = { id: string; name: string; category: string; renderer: string; active: boolean; description?: string | null; previewImage?: string | null; config?: Record<string, unknown> | null; _count?: { events: number } };
+export type Template = { id: string; name: string; category: string; renderer: string; active: boolean; description?: string | null; previewImage?: string | null; config?: Record<string, unknown> | string | null; _count?: { events: number } };
 
 export type EventDraft = {
   customerId: string;

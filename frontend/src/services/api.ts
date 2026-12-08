@@ -1,7 +1,12 @@
 import axios from 'axios';
 
 export const API = (import.meta.env.VITE_API_URL || 'http://localhost:3000').replace(/\/+$/, '');
-export const media = (url?: string) => (url && url.startsWith('/') && !url.startsWith('/images/') && !url.startsWith('/wedding_3/') && !url.startsWith('/weeding2/') ? API + url : url);
+const FRONTEND_MEDIA_PREFIXES = ['/images/', '/wedding_3/', '/weeding2/'];
+export const media = (url?: string) => {
+  if (!url || /^(?:https?:|data:|blob:|\/\/)/i.test(url)) return url;
+  if (!url.startsWith('/')) return url;
+  return FRONTEND_MEDIA_PREFIXES.some(prefix => url.startsWith(prefix)) ? url : `${API}${url}`;
+};
 export const api = axios.create({ baseURL: API });
 
 api.interceptors.request.use(config => {
