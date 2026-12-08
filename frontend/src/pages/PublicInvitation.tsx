@@ -1645,7 +1645,7 @@ function ConfiguredInvitationPage({ invitation, config }: { invitation: Invitati
     agenda: Array.isArray(data.agenda) ? data.agenda.map(str).filter(Boolean).join(', ') : str(data.agenda) || undefined,
     age: str(data.age),
     years: str(data.years),
-    imageUrl: str(data.imageUrl) ? media(str(data.imageUrl)) : invitation.template.id === 'seed-wedding-luxury-kandyan' ? '' : invitation.template.previewImage ? media(invitation.template.previewImage) : undefined,
+    imageUrl: str(data.imageUrl) ? media(str(data.imageUrl)) : ['seed-wedding-luxury-kandyan', 'seed-wedding-western'].includes(invitation.template.id) ? '' : invitation.template.previewImage ? media(invitation.template.previewImage) : undefined,
     videoUrl: str(data.videoUrl) ? media(str(data.videoUrl)) : undefined,
     arrivalTime: str(data.arrivalTime || data.arrival_time),
     ceremonyTime: str(data.ceremonyTime || data.ceremony_time),
@@ -1686,7 +1686,7 @@ function ConfiguredHtmlInvitationPage({ invitation, htmlCode }: { invitation: In
     agenda: Array.isArray(data.agenda) ? data.agenda.map(str).filter(Boolean).join(', ') : str(data.agenda) || undefined,
     age: str(data.age),
     years: str(data.years),
-    imageUrl: str(data.imageUrl) ? media(str(data.imageUrl)) : invitation.template.id === 'seed-wedding-luxury-kandyan' ? '' : invitation.template.previewImage ? media(invitation.template.previewImage) : undefined,
+    imageUrl: str(data.imageUrl) ? media(str(data.imageUrl)) : ['seed-wedding-luxury-kandyan', 'seed-wedding-western'].includes(invitation.template.id) ? '' : invitation.template.previewImage ? media(invitation.template.previewImage) : undefined,
     videoUrl: str(data.videoUrl) ? media(str(data.videoUrl)) : undefined,
     arrivalTime: str(data.arrivalTime || data.arrival_time),
     ceremonyTime: str(data.ceremonyTime || data.ceremony_time),
@@ -1698,10 +1698,10 @@ function ConfiguredHtmlInvitationPage({ invitation, htmlCode }: { invitation: In
     gallery: Array.isArray(data.gallery) ? data.gallery.filter((url): url is string => typeof url === 'string' && Boolean(url)).slice(0, 8).map(media) : [],
   };
   const scrollToRsvp = () => document.getElementById('einvite-rsvp')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  const usesEmbeddedKandyanRsvp = invitation.template.id === 'seed-wedding-luxury-kandyan';
+  const usesEmbeddedTemplateRsvp = ['seed-wedding-luxury-kandyan', 'seed-wedding-western'].includes(invitation.template.id);
   return <Shell bg="bg-[#080407]">
-    <HtmlTemplatePreview htmlCode={htmlCode} eventPreview={eventPreview} rsvpHref="#einvite-rsvp" publicView title={`${invitation.title} invitation`} onRsvpRequest={scrollToRsvp} onRsvpSubmit={usesEmbeddedKandyanRsvp ? async payload => { await submitRsvp(invitation.slug, payload); } : undefined} />
-    {!usesEmbeddedKandyanRsvp && <div id="einvite-rsvp" className="mx-auto mt-8 max-w-2xl scroll-mt-6 rounded-2xl border border-[#e6b44c]/50 bg-[#130d10] p-4 sm:p-7">
+    <HtmlTemplatePreview htmlCode={htmlCode} eventPreview={eventPreview} rsvpHref="#einvite-rsvp" publicView title={`${invitation.title} invitation`} onRsvpRequest={scrollToRsvp} onRsvpSubmit={usesEmbeddedTemplateRsvp ? async payload => { await submitRsvp(invitation.slug, payload); } : undefined} />
+    {!usesEmbeddedTemplateRsvp && <div id="einvite-rsvp" className="mx-auto mt-8 max-w-2xl scroll-mt-6 rounded-2xl border border-[#e6b44c]/50 bg-[#130d10] p-4 sm:p-7">
       <Rsvp slug={invitation.slug} accent={accentOf(invitation)} />
     </div>}
     <EventMusic src={media(str(data.musicUrl))} title={invitation.title} />

@@ -1,7 +1,7 @@
 import axios from 'axios';
 
 export const API = (import.meta.env.VITE_API_URL || 'http://localhost:3000').replace(/\/+$/, '');
-export const media = (url?: string) => (url && url.startsWith('/') && !url.startsWith('/images/') && !url.startsWith('/wedding_3/') ? API + url : url);
+export const media = (url?: string) => (url && url.startsWith('/') && !url.startsWith('/images/') && !url.startsWith('/wedding_3/') && !url.startsWith('/weeding2/') ? API + url : url);
 export const api = axios.create({ baseURL: API });
 
 api.interceptors.request.use(config => {

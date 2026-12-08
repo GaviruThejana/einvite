@@ -1,0 +1,2883 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <base href="/weeding2/" />
+    <meta name="theme-color" content="#070e0c" />
+    <meta
+      name="description"
+      content="The wedding invitation of Amelia and Daniel."
+    />
+    <title>Amelia &amp; Daniel — The Wedding Celebration</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Jost:wght@300;400;500&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --bg-ink: #070e0c;
+        --emerald-deep: #123a2e;
+        --gold-bright: #e3c992;
+
+        --ivory: #f4efe5;
+        --paper: #fffdf8;
+        --paper-deep: #e9deca;
+        --champagne: #cfb88d;
+        --gold: #a1804d;
+        --gold-pale: #e5d4b1;
+        --sage: #78816c;
+        --sage-deep: #4e5948;
+        --espresso: #342c25;
+        --muted: #817567;
+        --error: #9b2c2c;
+        --line: rgba(148, 116, 69, 0.25);
+        --display: "Iowan Old Style", "Baskerville", "Times New Roman", serif;
+        --sans: "Avenir Next", "Helvetica Neue", Arial, sans-serif;
+        --ease: cubic-bezier(0.22, 0.8, 0.2, 1);
+        --ease-luxe: cubic-bezier(0.16, 1, 0.3, 1);
+
+        --hero-scroll: 0;
+        --story-scroll: 0;
+        --venue-scroll: 0;
+        --dress-scroll: 0;
+
+        /* Adjust seal/coin position (%) over video frame if needed */
+        --seal-top: 50%;
+        --seal-left: 50%;
+        --seal-size: clamp(96px, 18vw, 150px);
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      html {
+        scroll-behavior: smooth;
+        scroll-padding-top: 84px;
+      }
+
+      body {
+        margin: 0;
+        overflow-x: hidden;
+        overflow-y: auto;
+        background: var(--ivory);
+        color: var(--espresso);
+        font-family: var(--sans);
+        -webkit-font-smoothing: antialiased;
+      }
+
+      body.locked {
+        overflow: hidden;
+      }
+
+      button,
+      input,
+      select,
+      textarea {
+        color: inherit;
+        font: inherit;
+      }
+
+      button,
+      a {
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      a {
+        color: inherit;
+        text-decoration: none;
+      }
+
+      button {
+        cursor: pointer;
+      }
+
+      ::selection {
+        background: var(--champagne);
+        color: var(--espresso);
+      }
+
+      /* =========================================================
+         0. PRE-VIDEO INVISIBLE COIN TAP GATE + INTRO VIDEO
+         ========================================================= */
+      .video-stage {
+        position: fixed;
+        z-index: 250;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        background: radial-gradient(
+          circle at 50% 45%,
+          rgba(18, 58, 46, 0.35),
+          var(--bg-ink) 75%
+        );
+        overflow: hidden;
+        transition:
+          opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1),
+          visibility 0.9s ease;
+      }
+
+      .video-stage.is-finished {
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+      }
+
+      .video-stage video {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+        background: var(--bg-ink);
+      }
+
+      .tap-gate {
+        position: absolute;
+        inset: 0;
+        z-index: 10;
+        background: transparent;
+        pointer-events: none;
+        transition:
+          opacity 0.5s cubic-bezier(0.22, 1, 0.36, 1),
+          visibility 0.5s ease;
+      }
+
+      .tap-gate.is-hidden {
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+      }
+
+      .tap-btn {
+        position: absolute;
+        top: var(--seal-top);
+        left: var(--seal-left);
+        width: var(--seal-size);
+        height: var(--seal-size);
+        transform: translate(-50%, -50%);
+        appearance: none;
+        -webkit-appearance: none;
+        border: 0;
+        padding: 0;
+        margin: 0;
+        border-radius: 50%;
+        background: transparent;
+        color: transparent;
+        box-shadow: none;
+        outline: none;
+        cursor: pointer;
+        pointer-events: auto;
+        touch-action: manipulation;
+      }
+
+      .tap-btn:hover,
+      .tap-btn:active,
+      .tap-btn:focus,
+      .tap-btn:focus-visible {
+        background: transparent;
+        color: transparent;
+        box-shadow: none;
+        outline: none;
+      }
+
+      .skip-video-btn {
+        position: fixed;
+        right: 1.25rem;
+        bottom: 1.25rem;
+        z-index: 260;
+        appearance: none;
+        border: 1px solid rgba(201, 169, 106, 0.45);
+        background: rgba(11, 21, 18, 0.75);
+        color: #f5efe3;
+        padding: 0.5rem 1rem;
+        border-radius: 999px;
+        font-family: "Jost", sans-serif;
+        font-size: 0.72rem;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        cursor: pointer;
+        opacity: 0;
+        pointer-events: none;
+        backdrop-filter: blur(8px);
+        transition: opacity 0.35s ease, border-color 0.3s ease;
+      }
+
+      .skip-video-btn.is-visible {
+        opacity: 0.85;
+        pointer-events: auto;
+      }
+
+      .skip-video-btn:hover {
+        opacity: 1;
+        border-color: var(--gold-bright);
+      }
+
+      /* =========================================================
+         SHARED EDITORIAL STYLES & 3D SEGMENT REVEALS
+         ========================================================= */
+      .grain {
+        position: fixed;
+        z-index: 200;
+        inset: 0;
+        pointer-events: none;
+        opacity: 0.15;
+        mix-blend-mode: multiply;
+        background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.72' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.22'/%3E%3C/svg%3E");
+      }
+
+      .eyebrow {
+        color: var(--gold);
+        font-size: 0.65rem;
+        font-weight: 600;
+        letter-spacing: 0.36em;
+        line-height: 1.5;
+        text-transform: uppercase;
+      }
+
+      .section {
+        position: relative;
+        overflow: clip;
+        padding: clamp(6rem, 11vw, 10rem) clamp(1.25rem, 7vw, 7rem);
+        perspective: 1400px;
+      }
+
+      .shell {
+        width: min(1120px, 100%);
+        margin: 0 auto;
+        transform-style: preserve-3d;
+      }
+
+      .section-head {
+        max-width: 700px;
+        margin: 0 auto clamp(3.5rem, 7vw, 6rem);
+        text-align: center;
+        transform-style: preserve-3d;
+      }
+
+      .section-head h2 {
+        margin: 0.7rem 0 1rem;
+        font: italic clamp(3rem, 7vw, 6.5rem) / 0.96 var(--display);
+        letter-spacing: -0.045em;
+      }
+
+      .section-head p {
+        max-width: 510px;
+        margin: 1.4rem auto 0;
+        color: var(--muted);
+        font: 0.82rem/2 var(--sans);
+      }
+
+      .rule {
+        display: flex;
+        align-items: center;
+        width: 118px;
+        margin: 1.5rem auto;
+        color: var(--gold);
+        gap: 10px;
+      }
+
+      .rule::before,
+      .rule::after {
+        width: 100%;
+        height: 1px;
+        content: "";
+        background: var(--champagne);
+      }
+
+      .rule span {
+        font-family: var(--display);
+        font-size: 1rem;
+      }
+
+      .reveal-3d {
+        opacity: 0;
+        transform: translate3d(0, 36px, -90px) rotateX(6deg);
+        transform-style: preserve-3d;
+        transition:
+          opacity 0.9s var(--ease-luxe),
+          transform 1s var(--ease-luxe);
+      }
+
+      .reveal-3d.is-visible {
+        opacity: 1;
+        transform: translate3d(0, 0, 0) rotateX(0deg);
+      }
+
+      /* =========================================================
+         1. NAVIGATION + HERO
+         ========================================================= */
+      .nav {
+        position: sticky;
+        z-index: 40;
+        top: 0;
+        right: 0;
+        left: 0;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        height: 82px;
+        padding: 0 clamp(1.25rem, 6vw, 6rem);
+        border-bottom: 1px solid rgba(161, 128, 77, 0.18);
+        background: rgba(244, 239, 229, 0.86);
+        backdrop-filter: blur(18px);
+      }
+
+      .brand {
+        color: var(--gold);
+        font: italic 1.4rem var(--display);
+      }
+
+      .nav-links {
+        display: flex;
+        align-items: center;
+        gap: clamp(1rem, 3vw, 2.8rem);
+      }
+
+      .nav-links a,
+      .nav-rsvp {
+        position: relative;
+        color: var(--muted);
+        font-size: 0.59rem;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+      }
+
+      .nav-links a::after {
+        position: absolute;
+        right: 0;
+        bottom: -8px;
+        left: 0;
+        height: 1px;
+        content: "";
+        background: var(--gold);
+        transform: scaleX(0);
+        transition: transform 0.4s var(--ease);
+      }
+
+      .nav-links a:hover::after,
+      .nav-links a.active::after {
+        transform: scaleX(1);
+      }
+
+      .nav-rsvp {
+        padding: 0.75rem 1.25rem;
+        border: 1px solid var(--gold);
+        color: var(--gold);
+        transition:
+          background 0.35s ease,
+          color 0.35s ease;
+      }
+
+      .nav-rsvp:hover {
+        background: var(--gold);
+        color: white;
+      }
+
+      .hero {
+        position: relative;
+        display: grid;
+        min-height: 100svh;
+        padding: 8rem 1.5rem 5rem;
+        place-items: center;
+        overflow: hidden;
+        perspective: 1400px;
+        background:
+          radial-gradient(circle at 50% 42%, rgba(255, 255, 255, 0.95), transparent 37%),
+          linear-gradient(145deg, #f4eee3, #ece2d2);
+      }
+
+      .hero::after {
+        position: absolute;
+        inset: 10% 9%;
+        border: 1px solid rgba(161, 128, 77, 0.19);
+        content: "";
+        pointer-events: none;
+        transform: translateZ(calc(var(--hero-scroll) * -40px));
+      }
+
+      .hero-orbit {
+        position: absolute;
+        width: min(72vw, 760px);
+        aspect-ratio: 1;
+        border: 1px solid rgba(161, 128, 77, 0.16);
+        border-radius: 50%;
+        box-shadow:
+          0 0 0 40px rgba(255, 255, 255, 0.13),
+          0 0 0 100px rgba(255, 255, 255, 0.09);
+        transform:
+          translate3d(0, calc(var(--hero-scroll) * -55px), -80px)
+          rotate3d(1, 1, 0, calc(var(--hero-scroll) * 18deg))
+          scale(calc(1 + var(--hero-scroll) * 0.08));
+        will-change: transform;
+      }
+
+      .botanical {
+        position: absolute;
+        width: min(32vw, 380px);
+        color: var(--sage);
+        opacity: 0.25;
+        filter: drop-shadow(0 22px 22px rgba(45, 55, 40, 0.16));
+        will-change: transform;
+      }
+
+      .botanical.left {
+        bottom: -3%;
+        left: -5%;
+        transform:
+          translate3d(calc(var(--hero-scroll) * -28px), calc(var(--hero-scroll) * -45px), 40px)
+          rotate(calc(var(--hero-scroll) * -12deg));
+      }
+
+      .botanical.right {
+        top: 10%;
+        right: -5%;
+        rotate: 174deg;
+        transform:
+          translate3d(calc(var(--hero-scroll) * 28px), calc(var(--hero-scroll) * 45px), 40px)
+          rotate(calc(var(--hero-scroll) * 12deg));
+      }
+
+      .hero-content {
+        position: relative;
+        z-index: 3;
+        width: min(900px, 100%);
+        text-align: center;
+        transform-style: preserve-3d;
+        will-change: transform;
+        transition: transform 0.18s ease-out;
+      }
+
+      .hero-content .eyebrow {
+        transform: translate3d(0, calc(var(--hero-scroll) * -20px), 55px);
+      }
+
+      .hero h1 {
+        margin: clamp(1.7rem, 4vw, 3rem) 0;
+        color: #584735;
+        font: italic clamp(5rem, 13vw, 10.5rem) / 0.69 var(--display);
+        letter-spacing: -0.065em;
+        text-shadow: 0 18px 30px rgba(89, 67, 40, 0.08);
+        transform:
+          translate3d(0, calc(var(--hero-scroll) * -42px), calc(80px + var(--hero-scroll) * 90px))
+          rotateX(calc(var(--hero-scroll) * 10deg));
+      }
+
+      .hero h1 span {
+        display: block;
+        margin: 0.42em 0;
+        color: var(--champagne);
+        font-size: 0.39em;
+        letter-spacing: 0;
+      }
+
+      .hero-meta {
+        color: var(--muted);
+        font-size: 0.62rem;
+        letter-spacing: 0.35em;
+        line-height: 2.2;
+        text-transform: uppercase;
+        transform: translate3d(0, calc(var(--hero-scroll) * -28px), 45px);
+      }
+
+      .hero-date {
+        margin-top: 1rem;
+        color: var(--gold);
+        font: 1.25rem var(--display);
+        letter-spacing: 0.35em;
+        transform: translate3d(0, calc(var(--hero-scroll) * -18px), 35px);
+      }
+
+      .scroll-cue {
+        position: absolute;
+        z-index: 5;
+        bottom: 1.5rem;
+        left: 50%;
+        display: flex;
+        align-items: center;
+        transform: translateX(-50%);
+        color: var(--muted);
+        font-size: 0.53rem;
+        letter-spacing: 0.27em;
+        text-transform: uppercase;
+        gap: 0.8rem;
+      }
+
+      .scroll-cue i {
+        display: block;
+        width: 45px;
+        height: 1px;
+        overflow: hidden;
+        background: rgba(161, 128, 77, 0.25);
+      }
+
+      .scroll-cue i::after {
+        display: block;
+        width: 50%;
+        height: 100%;
+        content: "";
+        background: var(--gold);
+        animation: cue 2s ease-in-out infinite;
+      }
+
+      @keyframes cue {
+        from {
+          transform: translateX(-110%);
+        }
+        to {
+          transform: translateX(220%);
+        }
+      }
+
+      /* =========================================================
+         2. STORY
+         ========================================================= */
+      .story-section {
+        background: var(--paper);
+      }
+
+      .story-layout {
+        display: grid;
+        align-items: center;
+        grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+        gap: clamp(3rem, 9vw, 8rem);
+        perspective: 1400px;
+        transform-style: preserve-3d;
+      }
+
+      .photo-card {
+        position: relative;
+        padding: 12px;
+        aspect-ratio: 4 / 5;
+        border: 1px solid #d5c29f;
+        background: #eee3d2;
+        box-shadow:
+          0 40px 70px rgba(71, 53, 31, 0.16),
+          0 7px 0 #dfd0b8;
+        transform-style: preserve-3d;
+        will-change: transform;
+        transform:
+          translate3d(0, calc((var(--story-scroll) - 0.5) * -28px), 45px)
+          rotateY(calc((var(--story-scroll) - 0.5) * 14deg))
+          rotateX(calc((0.5 - var(--story-scroll)) * 6deg));
+        transition: transform 0.22s ease-out;
+      }
+
+      .photo-card::before {
+        position: absolute;
+        z-index: -1;
+        inset: 8% -8% -8% 8%;
+        border: 1px solid rgba(161, 128, 77, 0.33);
+        content: "";
+        transform: translateZ(-28px);
+      }
+
+      .photo-placeholder {
+        position: relative;
+        display: grid;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        place-items: center;
+        background:
+          linear-gradient(rgba(52, 44, 37, 0.08), rgba(52, 44, 37, 0.15)),
+          radial-gradient(circle at 50% 34%, #f5ead9 0 12%, transparent 12.5%),
+          radial-gradient(ellipse at 50% 78%, #8a8f79 0 28%, transparent 28.5%),
+          linear-gradient(150deg, #cbb99c, #efe5d4 50%, #aeb29a);
+        color: white;
+        isolation: isolate;
+      }
+
+      .photo-placeholder > img {
+        position: absolute;
+        z-index: 1;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transform: scale(1.06) translateY(calc((var(--story-scroll) - 0.5) * 22px));
+        transition: transform 0.25s ease-out;
+      }
+
+      .photo-placeholder::after {
+        position: absolute;
+        inset: 18px;
+        border: 1px solid rgba(255, 255, 255, 0.48);
+        content: "";
+        transform: translateZ(16px);
+      }
+
+      .placeholder-copy {
+        z-index: 2;
+        padding: 0.7rem 1rem;
+        background: rgba(52, 44, 37, 0.42);
+        font-size: 0.56rem;
+        letter-spacing: 0.28em;
+        text-transform: uppercase;
+        backdrop-filter: blur(6px);
+        transform: translateZ(26px);
+      }
+
+      .story-copy {
+        transform-style: preserve-3d;
+        will-change: transform;
+        transform:
+          translate3d(0, calc((var(--story-scroll) - 0.5) * 22px), 25px)
+          rotateY(calc((0.5 - var(--story-scroll)) * 5deg));
+        transition: transform 0.22s ease-out;
+      }
+
+      .story-copy h3 {
+        margin: 1rem 0 2rem;
+        font: italic clamp(2.8rem, 5.4vw, 5rem) / 1 var(--display);
+        letter-spacing: -0.04em;
+        transform: translateZ(18px);
+      }
+
+      .story-copy p {
+        max-width: 520px;
+        margin: 0 0 1.4rem;
+        color: var(--muted);
+        font: 0.82rem/2.05 var(--sans);
+      }
+
+      .signature {
+        margin-top: 2.5rem;
+        color: var(--gold);
+        font: italic 1.8rem var(--display);
+        transform: translateZ(14px);
+      }
+
+      /* =========================================================
+         3. COUNTDOWN
+         ========================================================= */
+      .countdown-section {
+        background:
+          radial-gradient(circle at 50% 50%, rgba(207, 184, 141, 0.12), transparent 45%),
+          #4d463b;
+        color: #fffaf1;
+      }
+
+      .countdown-section .section-head {
+        margin-bottom: 0;
+      }
+
+      .countdown-section .section-head h2 {
+        color: #fffaf1;
+      }
+
+      .countdown-section .eyebrow {
+        color: var(--gold-pale);
+      }
+
+      .countdown {
+        display: grid;
+        width: min(740px, 100%);
+        margin: 4rem auto 0;
+        grid-template-columns: repeat(4, 1fr);
+        perspective: 1100px;
+        transform-style: preserve-3d;
+      }
+
+      .time {
+        position: relative;
+        padding: 1.25rem 1rem;
+        text-align: center;
+        transform-style: preserve-3d;
+        transition: transform 0.45s var(--ease-luxe);
+      }
+
+      .time:hover {
+        transform: translate3d(0, -6px, 28px) rotateX(6deg);
+      }
+
+      .time + .time::before {
+        position: absolute;
+        top: 20%;
+        bottom: 20%;
+        left: 0;
+        width: 1px;
+        content: "";
+        background: rgba(229, 212, 177, 0.25);
+      }
+
+      .time strong {
+        display: block;
+        color: #efdbb4;
+        font: clamp(2.7rem, 6vw, 4.8rem) var(--display);
+        font-variant-numeric: tabular-nums;
+        transform: translateZ(20px);
+        transition: transform 0.35s var(--ease-luxe), color 0.35s ease;
+      }
+
+      .time strong.is-ticking {
+        transform: translate3d(0, -4px, 34px) rotateX(18deg);
+        color: #fff3d6;
+      }
+
+      .time span {
+        color: #cfc1aa;
+        font-size: 0.55rem;
+        letter-spacing: 0.28em;
+        text-transform: uppercase;
+        transform: translateZ(10px);
+      }
+
+      /* =========================================================
+         4. JOURNEY / THE DAY
+         ========================================================= */
+      .journey-section {
+        background: linear-gradient(145deg, #eee5d7, #faf7f0);
+      }
+
+      .journey-wrap {
+        display: grid;
+        grid-template-columns: 0.8fr 1.2fr;
+        gap: clamp(2rem, 7vw, 7rem);
+        perspective: 1400px;
+        transform-style: preserve-3d;
+      }
+
+      .course-nav {
+        position: relative;
+        align-self: center;
+        transform-style: preserve-3d;
+      }
+
+      .course-nav::before {
+        position: absolute;
+        top: 28px;
+        bottom: 28px;
+        left: 16px;
+        width: 1px;
+        content: "";
+        background: #d2c09f;
+      }
+
+      .course-button {
+        position: relative;
+        display: grid;
+        width: 100%;
+        min-height: 88px;
+        padding: 1rem 1rem 1rem 4rem;
+        border: 0;
+        background: transparent;
+        text-align: left;
+        grid-template-columns: 1fr auto;
+        transform-style: preserve-3d;
+        transition:
+          transform 0.45s var(--ease),
+          color 0.35s ease;
+      }
+
+      .course-button::before {
+        position: absolute;
+        z-index: 2;
+        top: 50%;
+        left: 10px;
+        display: grid;
+        width: 13px;
+        height: 13px;
+        transform: translateY(-50%) rotate(45deg);
+        border: 1px solid var(--gold);
+        background: var(--ivory);
+        content: "";
+        transition:
+          background 0.35s ease,
+          box-shadow 0.35s ease,
+          transform 0.35s ease;
+      }
+
+      .course-button:hover,
+      .course-button.active {
+        color: var(--gold);
+        transform: translate3d(10px, 0, 18px);
+      }
+
+      .course-button.active::before {
+        background: var(--gold);
+        box-shadow: 0 0 0 6px rgba(161, 128, 77, 0.12);
+        transform: translateY(-50%) rotate(135deg) scale(1.12);
+      }
+
+      .course-button small {
+        display: block;
+        margin-bottom: 0.45rem;
+        color: var(--muted);
+        font-size: 0.54rem;
+        letter-spacing: 0.25em;
+        text-transform: uppercase;
+      }
+
+      .course-button strong {
+        font: italic 1.7rem var(--display);
+      }
+
+      .course-button .course-number {
+        align-self: center;
+        color: var(--champagne);
+        font: 1rem var(--display);
+      }
+
+      .course-stage {
+        position: relative;
+        min-height: 500px;
+        transform-style: preserve-3d;
+        perspective: 1400px;
+      }
+
+      .course-panel {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        overflow: hidden;
+        flex-direction: column;
+        justify-content: flex-end;
+        padding: clamp(2rem, 6vw, 5rem);
+        border: 1px solid #d5c3a2;
+        background:
+          linear-gradient(to top, rgba(42, 36, 30, 0.82), rgba(42, 36, 30, 0.05) 70%),
+          radial-gradient(circle at 50% 34%, #e6d5b9 0 10%, transparent 10.5%),
+          linear-gradient(140deg, var(--panel-a), var(--panel-b));
+        color: white;
+        box-shadow: 0 35px 65px rgba(66, 49, 29, 0.18);
+        opacity: 0;
+        transform: rotateY(-12deg) rotateX(4deg) translate3d(36px, 24px, -110px);
+        transform-origin: left center;
+        pointer-events: none;
+        transition:
+          opacity 0.55s ease,
+          transform 0.85s var(--ease-luxe);
+      }
+
+      .course-panel.active {
+        z-index: 2;
+        opacity: 1;
+        transform: rotateY(0deg) rotateX(0deg) translate3d(0, 0, 42px);
+        pointer-events: auto;
+      }
+
+      .course-panel .eyebrow {
+        color: #ead8b4;
+      }
+
+      .course-panel h3 {
+        margin: 0.75rem 0;
+        font: italic clamp(2.7rem, 5vw, 4.6rem) / 1 var(--display);
+        transform: translateZ(20px);
+      }
+
+      .course-panel p {
+        max-width: 440px;
+        margin: 0;
+        color: rgba(255, 255, 255, 0.78);
+        font-size: 0.75rem;
+        line-height: 1.9;
+      }
+
+      .photo-note {
+        position: absolute;
+        top: 1.2rem;
+        right: 1.2rem;
+        padding: 0.6rem 0.8rem;
+        border: 1px solid rgba(255, 255, 255, 0.45);
+        background: rgba(52, 44, 37, 0.18);
+        font-size: 0.5rem;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        backdrop-filter: blur(8px);
+        transform: translateZ(24px);
+      }
+
+      /* =========================================================
+         5. VENUE
+         ========================================================= */
+      .venue-section {
+        background: #ded6c8;
+      }
+
+      .venue-card {
+        display: grid;
+        border: 1px solid #cbb995;
+        background: var(--paper);
+        box-shadow:
+          0 40px 80px rgba(58, 45, 28, 0.17),
+          0 8px 0 rgba(175, 149, 105, 0.18);
+        grid-template-columns: 1.08fr 0.92fr;
+        transform-style: preserve-3d;
+        will-change: transform;
+        transform:
+          translate3d(0, calc((var(--venue-scroll) - 0.5) * -20px), 30px)
+          rotateX(calc((0.5 - var(--venue-scroll)) * 7deg))
+          rotateY(calc((var(--venue-scroll) - 0.5) * -5deg));
+        transition: transform 0.22s ease-out;
+      }
+
+      .venue-photo {
+        position: relative;
+        min-height: 520px;
+        overflow: hidden;
+        background:
+          linear-gradient(to top, rgba(54, 47, 38, 0.3), transparent 55%),
+          radial-gradient(ellipse at 50% 75%, #6f7864 0 22%, transparent 22.5%),
+          linear-gradient(rgba(40, 45, 34, 0.12), rgba(40, 45, 34, 0.22)),
+          url("https://images.unsplash.com/photo-1519225421980-715cb0215aed?auto=format&fit=crop&w=1400&q=85")
+            center/cover no-repeat;
+        transform: scale(calc(1.03 + (var(--venue-scroll) - 0.5) * 0.06));
+        transition: transform 0.25s ease-out;
+      }
+
+      .venue-photo .placeholder-copy {
+        position: absolute;
+        bottom: 1.5rem;
+        left: 1.5rem;
+        color: white;
+      }
+
+      .venue-info {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        padding: clamp(2.5rem, 6vw, 5.5rem);
+        transform: translateZ(36px);
+      }
+
+      .venue-info h3 {
+        margin: 1rem 0 1.4rem;
+        font: italic clamp(2.8rem, 5vw, 4.5rem) / 0.98 var(--display);
+      }
+
+      .venue-info p {
+        margin: 0.4rem 0;
+        color: var(--muted);
+        font-size: 0.78rem;
+        line-height: 2;
+      }
+
+      .outline-button {
+        align-self: flex-start;
+        margin-top: 2rem;
+        padding: 0.9rem 1.4rem;
+        border: 1px solid var(--gold);
+        background: transparent;
+        color: var(--gold);
+        font-size: 0.57rem;
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        transition:
+          color 0.35s ease,
+          background 0.35s ease,
+          transform 0.35s var(--ease);
+      }
+
+      .outline-button:hover {
+        background: var(--gold);
+        color: white;
+        transform: translate3d(0, -3px, 16px);
+      }
+
+      /* =========================================================
+         6. GALLERY + LIGHTBOX
+         ========================================================= */
+      .gallery-section {
+        background: var(--paper);
+      }
+
+      .gallery-grid {
+        display: grid;
+        grid-template-columns: 1.1fr 0.9fr 1.1fr;
+        grid-template-rows: 260px 260px;
+        gap: 1rem;
+        perspective: 1300px;
+        transform-style: preserve-3d;
+      }
+
+      .gallery-item {
+        position: relative;
+        overflow: hidden;
+        padding: 0;
+        border: 1px solid #d5c3a2;
+        background: #d9cbb6;
+        color: white;
+        transform-style: preserve-3d;
+        opacity: 0;
+        transform: translate3d(0, 28px, -70px) rotateX(6deg);
+        transition:
+          opacity 0.75s var(--ease-luxe),
+          transform 0.75s var(--ease-luxe),
+          box-shadow 0.65s var(--ease-luxe);
+      }
+
+      .gallery-grid.is-visible .gallery-item {
+        opacity: 1;
+        transform: translate3d(0, 0, 0) rotateX(0deg);
+      }
+
+      .gallery-grid.is-visible .gallery-item:nth-child(2) {
+        transition-delay: 0.08s;
+      }
+      .gallery-grid.is-visible .gallery-item:nth-child(3) {
+        transition-delay: 0.16s;
+      }
+      .gallery-grid.is-visible .gallery-item:nth-child(4) {
+        transition-delay: 0.24s;
+      }
+
+      .gallery-item:first-child {
+        grid-row: span 2;
+      }
+
+      .gallery-item:nth-child(4) {
+        grid-column: span 2;
+      }
+
+      .gallery-visual {
+        position: absolute;
+        inset: 0;
+        background:
+          linear-gradient(to top, rgba(37, 31, 25, 0.55), transparent 55%),
+          var(--gallery-bg);
+        transition: transform 0.9s var(--ease-luxe);
+      }
+
+      .gallery-grid.is-visible .gallery-item:hover {
+        z-index: 3;
+        box-shadow: 0 30px 45px rgba(56, 43, 27, 0.18);
+        transform: translate3d(0, -10px, 48px) rotateX(3deg) rotateY(-2deg);
+      }
+
+      .gallery-item:hover .gallery-visual {
+        transform: scale(1.06);
+      }
+
+      .gallery-caption {
+        position: absolute;
+        z-index: 2;
+        right: 1.2rem;
+        bottom: 1.1rem;
+        left: 1.2rem;
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        text-align: left;
+        transform: translateZ(20px);
+      }
+
+      .gallery-caption small {
+        display: block;
+        margin-bottom: 0.35rem;
+        font-size: 0.48rem;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+      }
+
+      .gallery-caption strong {
+        font: italic 1.4rem var(--display);
+      }
+
+      .gallery-caption i {
+        display: grid;
+        width: 34px;
+        height: 34px;
+        place-items: center;
+        border: 1px solid rgba(255, 255, 255, 0.55);
+        border-radius: 50%;
+        font-style: normal;
+        transition: transform 0.35s var(--ease);
+      }
+
+      .gallery-item:hover i {
+        transform: rotate(45deg);
+      }
+
+      .lightbox {
+        position: fixed;
+        z-index: 300;
+        inset: 0;
+        display: grid;
+        visibility: hidden;
+        padding: clamp(1rem, 4vw, 3rem);
+        place-items: center;
+        background: rgba(30, 25, 20, 0.9);
+        opacity: 0;
+        perspective: 1400px;
+        backdrop-filter: blur(16px);
+        transition:
+          opacity 0.45s ease,
+          visibility 0.45s ease;
+      }
+
+      .lightbox.open {
+        visibility: visible;
+        opacity: 1;
+      }
+
+      .lightbox-dialog {
+        position: relative;
+        display: grid;
+        width: min(980px, 100%);
+        max-height: 88vh;
+        overflow: hidden;
+        border: 1px solid rgba(229, 212, 177, 0.45);
+        background: #e6d8c3;
+        box-shadow: 0 50px 100px rgba(0, 0, 0, 0.42);
+        grid-template-columns: 1.35fr 0.65fr;
+        opacity: 0;
+        transform: translate3d(0, 30px, -120px) rotateX(4deg);
+        transition:
+          transform 0.75s var(--ease-luxe),
+          opacity 0.45s ease;
+      }
+
+      .lightbox.open .lightbox-dialog {
+        opacity: 1;
+        transform: translate3d(0, 0, 0) rotateX(0);
+      }
+
+      .lightbox-art {
+        min-height: min(70vh, 680px);
+        background: var(--active-bg);
+      }
+
+      .lightbox-copy {
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-end;
+        padding: clamp(2rem, 5vw, 4rem);
+        background: var(--paper);
+      }
+
+      .lightbox-copy h3 {
+        margin: 0.6rem 0 1rem;
+        font: italic 2.8rem/1 var(--display);
+      }
+
+      .lightbox-copy p {
+        color: var(--muted);
+        font-size: 0.72rem;
+        line-height: 1.9;
+      }
+
+      .lightbox-close {
+        position: absolute;
+        z-index: 3;
+        top: 1rem;
+        right: 1rem;
+        display: grid;
+        width: 42px;
+        height: 42px;
+        padding: 0;
+        place-items: center;
+        border: 1px solid rgba(52, 44, 37, 0.25);
+        border-radius: 50%;
+        background: rgba(255, 253, 248, 0.8);
+        font-size: 1.4rem;
+        backdrop-filter: blur(8px);
+      }
+
+      /* =========================================================
+         7. DRESS CODE + RSVP SPECIFICATION FORM + FOOTER
+         ========================================================= */
+      .dress-section {
+        background: #e9e2d6;
+        text-align: center;
+      }
+
+      .palette {
+        display: flex;
+        justify-content: center;
+        margin-top: 3rem;
+        gap: clamp(0.7rem, 2vw, 1.5rem);
+        perspective: 1000px;
+        transform-style: preserve-3d;
+      }
+
+      .swatch {
+        position: relative;
+        width: clamp(52px, 8vw, 76px);
+        aspect-ratio: 1;
+        border: 5px solid rgba(255, 253, 248, 0.75);
+        border-radius: 50%;
+        background: var(--swatch);
+        box-shadow: 0 8px 18px rgba(60, 45, 26, 0.13);
+        transform: translate3d(0, calc((0.5 - var(--dress-scroll)) * 18px), calc(var(--dress-scroll) * 24px));
+        transition: transform 0.45s var(--ease-luxe);
+      }
+
+      .swatch:hover {
+        transform: translate3d(0, -12px, 36px) rotateY(14deg) rotate(6deg);
+      }
+
+      .swatch::after {
+        position: absolute;
+        top: calc(100% + 0.65rem);
+        left: 50%;
+        transform: translateX(-50%);
+        color: var(--muted);
+        font-size: 0.52rem;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        white-space: nowrap;
+        content: attr(data-label);
+      }
+
+      .rsvp-section {
+        background:
+          radial-gradient(circle at 50% 25%, rgba(207, 184, 141, 0.22), transparent 55%),
+          var(--paper);
+      }
+
+      .rsvp-card {
+        max-width: 780px;
+        margin: 0 auto;
+        padding: clamp(2rem, 6vw, 4.5rem);
+        border: 1px solid #d5c29f;
+        background: var(--ivory);
+        box-shadow: 0 35px 70px rgba(58, 45, 28, 0.12);
+        transform-style: preserve-3d;
+        transition: transform 0.65s var(--ease-luxe), box-shadow 0.65s var(--ease-luxe);
+      }
+
+      .rsvp-card.is-sealed {
+        transform: translate3d(0, -6px, 24px) rotateX(2deg);
+        box-shadow: 0 42px 80px rgba(78, 89, 72, 0.18);
+      }
+
+      .rsvp-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 1.4rem;
+      }
+
+      .field {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+      }
+
+      .field.full {
+        grid-column: span 2;
+      }
+
+      .field.is-hidden {
+        display: none;
+      }
+
+      .field label,
+      .field-group-label {
+        color: var(--gold);
+        font-size: 0.56rem;
+        font-weight: 600;
+        letter-spacing: 0.26em;
+        text-transform: uppercase;
+      }
+
+      .field-hint {
+        color: var(--muted);
+        font-size: 0.7rem;
+        line-height: 1.5;
+      }
+
+      .field-error {
+        min-height: 1.1em;
+        color: var(--error);
+        font-size: 0.72rem;
+        line-height: 1.4;
+      }
+
+      .field input,
+      .field select,
+      .field textarea {
+        width: 100%;
+        padding: 0.85rem 1rem;
+        border: 1px solid rgba(161, 128, 77, 0.35);
+        background: var(--paper);
+        font-size: 0.82rem;
+        transition: border-color 0.3s ease, transform 0.3s var(--ease);
+      }
+
+      .field input.invalid,
+      .field select.invalid,
+      .field textarea.invalid {
+        border-color: var(--error);
+      }
+
+      .field input:focus,
+      .field select:focus,
+      .field textarea:focus {
+        outline: none;
+        border-color: var(--gold);
+        transform: translateZ(8px);
+      }
+
+      .checkbox-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.75rem 1.25rem;
+        padding-top: 0.25rem;
+      }
+
+      .checkbox-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-size: 0.78rem;
+        color: var(--espresso);
+        cursor: pointer;
+      }
+
+      .checkbox-pill input[type="checkbox"] {
+        width: auto;
+        accent-color: var(--gold);
+      }
+
+      .party-list {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.75rem;
+      }
+
+      .rsvp-submit {
+        margin-top: 2rem;
+        width: 100%;
+        padding: 1rem 1.5rem;
+        border: 1px solid var(--gold);
+        background: var(--gold);
+        color: #fffdf8;
+        font-size: 0.62rem;
+        letter-spacing: 0.28em;
+        text-transform: uppercase;
+        transition:
+          background 0.35s ease,
+          color 0.35s ease,
+          transform 0.35s var(--ease);
+      }
+
+      .rsvp-submit:hover:not(:disabled) {
+        background: transparent;
+        color: var(--gold);
+        transform: translate3d(0, -2px, 14px);
+      }
+
+      .rsvp-submit:disabled {
+        opacity: 0.65;
+        cursor: not-allowed;
+      }
+
+      .rsvp-status {
+        margin-top: 1.25rem;
+        color: var(--sage-deep);
+        font-size: 0.78rem;
+        line-height: 1.8;
+        text-align: center;
+        opacity: 0;
+        transform: translate3d(0, 8px, -20px) scale(0.95);
+        transition: opacity 0.55s var(--ease-luxe), transform 0.65s var(--ease-luxe);
+      }
+
+      .rsvp-status.is-error {
+        color: var(--error);
+      }
+
+      .rsvp-status.is-visible {
+        opacity: 1;
+        transform: translate3d(0, 0, 18px) scale(1);
+      }
+
+      .payload-preview {
+        margin-top: 1.25rem;
+        padding: 1rem;
+        border: 1px dashed rgba(161, 128, 77, 0.45);
+        background: var(--paper);
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 0.7rem;
+        line-height: 1.55;
+        white-space: pre-wrap;
+        word-break: break-word;
+        display: none;
+      }
+
+      .payload-preview.is-visible {
+        display: block;
+      }
+
+      .footer {
+        padding: 4rem 1.25rem;
+        border-top: 1px solid var(--line);
+        background: var(--ivory);
+        text-align: center;
+      }
+
+      .footer strong {
+        display: block;
+        color: var(--gold);
+        font: italic 2.2rem/1.1 var(--display);
+      }
+
+      .footer span {
+        display: block;
+        margin-top: 0.75rem;
+        color: var(--muted);
+        font-size: 0.56rem;
+        letter-spacing: 0.3em;
+        text-transform: uppercase;
+      }
+
+      @media (max-width: 860px) {
+        .nav-links a:not(.nav-rsvp) {
+          display: none;
+        }
+        .story-layout,
+        .journey-wrap,
+        .venue-card,
+        .lightbox-dialog,
+        .rsvp-grid,
+        .party-list {
+          grid-template-columns: 1fr;
+        }
+        .field.full {
+          grid-column: span 1;
+        }
+        .course-stage {
+          min-height: 380px;
+        }
+        .gallery-grid {
+          grid-template-columns: 1fr;
+          grid-template-rows: auto;
+        }
+        .gallery-item,
+        .gallery-item:first-child,
+        .gallery-item:nth-child(4) {
+          grid-column: span 1;
+          grid-row: span 1;
+          min-height: 220px;
+        }
+        .countdown {
+          grid-template-columns: repeat(2, 1fr);
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          animation-duration: 0.01ms !important;
+          animation-iteration-count: 1 !important;
+          transition-duration: 0.01ms !important;
+          scroll-behavior: auto !important;
+        }
+        .reveal-3d,
+        .gallery-item,
+        .rsvp-status {
+          opacity: 1;
+          transform: none;
+        }
+      }
+    </style>
+  </head>
+  <body class="locked">
+    <div class="grain" aria-hidden="true"></div>
+
+    <!-- Step 0: Invisible Coin Tap Gate + Intro Video -->
+    <div
+      class="video-stage"
+      id="videoStage"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Wedding invitation video preview"
+    >
+      <video id="inviteVideo" playsinline preload="auto">
+        <source src="./video_1.mp4" type="video/mp4" />
+      </video>
+
+      <div class="tap-gate" id="tapGate">
+        <button
+          type="button"
+          class="tap-btn"
+          id="tapBtn"
+          aria-label="Tap the seal on the video to play invitation"
+        ></button>
+      </div>
+
+      <button
+        type="button"
+        class="skip-video-btn"
+        id="skipVideoBtn"
+        aria-label="Skip video and view invitation details"
+      >
+        Open Invitation
+      </button>
+    </div>
+
+    <!-- Navigation -->
+    <header class="nav">
+      <a href="#hero" class="brand" data-field="couple_names">Amelia &amp; Daniel</a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="#story">Our Story</a>
+        <a href="#journey">The Day</a>
+        <a href="#venue">Venue</a>
+        <a href="#gallery">Moments</a>
+        <a href="#dress">Attire</a>
+        <a href="#rsvp" class="nav-rsvp">RSVP</a>
+      </nav>
+    </header>
+
+    <main id="invitationContent">
+      <!-- Hero -->
+      <section class="hero" id="hero">
+        <div class="hero-orbit" aria-hidden="true"></div>
+
+        <svg class="botanical left" viewBox="0 0 240 160" fill="none" aria-hidden="true">
+          <path d="M12 140C72 110 135 65 224 18" stroke="currentColor" stroke-width="1.4" />
+          <path
+            d="M75 102C64 72 68 44 86 24C98 48 94 78 75 102Z"
+            fill="currentColor"
+            opacity="0.6"
+          />
+          <path
+            d="M128 70C122 40 134 15 156 4C162 28 152 54 128 70Z"
+            fill="currentColor"
+            opacity="0.45"
+          />
+        </svg>
+
+        <svg class="botanical right" viewBox="0 0 240 160" fill="none" aria-hidden="true">
+          <path d="M12 140C72 110 135 65 224 18" stroke="currentColor" stroke-width="1.4" />
+          <path
+            d="M75 102C64 72 68 44 86 24C98 48 94 78 75 102Z"
+            fill="currentColor"
+            opacity="0.6"
+          />
+          <path
+            d="M128 70C122 40 134 15 156 4C162 28 152 54 128 70Z"
+            fill="currentColor"
+            opacity="0.45"
+          />
+        </svg>
+
+        <div class="hero-content" id="heroContent">
+          <div class="eyebrow" data-weeding2-field="host_name">Together With Their Families</div>
+          <h1>
+            <span data-field="groom_name">Amelia</span>
+            <span>&amp;</span>
+            <span data-field="bride_name">Daniel</span>
+          </h1>
+          <div class="hero-meta" data-weeding2-field="event_name">
+            Request the honour of your presence at their marriage celebration
+          </div>
+          <div class="hero-date" data-field="date_time">OCTOBER 24, 2027 · KANDY</div>
+        </div>
+
+        <div class="scroll-cue" aria-hidden="true">
+          <span>Scroll Down</span>
+          <i></i>
+        </div>
+      </section>
+
+      <!-- Story -->
+      <section class="section story-section" id="story">
+        <div class="shell story-layout reveal-3d">
+          <div class="photo-card">
+            <div class="photo-placeholder">
+              <img
+                data-weeding2-field="image_url"
+                src="https://images.unsplash.com/photo-1522673607200-164d1b6ce486?auto=format&fit=crop&w=1000&q=85"
+                alt="Amelia and Daniel walking together"
+                loading="lazy"
+              />
+              <span class="placeholder-copy">Autumn Afternoon · 2022</span>
+            </div>
+          </div>
+
+          <div class="story-copy">
+            <div class="eyebrow">Our Story</div>
+            <h3>Quiet beginnings, enduring warmth</h3>
+            <div class="rule"><span>✦</span></div>
+            <p>
+              <span data-field="message">What began as a chance conversation over rain-washed windowpanes slowly became
+              the steady rhythm of our days—shared notebooks, late-evening walks, and laughter
+              that turned ordinary moments into keepers.</span>
+            </p>
+            <p>
+              This October, we gather the people closest to our hearts to mark a new chapter
+              with warmth, unhurried conversation, and gratitude.
+            </p>
+            <div class="signature">With love, <span data-field="couple_names">Amelia &amp; Daniel</span></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Countdown -->
+      <section class="section countdown-section" id="countdown">
+        <div class="shell reveal-3d">
+          <div class="section-head">
+            <div class="eyebrow">Counting Down The Days</div>
+            <h2>Until We Say I Do</h2>
+            <p data-field="date_time">Saturday, October 24, 2027 at Four O&apos;Clock in the Afternoon</p>
+          </div>
+
+          <div class="countdown" aria-live="polite">
+            <div class="time"><strong id="cdDays">000</strong><span>Days</span></div>
+            <div class="time"><strong id="cdHours">00</strong><span>Hours</span></div>
+            <div class="time"><strong id="cdMins">00</strong><span>Minutes</span></div>
+            <div class="time"><strong id="cdSecs">00</strong><span>Seconds</span></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Journey / The Day -->
+      <section class="section journey-section" id="journey">
+        <div class="shell reveal-3d">
+          <div class="section-head">
+            <div class="eyebrow">Order Of The Day</div>
+            <h2>The Celebration</h2>
+            <div class="rule"><span>✦</span></div>
+                <p data-field="timeline">An unhurried sequence from golden-hour vows to candlelit dinner beneath the trees.</p>
+          </div>
+
+          <div class="journey-wrap">
+            <div class="course-nav" role="tablist" aria-label="Celebration schedule">
+              <button
+                type="button"
+                class="course-button active"
+                data-panel="0"
+                role="tab"
+                aria-selected="true"
+              >
+                <div>
+                <small data-field="agenda_time_0">04:00 PM</small>
+                  <strong data-field="agenda_title_0">Garden Ceremony</strong>
+                </div>
+                <span class="course-number">01</span>
+              </button>
+
+              <button
+                type="button"
+                class="course-button"
+                data-panel="1"
+                role="tab"
+                aria-selected="false"
+              >
+                <div>
+                <small data-field="agenda_time_1">05:30 PM</small>
+                  <strong data-field="agenda_title_1">Aperitif &amp; Courtyard</strong>
+                </div>
+                <span class="course-number">02</span>
+              </button>
+
+              <button
+                type="button"
+                class="course-button"
+                data-panel="2"
+                role="tab"
+                aria-selected="false"
+              >
+                <div>
+                <small data-field="agenda_time_2">07:00 PM</small>
+                  <strong data-field="agenda_title_2">Candlelit Banquet</strong>
+                </div>
+                <span class="course-number">03</span>
+              </button>
+
+              <button
+                type="button"
+                class="course-button"
+                data-panel="3"
+                role="tab"
+                aria-selected="false"
+              >
+                <div>
+                <small data-field="agenda_time_3">09:30 PM</small>
+                  <strong data-field="agenda_title_3">First Dance &amp; Nightcap</strong>
+                </div>
+                <span class="course-number">04</span>
+              </button>
+            </div>
+
+            <div class="course-stage">
+              <div
+                class="course-panel active"
+                data-panel="0"
+                style="--panel-a: #6f7964; --panel-b: #3f4739;"
+              >
+                <span class="photo-note" data-field="agenda_time_0">04:00 PM · South Lawn</span>
+                <div class="eyebrow">Chapter I</div>
+                <h3 data-field="agenda_title_0">Garden Ceremony</h3>
+                <p data-field="agenda_description_0">
+                  Guests gather along the stone path as afternoon light softens across the lawn
+                  for our vows.
+                </p>
+              </div>
+
+              <div
+                class="course-panel"
+                data-panel="1"
+                style="--panel-a: #8c7758; --panel-b: #4b3d2c;"
+              >
+                <span class="photo-note" data-field="agenda_time_1">05:30 PM · Terrace</span>
+                <div class="eyebrow">Chapter II</div>
+                <h3 data-field="agenda_title_1">Aperitif &amp; Courtyard</h3>
+                <p data-field="agenda_description_1">
+                  Chilled botanical spritzes, acoustic strings, and lingering conversation on the
+                  veranda.
+                </p>
+              </div>
+
+              <div
+                class="course-panel"
+                data-panel="2"
+                style="--panel-a: #685541; --panel-b: #2e251d;"
+              >
+                <span class="photo-note" data-field="agenda_time_2">07:00 PM · Pavilion</span>
+                <div class="eyebrow">Chapter III</div>
+                <h3 data-field="agenda_title_2">Candlelit Banquet</h3>
+                <p data-field="agenda_description_2">
+                  Long linen tables, seasonal courses, and toasts shared by candlelight.
+                </p>
+              </div>
+
+              <div
+                class="course-panel"
+                data-panel="3"
+                style="--panel-a: #535c4c; --panel-b: #272d23;"
+              >
+                <span class="photo-note" data-field="agenda_time_3">09:30 PM · Conservatory</span>
+                <div class="eyebrow">Chapter IV</div>
+                <h3 data-field="agenda_title_3">First Dance &amp; Nightcap</h3>
+                <p data-field="agenda_description_3">
+                  Warm vinyl melodies, espresso martinis, and an intimate close to the evening.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Venue -->
+      <section class="section venue-section" id="venue">
+        <div class="shell reveal-3d">
+          <div class="section-head">
+            <div class="eyebrow">Location &amp; Setting</div>
+            <h2>The Estate</h2>
+            <div class="rule"><span>✦</span></div>
+          </div>
+
+          <div class="venue-card">
+            <div class="venue-photo">
+              <span class="placeholder-copy" data-field="venue">The Botanical Pavilion · Kandy</span>
+            </div>
+            <div class="venue-info">
+              <div class="eyebrow">Ceremony &amp; Reception</div>
+              <h3 data-field="venue">The Botanical Pavilion</h3>
+              <p data-field="venue_notes">18 Ridgeway Terrace, Hantana Hills, Kandy</p>
+              <p>Carriage &amp; valet arrival begins at <span data-field="arrival_time">3:30 PM</span>.</p>
+              <p>Ceremony: <span data-field="ceremony_time">4:00 PM</span> · <span data-field="ceremony_venue">The Botanical Pavilion</span></p>
+              <p data-field="accommodation" hidden></p>
+              <p data-field="stay_details" hidden></p>
+              <a
+                href="https://maps.google.com/?q=Hantana+Hills+Kandy"
+                data-field="map_url"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="outline-button"
+              >
+                Open In Maps
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Gallery -->
+      <section class="section gallery-section" id="gallery">
+        <div class="shell reveal-3d">
+          <div class="section-head">
+            <div class="eyebrow">Captured Along The Way</div>
+            <h2>Selected Moments</h2>
+            <div class="rule"><span>✦</span></div>
+          </div>
+
+          <div class="gallery-grid" id="galleryGrid">
+            <button
+              type="button"
+              class="gallery-item"
+              style="--gallery-bg: linear-gradient(145deg, #9d8b70, #594c3c);"
+              data-title="Morning Light"
+              data-sub="Chapter 01"
+              data-desc="Quiet mornings before the city wakes, captured on medium-format film."
+            >
+              <div class="gallery-visual"></div>
+              <div class="gallery-caption">
+                <div>
+                  <small>Chapter 01</small>
+                  <strong>Morning Light</strong>
+                </div>
+                <i>+</i>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              class="gallery-item"
+              style="--gallery-bg: linear-gradient(145deg, #7e8872, #434c3c);"
+              data-title="Hillside Walk"
+              data-sub="Chapter 02"
+              data-desc="Mist lifting through eucalyptus ridges on a cool Sunday afternoon."
+            >
+              <div class="gallery-visual"></div>
+              <div class="gallery-caption">
+                <div>
+                  <small>Chapter 02</small>
+                  <strong>Hillside Walk</strong>
+                </div>
+                <i>+</i>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              class="gallery-item"
+              style="--gallery-bg: linear-gradient(145deg, #b89f78, #6b583f);"
+              data-title="Golden Hour"
+              data-sub="Chapter 03"
+              data-desc="Late-day amber along the verandah just before dinner."
+            >
+              <div class="gallery-visual"></div>
+              <div class="gallery-caption">
+                <div>
+                  <small>Chapter 03</small>
+                  <strong>Golden Hour</strong>
+                </div>
+                <i>+</i>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              class="gallery-item"
+              style="--gallery-bg: linear-gradient(145deg, #6f6253, #372f26);"
+              data-title="Shared Table"
+              data-sub="Chapter 04"
+              data-desc="Long conversations, handwritten notes, and old friends."
+            >
+              <div class="gallery-visual"></div>
+              <div class="gallery-caption">
+                <div>
+                  <small>Chapter 04</small>
+                  <strong>Shared Table</strong>
+                </div>
+                <i>+</i>
+              </div>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Dress Code -->
+      <section class="section dress-section" id="dress">
+        <div class="shell reveal-3d">
+          <div class="section-head">
+            <div class="eyebrow">Attire &amp; Palette</div>
+            <h2 data-field="dress_code">Black-Tie Optional</h2>
+            <div class="rule"><span>✦</span></div>
+            <p data-field="dress_notes">
+              Fluid silks, tailored linen, and evening suits in warm earth and botanical tones.
+              We kindly ask guests to avoid bright white.
+            </p>
+          </div>
+
+          <div class="palette" aria-label="Suggested colour palette">
+            <div class="swatch" style="--swatch: #f4efe5;" data-label="Ivory"></div>
+            <div class="swatch" style="--swatch: #cfb88d;" data-label="Champagne"></div>
+            <div class="swatch" style="--swatch: #78816c;" data-label="Sage"></div>
+            <div class="swatch" style="--swatch: #817567;" data-label="Taupe"></div>
+            <div class="swatch" style="--swatch: #342c25;" data-label="Espresso"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- RSVP -->
+      <section class="section rsvp-section" id="rsvp">
+        <div class="shell reveal-3d">
+          <div class="section-head">
+            <div class="eyebrow">Kindly Reply</div>
+            <h2>RSVP</h2>
+            <div class="rule"><span>✦</span></div>
+            <p>Please respond by <span data-field="rsvp_date">September 1, 2027</span> so we may prepare your place at the table.</p>
+          </div>
+
+          <form class="rsvp-card" id="rsvpForm" novalidate>
+            <div class="rsvp-grid">
+              <div class="field">
+                <label for="guestName">Full Name *</label>
+                <input
+                  id="guestName"
+                  name="guestName"
+                  type="text"
+                  maxlength="120"
+                  required
+                  placeholder="Your full name"
+                />
+                <div class="field-error" id="err-guestName" role="alert"></div>
+              </div>
+
+              <div class="field">
+                <label for="status">Attendance Response *</label>
+                <select id="status" name="status">
+                  <option value="ATTENDING">ATTENDING — Joyfully Accepts</option>
+                  <option value="MAYBE">MAYBE — Tentatively Attending</option>
+                  <option value="DECLINED">DECLINED — Regretfully Declines</option>
+                </select>
+                <div class="field-error" id="err-status" role="alert"></div>
+              </div>
+
+              <div class="field">
+                <label for="email">Email Address</label>
+                <input
+                  id="email"
+                  name="email"
+                  type="email"
+                  maxlength="254"
+                  placeholder="you@example.com"
+                />
+                <div class="field-error" id="err-email" role="alert"></div>
+              </div>
+
+              <div class="field">
+                <label for="phone">Phone / WhatsApp</label>
+                <input
+                  id="phone"
+                  name="phone"
+                  type="tel"
+                  maxlength="32"
+                  placeholder="+94 77 123 4567"
+                />
+                <div class="field-error" id="err-phone" role="alert"></div>
+              </div>
+
+              <div class="field" id="group-guestCount">
+                <label for="guestCount">Guest Count (Includes Named Guest) *</label>
+                <input
+                  id="guestCount"
+                  name="guestCount"
+                  type="number"
+                  min="1"
+                  max="20"
+                  step="1"
+                  value="1"
+                  required
+                />
+                <span class="field-hint" id="guestCountHint">
+                  Total guests in your party (1–20). For declined responses, 1 is sent for API compatibility without counting toward attendance.
+                </span>
+                <div class="field-error" id="err-guestCount" role="alert"></div>
+              </div>
+
+              <div class="field" id="group-headcountSplit">
+                <label>Adults &amp; Children (Must Sum to Guest Count)</label>
+                <div class="party-list">
+                  <div>
+                    <label for="adultCount" class="field-hint">Adults</label>
+                    <input
+                      id="adultCount"
+                      name="adultCount"
+                      type="number"
+                      min="0"
+                      max="20"
+                      step="1"
+                      value="1"
+                    />
+                  </div>
+                  <div>
+                    <label for="childCount" class="field-hint">Children</label>
+                    <input
+                      id="childCount"
+                      name="childCount"
+                      type="number"
+                      min="0"
+                      max="20"
+                      step="1"
+                      value="0"
+                    />
+                  </div>
+                </div>
+                <div class="field-error" id="err-headcountSplit" role="alert"></div>
+              </div>
+
+              <div class="field full" id="group-partyMembers">
+                <span class="field-group-label">Additional Guest Names</span>
+                <span class="field-hint">
+                  Optional names for additional guests in your party (up to guestCount - 1).
+                </span>
+                <div class="party-list" id="partyMembersInputs"></div>
+                <div class="field-error" id="err-partyMembers" role="alert"></div>
+              </div>
+
+              <div class="field full" id="group-sessionSelections">
+                <span class="field-group-label">Sessions / Ceremonies</span>
+                <div class="checkbox-row" id="sessionCheckboxes">
+                  <label class="checkbox-pill">
+                    <input type="checkbox" name="sessionSelections" value="ceremony" checked />
+                    <span>Garden Ceremony (04:00 PM)</span>
+                  </label>
+                  <label class="checkbox-pill">
+                    <input type="checkbox" name="sessionSelections" value="aperitif" checked />
+                    <span>Aperitif &amp; Courtyard (05:30 PM)</span>
+                  </label>
+                  <label class="checkbox-pill">
+                    <input type="checkbox" name="sessionSelections" value="banquet" checked />
+                    <span>Candlelit Banquet (07:00 PM)</span>
+                  </label>
+                  <label class="checkbox-pill">
+                    <input type="checkbox" name="sessionSelections" value="nightcap" />
+                    <span>First Dance &amp; Nightcap (09:30 PM)</span>
+                  </label>
+                </div>
+                <div class="field-error" id="err-sessionSelections" role="alert"></div>
+              </div>
+
+              <div class="field" id="group-mealPreference">
+                <label for="mealPreference">Primary Meal Preference</label>
+                <select id="mealPreference" name="mealPreference">
+                  <option value="">Select meal preference</option>
+                  <option value="standard">Standard</option>
+                  <option value="vegetarian">Vegetarian</option>
+                  <option value="vegan">Vegan</option>
+                  <option value="child">Child Meal</option>
+                </select>
+                <div class="field-error" id="err-mealPreference" role="alert"></div>
+              </div>
+
+              <div class="field" id="group-seatingRequest">
+                <label for="seatingRequest">Seating Request</label>
+                <input
+                  id="seatingRequest"
+                  name="seatingRequest"
+                  type="text"
+                  maxlength="200"
+                  placeholder="Near aisle, family table, or quiet corner"
+                />
+                <div class="field-error" id="err-seatingRequest" role="alert"></div>
+              </div>
+
+              <div class="field full" id="group-dietary">
+                <label for="dietary">Dietary Needs / Allergies</label>
+                <textarea
+                  id="dietary"
+                  name="dietary"
+                  rows="2"
+                  maxlength="500"
+                  placeholder="Allergies, intolerances, or dietary requirements (up to 500 characters)..."
+                ></textarea>
+                <div class="field-error" id="err-dietary" role="alert"></div>
+              </div>
+
+              <div class="field" id="group-arrivalNotes">
+                <label for="arrivalNotes">Arrival / Transport Notes</label>
+                <input
+                  id="arrivalNotes"
+                  name="arrivalNotes"
+                  type="text"
+                  maxlength="500"
+                  placeholder="Arrival time or transport notes"
+                />
+                <div class="field-error" id="err-arrivalNotes" role="alert"></div>
+              </div>
+
+              <div class="field" id="group-accommodationNotes">
+                <label for="accommodationNotes">Accommodation Notes</label>
+                <input
+                  id="accommodationNotes"
+                  name="accommodationNotes"
+                  type="text"
+                  maxlength="500"
+                  placeholder="Stay or room notes if needed"
+                />
+                <div class="field-error" id="err-accommodationNotes" role="alert"></div>
+              </div>
+
+              <div class="field full">
+                <label for="message">Wish or Message to Hosts</label>
+                <textarea
+                  id="message"
+                  name="message"
+                  rows="3"
+                  maxlength="1000"
+                  placeholder="A note or wish for Amelia &amp; Daniel (up to 1,000 characters)..."
+                ></textarea>
+                <div class="field-error" id="err-message" role="alert"></div>
+              </div>
+            </div>
+
+            <button type="submit" class="rsvp-submit" id="rsvpSubmitBtn">Send Reply</button>
+            <div class="rsvp-status" id="rsvpStatus" role="status" aria-live="polite"></div>
+            <pre class="payload-preview" id="payloadPreview" aria-label="Submitted RSVP payload"></pre>
+          </form>
+        </div>
+      </section>
+    </main>
+
+    <!-- Lightbox -->
+    <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-labelledby="lbTitle">
+      <div class="lightbox-dialog">
+        <button
+          type="button"
+          class="lightbox-close"
+          id="lbClose"
+          aria-label="Close moment preview"
+        >
+          &times;
+        </button>
+        <div class="lightbox-art" id="lbArt"></div>
+        <div class="lightbox-copy">
+          <div class="eyebrow" id="lbSub"></div>
+          <h3 id="lbTitle"></h3>
+          <p id="lbDesc"></p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="footer">
+      <strong>Amelia &amp; Daniel</strong>
+      <span>October 24, 2027 · Kandy</span>
+    </footer>
+
+    <script>
+      const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+      // 0. Invisible Coin Tap Gate -> Smooth fade-out & unlock scroll to Invitation Details
+      const videoStage = document.getElementById("videoStage");
+      const inviteVideo = document.getElementById("inviteVideo");
+      const tapGate = document.getElementById("tapGate");
+      const tapBtn = document.getElementById("tapBtn");
+      const skipVideoBtn = document.getElementById("skipVideoBtn");
+      let videoDone = false;
+
+      inviteVideo.addEventListener(
+        "loadedmetadata",
+        () => {
+          inviteVideo.currentTime = 0.01;
+        },
+        { once: true }
+      );
+
+      function revealInvitationDetails() {
+        if (videoDone) return;
+        videoDone = true;
+        skipVideoBtn.classList.remove("is-visible");
+        window.scrollTo(0, 0);
+        document.body.classList.remove("locked");
+        videoStage.classList.add("is-finished");
+
+        document.querySelectorAll(".reveal-3d, .gallery-grid").forEach((el) => {
+          const rect = el.getBoundingClientRect();
+          if (rect.top < window.innerHeight * 1.15) {
+            el.classList.add("is-visible");
+          }
+        });
+
+        updateSegment3DScroll();
+
+        setTimeout(() => {
+          inviteVideo.pause();
+          videoStage.style.display = "none";
+        }, 950);
+      }
+
+      async function playIntroVideo() {
+        tapGate.classList.add("is-hidden");
+        skipVideoBtn.classList.add("is-visible");
+        inviteVideo.currentTime = 0;
+
+        try {
+          await inviteVideo.play();
+        } catch (err) {
+          inviteVideo.muted = true;
+          try {
+            await inviteVideo.play();
+          } catch (_) {
+            revealInvitationDetails();
+          }
+        }
+      }
+
+      tapBtn.addEventListener("click", playIntroVideo);
+      skipVideoBtn.addEventListener("click", revealInvitationDetails);
+      inviteVideo.addEventListener("ended", revealInvitationDetails);
+      inviteVideo.addEventListener("error", () => {
+        skipVideoBtn.classList.add("is-visible");
+      });
+
+      // 1. 3D scroll reveal per segment
+      const revealTargets = document.querySelectorAll(".reveal-3d, .gallery-grid");
+      const observer = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              entry.target.classList.add("is-visible");
+              observer.unobserve(entry.target);
+            }
+          });
+        },
+        { threshold: 0.12, rootMargin: "0px 0px -36px 0px" }
+      );
+      revealTargets.forEach((el) => observer.observe(el));
+
+      // 2. Scroll-driven 3D depth across Hero, Story, Venue, and Attire segments
+      const heroEl = document.getElementById("hero");
+      const storyEl = document.getElementById("story");
+      const venueEl = document.getElementById("venue");
+      const dressEl = document.getElementById("dress");
+      const rootStyle = document.documentElement.style;
+      let scrollRafId = null;
+
+      function sectionProgress(el) {
+        if (!el) return 0;
+        const rect = el.getBoundingClientRect();
+        const vh = window.innerHeight || 1;
+        const raw = (vh - rect.top) / (vh + rect.height);
+        return Math.max(0, Math.min(1, raw));
+      }
+
+      function updateSegment3DScroll() {
+        scrollRafId = null;
+        if (prefersReducedMotion) return;
+
+        const heroProgress = heroEl
+          ? Math.max(0, Math.min(1, -heroEl.getBoundingClientRect().top / Math.max(1, heroEl.offsetHeight)))
+          : 0;
+
+        rootStyle.setProperty("--hero-scroll", heroProgress.toFixed(4));
+        rootStyle.setProperty("--story-scroll", sectionProgress(storyEl).toFixed(4));
+        rootStyle.setProperty("--venue-scroll", sectionProgress(venueEl).toFixed(4));
+        rootStyle.setProperty("--dress-scroll", sectionProgress(dressEl).toFixed(4));
+      }
+
+      window.addEventListener(
+        "scroll",
+        () => {
+          if (!scrollRafId) {
+            scrollRafId = requestAnimationFrame(updateSegment3DScroll);
+          }
+        },
+        { passive: true }
+      );
+
+      // 3. Subtle hero 3D tilt on pointer move
+      const heroContent = document.getElementById("heroContent");
+      if (heroEl && heroContent && !prefersReducedMotion && window.matchMedia("(pointer: fine)").matches) {
+        heroEl.addEventListener("pointermove", (e) => {
+          const rect = heroEl.getBoundingClientRect();
+          const nx = (e.clientX - rect.left) / rect.width - 0.5;
+          const ny = (e.clientY - rect.top) / rect.height - 0.5;
+          heroContent.style.transform = `rotateY(${nx * 7}deg) rotateX(${-ny * 7}deg)`;
+        });
+        heroEl.addEventListener("pointerleave", () => {
+          heroContent.style.transform = "rotateY(0deg) rotateX(0deg)";
+        });
+      }
+
+      // 4. Countdown to October 24, 2027 16:00 local time + 3D digit tick
+      let targetDate = new Date("2027-10-24T16:00:00").getTime();
+      const elDays = document.getElementById("cdDays");
+      const elHours = document.getElementById("cdHours");
+      const elMins = document.getElementById("cdMins");
+      const elSecs = document.getElementById("cdSecs");
+
+      function setDigitWith3DTick(el, nextValue) {
+        if (el.textContent !== nextValue) {
+          el.textContent = nextValue;
+          if (!prefersReducedMotion) {
+            el.classList.add("is-ticking");
+            setTimeout(() => el.classList.remove("is-ticking"), 280);
+          }
+        }
+      }
+
+      function updateCountdown() {
+        if (!Number.isFinite(targetDate)) {
+          [elDays, elHours, elMins, elSecs].forEach((el) => { if (el) el.textContent = "—"; });
+          return;
+        }
+        const diff = Math.max(0, targetDate - Date.now());
+        const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+        const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
+        const mins = Math.floor((diff / (1000 * 60)) % 60);
+        const secs = Math.floor((diff / 1000) % 60);
+
+        setDigitWith3DTick(elDays, String(days).padStart(3, "0"));
+        setDigitWith3DTick(elHours, String(hours).padStart(2, "0"));
+        setDigitWith3DTick(elMins, String(mins).padStart(2, "0"));
+        setDigitWith3DTick(elSecs, String(secs).padStart(2, "0"));
+      }
+      updateCountdown();
+      const countdownTimer = window.setInterval(updateCountdown, 1000);
+
+      // 5. Schedule tabs
+      const tabButtons = document.querySelectorAll(".course-button");
+      const tabPanels = document.querySelectorAll(".course-panel");
+
+      tabButtons.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const idx = btn.dataset.panel;
+          tabButtons.forEach((b) => {
+            const active = b.dataset.panel === idx;
+            b.classList.toggle("active", active);
+            b.setAttribute("aria-selected", String(active));
+          });
+          tabPanels.forEach((panel) => {
+            panel.classList.toggle("active", panel.dataset.panel === idx);
+          });
+        });
+      });
+
+      // 6. Lightbox preview
+      const lightbox = document.getElementById("lightbox");
+      const lbArt = document.getElementById("lbArt");
+      const lbSub = document.getElementById("lbSub");
+      const lbTitle = document.getElementById("lbTitle");
+      const lbDesc = document.getElementById("lbDesc");
+      const lbClose = document.getElementById("lbClose");
+
+      document.querySelectorAll(".gallery-item").forEach((item) => {
+        item.addEventListener("click", () => {
+          const bg = getComputedStyle(item).getPropertyValue("--gallery-bg");
+          lbArt.style.setProperty("--active-bg", bg);
+          lbSub.textContent = item.dataset.sub || "";
+          lbTitle.textContent = item.dataset.title || "";
+          lbDesc.textContent = item.dataset.desc || "";
+          lightbox.classList.add("open");
+        });
+      });
+
+      function closeLightbox() {
+        lightbox.classList.remove("open");
+      }
+
+      lbClose.addEventListener("click", closeLightbox);
+      lightbox.addEventListener("click", (e) => {
+        if (e.target === lightbox) closeLightbox();
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") closeLightbox();
+      });
+
+      // 7. RSVP Specification Logic, Conditional Fields, Validation & Payload Builder
+      const EVENT_CONFIG = {
+        eventId: "evt-amelia-daniel-2027",
+        maxGuests: 20,
+        requireContactMethod: false,
+        allowedSessions: ["ceremony", "aperitif", "banquet", "nightcap"],
+        allowedMeals: ["standard", "vegetarian", "vegan", "child"]
+      };
+
+      const rsvpForm = document.getElementById("rsvpForm");
+      const rsvpStatus = document.getElementById("rsvpStatus");
+      const rsvpSubmitBtn = document.getElementById("rsvpSubmitBtn");
+      const payloadPreview = document.getElementById("payloadPreview");
+
+      const guestNameInput = document.getElementById("guestName");
+      const statusSelect = document.getElementById("status");
+      const emailInput = document.getElementById("email");
+      const phoneInput = document.getElementById("phone");
+      const guestCountInput = document.getElementById("guestCount");
+      const adultCountInput = document.getElementById("adultCount");
+      const childCountInput = document.getElementById("childCount");
+      const partyMembersInputs = document.getElementById("partyMembersInputs");
+      const mealPreferenceSelect = document.getElementById("mealPreference");
+      const seatingRequestInput = document.getElementById("seatingRequest");
+      const dietaryTextarea = document.getElementById("dietary");
+      const arrivalNotesInput = document.getElementById("arrivalNotes");
+      const accommodationNotesInput = document.getElementById("accommodationNotes");
+      const messageTextarea = document.getElementById("message");
+
+      const groups = {
+        guestCount: document.getElementById("group-guestCount"),
+        headcountSplit: document.getElementById("group-headcountSplit"),
+        partyMembers: document.getElementById("group-partyMembers"),
+        sessionSelections: document.getElementById("group-sessionSelections"),
+        mealPreference: document.getElementById("group-mealPreference"),
+        seatingRequest: document.getElementById("group-seatingRequest"),
+        dietary: document.getElementById("group-dietary"),
+        arrivalNotes: document.getElementById("group-arrivalNotes"),
+        accommodationNotes: document.getElementById("group-accommodationNotes")
+      };
+
+      function clampGuestCount(val) {
+        const num = Number.parseInt(val, 10);
+        if (Number.isNaN(num) || num < 1) return 1;
+        return Math.min(EVENT_CONFIG.maxGuests, num);
+      }
+
+      function renderPartyMemberFields(count, status) {
+        const existingValues = Array.from(
+          partyMembersInputs.querySelectorAll("input[name='partyMember']")
+        ).map((el) => el.value);
+
+        partyMembersInputs.innerHTML = "";
+        if (status === "DECLINED" || count <= 1) return;
+
+        const additionalCount = count - 1;
+        for (let i = 0; i < additionalCount; i++) {
+          const input = document.createElement("input");
+          input.type = "text";
+          input.name = "partyMember";
+          input.maxLength = 120;
+          input.placeholder = `Additional guest ${i + 1} full name`;
+          input.value = existingValues[i] || "";
+          partyMembersInputs.appendChild(input);
+        }
+      }
+
+      function syncConditionalRsvpFields() {
+        const status = statusSelect.value;
+        const count = clampGuestCount(guestCountInput.value);
+
+        if (status === "DECLINED") {
+          groups.guestCount.classList.add("is-hidden");
+          groups.headcountSplit.classList.add("is-hidden");
+          groups.partyMembers.classList.add("is-hidden");
+          groups.sessionSelections.classList.add("is-hidden");
+          groups.mealPreference.classList.add("is-hidden");
+          groups.seatingRequest.classList.add("is-hidden");
+          groups.dietary.classList.add("is-hidden");
+          groups.arrivalNotes.classList.add("is-hidden");
+          groups.accommodationNotes.classList.add("is-hidden");
+          renderPartyMemberFields(1, "DECLINED");
+        } else {
+          groups.guestCount.classList.remove("is-hidden");
+          groups.headcountSplit.classList.remove("is-hidden");
+          groups.partyMembers.classList.remove("is-hidden");
+          groups.sessionSelections.classList.remove("is-hidden");
+          groups.mealPreference.classList.remove("is-hidden");
+          groups.seatingRequest.classList.remove("is-hidden");
+          groups.dietary.classList.remove("is-hidden");
+          groups.arrivalNotes.classList.remove("is-hidden");
+          groups.accommodationNotes.classList.remove("is-hidden");
+          renderPartyMemberFields(count, status);
+        }
+      }
+
+      guestCountInput.addEventListener("change", () => {
+        const clamped = clampGuestCount(guestCountInput.value);
+        guestCountInput.value = String(clamped);
+        const adults = Math.max(0, Number.parseInt(adultCountInput.value, 10) || 0);
+        if (adults > clamped) {
+          adultCountInput.value = String(clamped);
+          childCountInput.value = "0";
+        } else {
+          childCountInput.value = String(Math.max(0, clamped - adults));
+        }
+        syncConditionalRsvpFields();
+      });
+
+      adultCountInput.addEventListener("change", () => {
+        const clamped = clampGuestCount(guestCountInput.value);
+        const adults = Math.max(0, Math.min(clamped, Number.parseInt(adultCountInput.value, 10) || 0));
+        adultCountInput.value = String(adults);
+        childCountInput.value = String(clamped - adults);
+      });
+
+      statusSelect.addEventListener("change", syncConditionalRsvpFields);
+      syncConditionalRsvpFields();
+
+      function clearFieldErrors() {
+        rsvpForm.querySelectorAll(".field-error").forEach((el) => {
+          el.textContent = "";
+        });
+        rsvpForm.querySelectorAll(".invalid").forEach((el) => {
+          el.classList.remove("invalid");
+        });
+      }
+
+      function setFieldError(fieldKey, controlEl, message) {
+        const errEl = document.getElementById(`err-${fieldKey}`);
+        if (errEl) errEl.textContent = message;
+        if (controlEl) controlEl.classList.add("invalid");
+      }
+
+      function validateRsvpForm() {
+        clearFieldErrors();
+        const errors = [];
+
+        const guestName = guestNameInput.value.trim();
+        if (!guestName || guestName.length > 120) {
+          const msg = "Please enter your full name (1–120 characters).";
+          setFieldError("guestName", guestNameInput, msg);
+          errors.push(msg);
+        }
+
+        const status = statusSelect.value;
+        if (!["ATTENDING", "DECLINED", "MAYBE"].includes(status)) {
+          const msg = "Please choose a valid attendance status.";
+          setFieldError("status", statusSelect, msg);
+          errors.push(msg);
+        }
+
+        const email = emailInput.value.trim();
+        if (email) {
+          const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) && email.length <= 254;
+          if (!emailOk) {
+            const msg = "Please enter a valid email address (up to 254 characters).";
+            setFieldError("email", emailInput, msg);
+            errors.push(msg);
+          }
+        }
+
+        const phone = phoneInput.value.trim();
+        if (phone) {
+          const phoneOk = phone.length <= 32 && /^[+\d().\-\s]+$/.test(phone);
+          if (!phoneOk) {
+            const msg = "Please enter a valid phone or WhatsApp number (up to 32 characters).";
+            setFieldError("phone", phoneInput, msg);
+            errors.push(msg);
+          }
+        }
+
+        if (EVENT_CONFIG.requireContactMethod && !email && !phone) {
+          const msg = "Please provide an email address or phone number.";
+          setFieldError("email", emailInput, msg);
+          setFieldError("phone", phoneInput, msg);
+          errors.push(msg);
+        }
+
+        const rawGuestCount = Number.parseInt(guestCountInput.value, 10);
+        const guestCount = status === "DECLINED" ? 1 : clampGuestCount(rawGuestCount);
+        if (status !== "DECLINED") {
+          if (Number.isNaN(rawGuestCount) || rawGuestCount < 1 || rawGuestCount > EVENT_CONFIG.maxGuests) {
+            const msg = `Guest count must be a whole number from 1 to ${EVENT_CONFIG.maxGuests}.`;
+            setFieldError("guestCount", guestCountInput, msg);
+            errors.push(msg);
+          }
+
+          const adults = Number.parseInt(adultCountInput.value, 10);
+          const children = Number.parseInt(childCountInput.value, 10);
+          if (
+            Number.isNaN(adults) ||
+            Number.isNaN(children) ||
+            adults < 0 ||
+            children < 0 ||
+            adults + children !== guestCount
+          ) {
+            const msg = `Adults and children must be non-negative whole numbers summing to ${guestCount}.`;
+            setFieldError("headcountSplit", adultCountInput, msg);
+            errors.push(msg);
+          }
+        }
+
+        const dietary = dietaryTextarea.value.trim();
+        if (dietary.length > 500) {
+          const msg = "Dietary notes must be 500 characters or fewer.";
+          setFieldError("dietary", dietaryTextarea, msg);
+          errors.push(msg);
+        }
+
+        const seatingRequest = seatingRequestInput.value.trim();
+        if (seatingRequest.length > 200) {
+          const msg = "Seating request must be 200 characters or fewer.";
+          setFieldError("seatingRequest", seatingRequestInput, msg);
+          errors.push(msg);
+        }
+
+        const arrivalNotes = arrivalNotesInput.value.trim();
+        if (arrivalNotes.length > 500) {
+          const msg = "Arrival notes must be 500 characters or fewer.";
+          setFieldError("arrivalNotes", arrivalNotesInput, msg);
+          errors.push(msg);
+        }
+
+        const accommodationNotes = accommodationNotesInput.value.trim();
+        if (accommodationNotes.length > 500) {
+          const msg = "Accommodation notes must be 500 characters or fewer.";
+          setFieldError("accommodationNotes", accommodationNotesInput, msg);
+          errors.push(msg);
+        }
+
+        const message = messageTextarea.value.trim();
+        if (message.length > 1000) {
+          const msg = "Message must be 1,000 characters or fewer.";
+          setFieldError("message", messageTextarea, msg);
+          errors.push(msg);
+        }
+
+        return { valid: errors.length === 0, guestName, status, email, phone, guestCount, dietary, message };
+      }
+
+      function buildRsvpPayload(validated) {
+        const isAttendingOrMaybe = validated.status !== "DECLINED";
+        const partyMembers = isAttendingOrMaybe
+          ? Array.from(partyMembersInputs.querySelectorAll("input[name='partyMember']"))
+              .map((el) => el.value.trim())
+              .filter(Boolean)
+              .slice(0, Math.max(0, validated.guestCount - 1))
+          : [];
+
+        const selectedSessions = isAttendingOrMaybe
+          ? Array.from(rsvpForm.querySelectorAll("input[name='sessionSelections']:checked"))
+              .map((cb) => cb.value)
+              .filter((id) => EVENT_CONFIG.allowedSessions.includes(id))
+          : [];
+
+        const adults = isAttendingOrMaybe
+          ? Math.max(0, Number.parseInt(adultCountInput.value, 10) || 0)
+          : 0;
+        const children = isAttendingOrMaybe
+          ? Math.max(0, Number.parseInt(childCountInput.value, 10) || 0)
+          : 0;
+
+        const mealVal = isAttendingOrMaybe ? mealPreferenceSelect.value.trim() : "";
+        const seatingVal = isAttendingOrMaybe ? seatingRequestInput.value.trim() : "";
+        const arrivalVal = isAttendingOrMaybe ? arrivalNotesInput.value.trim() : "";
+        const accommodationVal = isAttendingOrMaybe ? accommodationNotesInput.value.trim() : "";
+
+        return {
+          eventId: EVENT_CONFIG.eventId,
+          guestName: validated.guestName,
+          email: validated.email || null,
+          phone: validated.phone || null,
+          status: validated.status,
+          guestCount: validated.guestCount,
+          dietary: isAttendingOrMaybe ? validated.dietary || null : null,
+          message: validated.message || null,
+          details: {
+            partyMembers,
+            adultCount: adults,
+            childCount: children,
+            mealPreference: mealVal ? [mealVal] : [],
+            sessionSelections: selectedSessions,
+            seatingRequest: seatingVal || null,
+            arrivalNotes: arrivalVal || null,
+            accommodationNotes: accommodationVal || null
+          }
+        };
+      }
+
+      rsvpForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        rsvpStatus.classList.remove("is-visible", "is-error");
+        rsvpForm.classList.remove("is-sealed");
+
+        const result = validateRsvpForm();
+        if (!result.valid) {
+          rsvpStatus.textContent = "Please review the highlighted fields above before sending.";
+          rsvpStatus.classList.add("is-error");
+          requestAnimationFrame(() => rsvpStatus.classList.add("is-visible"));
+          return;
+        }
+
+        rsvpSubmitBtn.disabled = true;
+        rsvpSubmitBtn.textContent = "Sending...";
+
+        const payload = buildRsvpPayload(result);
+
+        setTimeout(() => {
+          rsvpSubmitBtn.disabled = false;
+          rsvpSubmitBtn.textContent = "Send Reply";
+
+          rsvpStatus.textContent =
+            "Your response has been recorded. You can contact the hosts if your plans change.";
+          payloadPreview.textContent = JSON.stringify(payload, null, 2);
+
+          requestAnimationFrame(() => {
+            rsvpForm.classList.add("is-sealed");
+            rsvpStatus.classList.add("is-visible");
+            payloadPreview.classList.add("is-visible");
+          });
+        }, 250);
+      });
+
+      // The published invitation forwards the same validated RSVP to the eInvite API.
+      // A standalone file reports clearly that no API connection is available.
+      let rsvpRequestId = "";
+      let rsvpTimeout = 0;
+      rsvpForm.addEventListener("submit", (event) => {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        rsvpStatus.classList.remove("is-visible", "is-error");
+        rsvpForm.classList.remove("is-sealed");
+        const result = validateRsvpForm();
+        if (!result.valid) {
+          rsvpStatus.textContent = "Please review the highlighted fields above before sending.";
+          rsvpStatus.classList.add("is-error", "is-visible");
+          return;
+        }
+        if (window.parent === window || !window.parent) {
+          rsvpStatus.textContent = "This standalone preview is not connected to the RSVP service. Open the published invitation to send your response.";
+          rsvpStatus.classList.add("is-error", "is-visible");
+          return;
+        }
+        const standardPayload = buildRsvpPayload(result);
+        const payload = {
+          guestName: standardPayload.guestName,
+          email: standardPayload.email || undefined,
+          phone: standardPayload.phone || undefined,
+          status: standardPayload.status,
+          guestCount: standardPayload.guestCount,
+          dietary: standardPayload.dietary || undefined,
+          message: standardPayload.message || undefined,
+        };
+        rsvpRequestId = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+        rsvpSubmitBtn.disabled = true;
+        rsvpSubmitBtn.textContent = "Sending…";
+        rsvpStatus.textContent = "Sending your response…";
+        rsvpStatus.classList.add("is-visible");
+        window.parent.postMessage({
+          type: "einvite:html-template-rsvp-submit",
+          revision: window.__EINVITE_TEMPLATE_REVISION__ || "",
+          requestId: rsvpRequestId,
+          invitationSlug: window.__EINVITE_INVITATION_SLUG__ || "",
+          payload,
+        }, "*");
+        window.clearTimeout(rsvpTimeout);
+        rsvpTimeout = window.setTimeout(() => finishRsvp(false, "We could not reach the RSVP service. Please try again."), 15000);
+      }, true);
+
+      function finishRsvp(ok, message) {
+        if (!rsvpRequestId) return;
+        window.clearTimeout(rsvpTimeout);
+        rsvpRequestId = "";
+        rsvpSubmitBtn.disabled = false;
+        rsvpSubmitBtn.textContent = "Send Reply";
+        rsvpStatus.textContent = message;
+        rsvpStatus.classList.toggle("is-error", !ok);
+        rsvpStatus.classList.add("is-visible");
+        if (ok) rsvpForm.classList.add("is-sealed");
+      }
+
+      window.addEventListener("message", (event) => {
+        const message = event.data;
+        if (event.source !== window.parent || !message || message.type !== "einvite:html-template-rsvp-result" || message.requestId !== rsvpRequestId) return;
+        finishRsvp(Boolean(message.ok), message.ok ? "Thank you — your RSVP has been recorded." : (message.error || "We could not save your RSVP. Please try again."));
+      });
+
+      const weddingDefaults = {
+        groomName: "Amelia", brideName: "Daniel", eventName: "Request the honour of your presence at their marriage celebration",
+        hostName: "Together With Their Families", date: "2027-10-24T16:00:00", venue: "The Botanical Pavilion · Kandy",
+        message: "What began as a chance conversation over rain-washed windowpanes slowly became the steady rhythm of our days—shared notebooks, late-evening walks, and laughter that turned ordinary moments into keepers.",
+        dress: "Black-Tie Optional", agenda: ["04:00 PM · Garden Ceremony", "05:30 PM · Aperitif & Courtyard", "07:00 PM · Candlelit Banquet", "09:30 PM · First Dance & Nightcap"], mapUrl: "https://maps.google.com/?q=Hantana+Hills+Kandy",
+        imageUrl: "https://images.unsplash.com/photo-1522673607200-164d1b6ce486?auto=format&fit=crop&w=1000&q=85",
+        arrivalTime: "3:30 PM", ceremonyTime: "4:00 PM", ceremonyVenue: "The Botanical Pavilion", venueNotes: "18 Ridgeway Terrace, Hantana Hills, Kandy",
+        accommodation: "", stayDetails: "", rsvpDate: "2027-09-01", slug: ""
+      };
+      const safeImage = (value) => {
+        const url = typeof value === "string" ? value.trim() : "";
+        return /^(https?:\/\/|data:image\/(?:png|jpe?g|webp|gif|avif);|blob:|\.\/|\/)/i.test(url) ? url : "";
+      };
+      const safeHttp = (value) => {
+        try { const url = new URL(String(value || "")); return ["http:", "https:"].includes(url.protocol) ? url.href : ""; }
+        catch { return ""; }
+      };
+      function setText(field, value) {
+        document.querySelectorAll(`[data-field="${field}"], [data-weeding2-field="${field}"]`).forEach((node) => {
+          if (node instanceof HTMLImageElement && field === "image_url") {
+            const url = safeImage(value);
+            if (url) { node.src = url; node.hidden = false; } else { node.removeAttribute("src"); node.hidden = true; }
+          } else if (node instanceof HTMLAnchorElement && field === "map_url") {
+            const url = safeHttp(value);
+            if (url) { node.href = url; node.hidden = false; } else { node.removeAttribute("href"); node.hidden = true; }
+          } else {
+            node.textContent = String(value ?? "");
+            if (field === "accommodation" || field === "stay_details") node.hidden = !String(value ?? "").trim();
+          }
+        });
+        if (field === "image_url") {
+          document.querySelectorAll('[data-weeding2-field="image_url"]').forEach((node) => {
+            if (!(node instanceof HTMLImageElement)) return;
+            const url = safeImage(value);
+            if (url) { node.src = url; node.hidden = false; } else { node.removeAttribute("src"); node.hidden = true; }
+          });
+        }
+      }
+      function updateWeeding2Template(data = {}) {
+        if (!data || typeof data !== "object") return;
+        const pick = (...keys) => { for (const key of keys) if (Object.prototype.hasOwnProperty.call(data, key)) return data[key]; return undefined; };
+        const groom = pick("groomName", "groom_name");
+        const bride = pick("brideName", "bride_name");
+        const couple = pick("coupleNames", "couple_names", "title");
+        let groomName = groom === undefined ? weddingDefaults.groomName : String(groom || "");
+        let brideName = bride === undefined ? weddingDefaults.brideName : String(bride || "");
+        if ((groomName === "" || brideName === "") && typeof couple === "string" && couple.includes("&")) {
+          const parts = couple.split("&").map(part => part.trim());
+          if (groom === undefined) groomName = parts[0] || groomName;
+          if (bride === undefined) brideName = parts[1] || brideName;
+        }
+        const dateValue = pick("date", "dateTime", "date_time", "date_iso") ?? weddingDefaults.date;
+        const eventDate = new Date(dateValue);
+        targetDate = Number.isFinite(eventDate.getTime()) ? eventDate.getTime() : NaN;
+        if (Number.isFinite(targetDate)) {
+          const dateLabel = eventDate.toLocaleDateString(undefined, { month: "long", day: "numeric", year: "numeric" }).toUpperCase();
+          const timeLabel = eventDate.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+          const venue = String(pick("venue") ?? weddingDefaults.venue);
+          setText("date_time", `${dateLabel} · ${timeLabel} · ${venue}`);
+          setText("date", dateLabel);
+          setText("time", timeLabel);
+          setText("countdown_date", eventDate.toISOString());
+        } else {
+          setText("date_time", "DATE & TIME TO BE ANNOUNCED");
+          setText("date", "Date to be announced");
+          setText("time", "Time to be announced");
+        }
+        setText("groom_name", groomName);
+        setText("bride_name", brideName);
+        setText("couple_names", `${groomName} & ${brideName}`.trim());
+        setText("host_name", pick("hostName", "host_name") || weddingDefaults.hostName);
+        setText("event_name", pick("eventName", "event_name") || weddingDefaults.eventName);
+        setText("venue", pick("venue") ?? weddingDefaults.venue);
+        setText("venue_notes", pick("venueNotes", "venue_notes") ?? weddingDefaults.venueNotes);
+        setText("dress_code", pick("dress", "dressCode", "dress_code", "attire") ?? weddingDefaults.dress);
+        setText("dress_notes", pick("dressNotes", "dress_notes") ?? "Fluid silks, tailored linen, and evening suits in warm earth and botanical tones. We kindly ask guests to avoid bright white.");
+        setText("message", pick("message", "note", "notes") ?? weddingDefaults.message);
+        setText("arrival_time", pick("arrivalTime", "arrival_time") ?? weddingDefaults.arrivalTime);
+        setText("ceremony_time", pick("ceremonyTime", "ceremony_time") || weddingDefaults.ceremonyTime);
+        setText("ceremony_venue", pick("ceremonyVenue", "ceremony_venue") || weddingDefaults.ceremonyVenue);
+        setText("accommodation", pick("accommodation", "stay", "hotel") ?? weddingDefaults.accommodation);
+        setText("stay_details", pick("stayDetails", "stay_details") ?? weddingDefaults.stayDetails);
+        setText("rsvp_date", pick("rsvpDate", "rsvp_date") ?? weddingDefaults.rsvpDate);
+        setText("map_url", pick("mapUrl", "map_url") ?? weddingDefaults.mapUrl);
+        const photo = pick("imageUrl", "image_url", "coverImage", "cover_image");
+        if (typeof photo === "string" && safeImage(photo)) setText("image_url", photo);
+        const agenda = pick("agenda", "timeline");
+        if (Array.isArray(agenda) || typeof agenda === "string") {
+          const entries = (Array.isArray(agenda) ? agenda : agenda.split(/[,;\n]+/)).map(item => typeof item === "string" ? item.trim() : String(item?.title || item?.name || "").trim()).filter(Boolean).slice(0, 4);
+          for (let index = 0; index < 4; index += 1) {
+            const entry = entries[index] || "";
+            const parts = entry.split(/\s*[·|—-]\s*/);
+            setText(`agenda_time_${index}`, parts.length > 1 ? parts[0] : "");
+            setText(`agenda_title_${index}`, parts.length > 1 ? parts.slice(1).join(" · ") : parts[0]);
+            setText(`agenda_description_${index}`, "");
+          }
+          const timelineText = entries.join(" · ");
+          setText("timeline", timelineText || "The day unfolds with a ceremony, good company, and an evening celebration.");
+        }
+        updateCountdown();
+        document.title = `${groomName} & ${brideName} · Western Wedding Invitation`;
+      }
+      window.updateWeeding2Template = updateWeeding2Template;
+      window.addEventListener("message", (event) => {
+        if (event.source !== window.parent || !event.data || event.data.type !== "einvite:html-template-data") return;
+        window.__EINVITE_TEMPLATE_REVISION__ = event.data.revision || "";
+        const preview = event.data.eventPreview || event.data.data || {};
+        window.__EINVITE_INVITATION_SLUG__ = preview.slug || "";
+        updateWeeding2Template(preview);
+      });
+      document.addEventListener("einvite:datachange", (event) => updateWeeding2Template(event.detail || {}));
+      document.addEventListener("input", (event) => {
+        const node = event.target;
+        if (!(node instanceof HTMLInputElement || node instanceof HTMLTextAreaElement || node instanceof HTMLSelectElement)) return;
+        const key = (node.dataset.field || node.name || "").replace(/[\s_-]/g, "").toLowerCase();
+        const map = { groomname: "groomName", bridename: "brideName", eventname: "eventName", datetime: "date", date: "date", time: "date", venue: "venue", dress: "dress", dresscode: "dress", message: "message", note: "message", timeline: "agenda", agenda: "agenda", imageurl: "imageUrl", mapurl: "mapUrl", arrivaltime: "arrivalTime", accommodation: "accommodation", staydetails: "stayDetails" };
+        if (map[key]) updateWeeding2Template({ [map[key]]: node.value });
+      });
+      updateWeeding2Template(weddingDefaults);
+      window.addEventListener("pagehide", () => {
+        window.clearInterval(countdownTimer);
+        window.clearTimeout(rsvpTimeout);
+      }, { once: true });
+    </script>
+  </body>
+</html>

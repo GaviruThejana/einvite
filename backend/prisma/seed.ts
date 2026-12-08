@@ -65,6 +65,30 @@ async function main() {
     },
   });
 
+  const westernWeddingHtml = readFileSync(join(__dirname, '..', '..', 'frontend', 'public', 'weeding2', 'index.html'), 'utf8');
+  await prisma.invitationTemplate.upsert({
+    where: { id: 'seed-wedding-western' },
+    update: {
+      name: 'Western Wedding',
+      category: 'WEDDING',
+      renderer: 'wedding-western-html',
+      description: 'A refined Western wedding invitation with an opening film, live event details, schedule, gallery, and RSVP.',
+      previewImage: '/weeding2/weding2_template.png',
+      config: { templateMode: 'html', htmlCode: westernWeddingHtml },
+      active: true,
+    },
+    create: {
+      id: 'seed-wedding-western',
+      name: 'Western Wedding',
+      category: 'WEDDING',
+      renderer: 'wedding-western-html',
+      description: 'A refined Western wedding invitation with an opening film, live event details, schedule, gallery, and RSVP.',
+      previewImage: '/weeding2/weding2_template.png',
+      config: { templateMode: 'html', htmlCode: westernWeddingHtml },
+      active: true,
+    },
+  });
+
   const anniversaryHtml = readFileSync(join(__dirname, 'templates', 'anniversary-ivory-crest-botanical-soiree.html'), 'utf8');
   await prisma.invitationTemplate.upsert({
     where: { id: 'seed-anniversary-ivory-crest-botanical-soiree' },
