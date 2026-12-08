@@ -733,10 +733,12 @@ function Wedding({ e, slug }: { e: Invitation; slug: string }) {
         .tamil-pill{pointer-events:auto;display:inline-flex;min-height:40px;align-items:center;gap:7px;padding:9px 14px;border:1px solid color-mix(in srgb,var(--wedding-accent),transparent 20%);border-radius:999px;background:rgba(20,4,7,.9);color:var(--wedding-highlight);font:700 12px/1.2 system-ui,sans-serif;cursor:pointer;backdrop-filter:blur(8px);box-shadow:0 10px 24px rgba(0,0,0,.55)}
         .tamil-pill:hover{background:rgba(56,10,18,.97)}.tamil-pill:focus-visible,.tamil-action:focus-visible,.tamil-rsvp:focus-visible,.tamil-close:focus-visible{outline:3px solid var(--wedding-highlight);outline-offset:3px}
         .tamil-stage{position:relative;z-index:10;min-height:calc(100dvh - 96px);width:100%;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:48px 16px 8px;gap:10px;perspective:2200px}
-        .tamil-wedding.is-premium .tamil-stage{justify-content:flex-start;padding:clamp(12px,2.5dvh,24px) 16px 16px}
-        .tamil-wedding.is-preview.is-premium .tamil-stage{height:auto;min-height:0;padding:8px 8px 12px}
-        .tamil-wedding.is-preview.is-premium .tamil-book:not(.is-open){height:clamp(220px,36vh,320px)}
+        .tamil-wedding.is-premium .tamil-stage{height:auto;min-height:0;justify-content:flex-start;padding:clamp(8px,1.5dvh,16px) 16px 20px}
+        .tamil-wedding.is-preview.is-premium .tamil-stage{height:auto;min-height:0;padding:4px 8px 12px}
+        .tamil-wedding.is-premium .tamil-book:not(.is-open){height:clamp(300px,48dvh,390px)}
+        .tamil-wedding.is-preview.is-premium .tamil-book:not(.is-open){height:clamp(250px,42dvh,340px)}
         .tamil-stage.is-open{justify-content:flex-start;padding-top:72px;padding-bottom:28px}
+        .tamil-wedding.is-premium .tamil-stage.is-open{padding-top:12px}
         .tamil-book{position:relative;width:min(380px,92vw);height:clamp(340px,52dvh,430px);display:flex;align-items:stretch;justify-content:center;transform-style:preserve-3d;transition:width .8s cubic-bezier(.22,1,.36,1),transform .25s ease-out}
         .tamil-book.is-open{height:auto;min-height:460px;align-items:stretch}
         .tamil-shadow{position:absolute;left:6%;right:6%;bottom:-24px;height:34px;border-radius:50%;background:radial-gradient(ellipse,rgba(0,0,0,.92),transparent 72%);filter:blur(11px);pointer-events:none;z-index:0}
@@ -1335,11 +1337,12 @@ export function InvitationDesignPreview({ invitation, viewport = 'desktop', soun
   if (category === 'ANNIVERSARY') return <InvitationPreviewContext.Provider value={previewState}><Anniversary e={invitation} /></InvitationPreviewContext.Provider>;
   const theme = themeOf(invitation);
   const isWedding = category === 'WEDDING';
+  const isPremiumWedding = isWedding && /premium|primium/i.test(`${invitation.template?.id || ''} ${invitation.template?.name || ''} ${invitation.template?.renderer || ''}`);
   const Render: (p: { e: Invitation; slug: string }) => ReactElement = RENDERERS[category] ?? (({ e }) => <Corporate e={e} />);
   const accent = accentOf(invitation);
   return (
     <InvitationPreviewContext.Provider value={previewState}>
-      <div className={`relative isolate min-h-full overflow-hidden px-3 py-8 sm:px-6 ${theme.bg}`} style={isWedding ? { background: 'radial-gradient(circle at 50% 20%, rgba(92,16,29,.42), transparent 55%), radial-gradient(circle at 50% 85%, rgba(0,0,0,.92), #0a0103 100%)' } : undefined}>
+      <div className={`relative isolate min-h-full ${isPremiumWedding ? 'overflow-visible px-3 pt-2 pb-8 sm:px-6' : 'overflow-hidden px-3 py-8 sm:px-6'} ${theme.bg}`} style={isWedding ? { background: 'radial-gradient(circle at 50% 20%, rgba(92,16,29,.42), transparent 55%), radial-gradient(circle at 50% 85%, rgba(0,0,0,.92), #0a0103 100%)' } : undefined}>
         <main className={`relative mx-auto w-full ${isWedding ? 'max-w-[1000px]' : category === 'BIRTHDAY' ? 'max-w-none' : 'max-w-xl'}`}>
           {!isWedding && category !== 'BIRTHDAY' && category !== 'ENGAGEMENT' && <p className={`mb-6 text-center text-sm tracking-widest ${theme.ink}`}>A gathering made for you</p>}
           <Render e={invitation} slug={invitation.slug} />
@@ -1794,7 +1797,8 @@ export default function PublicInvitation() {
   const templateHtml = getInvitationTemplateHtml(e);
   if (templateHtml) return <ConfiguredHtmlInvitationPage invitation={e} htmlCode={templateHtml} />;
   const templateConfig = getInvitationTemplateConfig(e);
-  if (templateConfig) return <ConfiguredInvitationPage invitation={e} config={templateConfig} />;
+  const isPremiumWeddingRenderer = e.template?.category === 'WEDDING' && /premium|primium/i.test(`${e.template.id} ${e.template.name} ${e.template.renderer}`);
+  if (templateConfig && !isPremiumWeddingRenderer) return <ConfiguredInvitationPage invitation={e} config={templateConfig} />;
   if (isCorporateMeeting(e)) return <><CorporateMeetingPage invitation={e} /><EventMusic src={music} title={e.title} /></>;
   if (e.template?.category === 'ANNIVERSARY') return <><Anniversary e={e} /><EventMusic src={music} title={e.title} /></>;
   if (e.template?.category === 'ENGAGEMENT') return <><Engagement e={e} /><EventMusic src={music} title={e.title} /></>;

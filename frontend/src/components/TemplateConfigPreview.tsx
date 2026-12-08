@@ -309,7 +309,7 @@ function metadataEntries(value: JsonValue | undefined): string[] {
   return entries(value);
 }
 
-export function TemplateConfigPreview({ config, syntaxError = '', fallbackImage = '', eventPreview, focusField, publicView = false }: { config: TemplateConfig; syntaxError?: string; fallbackImage?: string; eventPreview?: TemplateEventPreview; focusField?: string; publicView?: boolean }) {
+export function TemplateConfigPreview({ config, syntaxError = '', fallbackImage = '', eventPreview, focusField, publicView = false, externalScroll = false }: { config: TemplateConfig; syntaxError?: string; fallbackImage?: string; eventPreview?: TemplateEventPreview; focusField?: string; publicView?: boolean; externalScroll?: boolean }) {
   const previewScrollRef = useRef<HTMLDivElement>(null);
   useEffect(() => { if (!focusField) return; const field = focusField.toLowerCase(); const section = /date/.test(field) ? 'date' : /venue|map/.test(field) ? 'venue' : /dress/.test(field) ? 'dress' : /message|note/.test(field) ? 'message' : /agenda|timeline/.test(field) ? 'timeline' : /gallery/.test(field) ? 'gallery' : /image|cover/.test(field) ? 'hero' : /rsvp|guest|email|phone|response|status/.test(field) ? 'rsvp' : 'hero'; previewScrollRef.current?.querySelector<HTMLElement>(`[data-preview-section="${section}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, [focusField]);
   const root = config;
@@ -377,7 +377,7 @@ export function TemplateConfigPreview({ config, syntaxError = '', fallbackImage 
   return <section className={`min-w-0 ${publicView ? 'mx-auto w-full max-w-5xl' : 'rounded-xl border border-[#dfe5d5] bg-[#f6f7f2] p-3'}`} aria-label={publicView ? 'Invitation design' : 'Template configuration preview'}>
     {!publicView && <div className="mb-2 flex items-center justify-between"><div><p className="text-xs font-semibold uppercase tracking-wider text-[#526947]">{eventPreview ? 'Live template preview' : 'JSON live preview'}</p><p className="text-[11px] text-[#748068]">{eventPreview ? 'Saved design with your current event details' : 'Rendered from current configuration'}</p></div></div>}
     {syntaxError && <p id="template-json-error" role="status" className="mb-2 rounded-md bg-amber-50 px-2 py-1.5 text-xs text-amber-800">JSON syntax issue — showing the last valid preview. {syntaxError}</p>}
-    <div ref={previewScrollRef} className={publicView ? 'overflow-visible' : 'max-h-[65vh] overflow-auto rounded-lg bg-[#e9ece4] p-3'}>
+    <div ref={previewScrollRef} className={publicView || externalScroll ? 'overflow-visible' : 'max-h-[65vh] overflow-auto rounded-lg bg-[#e9ece4] p-3'}>
         <article className="mx-auto overflow-hidden border shadow-lg" style={{ width: `min(100%, ${width}px)`, minHeight: `${Math.min(height, 1200)}px`, borderColor: text(style.border, '#d8c89b'), borderRadius: `${Math.max(0, Math.min(32, Number(style.radius) || 18))}px`, background: text(interiorColors.background, '#fbfaf6'), color: text(theme.text, '#33352c'), fontFamily }}>
         <div data-preview-section="hero" className="relative flex min-h-[240px] flex-col items-center justify-center overflow-hidden px-6 py-8 text-center" style={{ background: coverImage ? `linear-gradient(#0002,#0005),url("${coverImage.replace(/"/g, '')}") center/cover, ${background}` : background, color: text(cover.text_color, text(theme.text, '#33352c')) }}>
           <span className="absolute inset-3 rounded-md border opacity-70" style={{ borderColor: accent }} />
