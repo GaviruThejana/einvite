@@ -35,11 +35,32 @@ async function main() {
   for (const category of categories) {
     const template = await prisma.invitationTemplate.upsert({
       where: { id: `seed-${category.toLowerCase()}` },
-      update: { name: `${category} 3D`, renderer: `${category.toLowerCase()}-3d`, ...(category === 'WEDDING' ? { previewImage: '/images/WEDDING%20PREMIUM.jpg' } : {}) },
-      create: { id: `seed-${category.toLowerCase()}`, name: `${category} 3D`, category, renderer: `${category.toLowerCase()}-3d`, ...(category === 'WEDDING' ? { previewImage: '/images/WEDDING%20PREMIUM.jpg' } : {}) },
+      update: { name: category === 'WEDDING' ? 'WEDDING 3D' : `${category} 3D`, renderer: `${category.toLowerCase()}-3d`, ...(category === 'WEDDING' ? { previewImage: '/images/wedding_3D.png' } : {}) },
+      create: { id: `seed-${category.toLowerCase()}`, name: category === 'WEDDING' ? 'WEDDING 3D' : `${category} 3D`, category, renderer: `${category.toLowerCase()}-3d`, ...(category === 'WEDDING' ? { previewImage: '/images/wedding_3D.png' } : {}) },
     });
     templates.set(category, template.id);
   }
+
+  await prisma.invitationTemplate.upsert({
+    where: { id: 'seed-wedding-premium' },
+    update: {
+      name: 'WEDDING PREMIUM',
+      category: 'WEDDING',
+      renderer: 'wedding-premium-3d',
+      description: 'An ivory and gold premium wedding invitation with a live event countdown.',
+      previewImage: '/images/WEDDING%20PREMIUM.jpg',
+      active: true,
+    },
+    create: {
+      id: 'seed-wedding-premium',
+      name: 'WEDDING PREMIUM',
+      category: 'WEDDING',
+      renderer: 'wedding-premium-3d',
+      description: 'An ivory and gold premium wedding invitation with a live event countdown.',
+      previewImage: '/images/WEDDING%20PREMIUM.jpg',
+      active: true,
+    },
+  });
 
   const luxuryKandyanHtml = readFileSync(join(__dirname, '..', '..', 'frontend', 'public', 'wedding_3', 'wedding3.html'), 'utf8');
   await prisma.invitationTemplate.upsert({

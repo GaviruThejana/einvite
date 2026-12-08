@@ -20,6 +20,7 @@ import { media } from '../services/api';
 import type { EventData } from '../types/models';
 import { emailIsValid, getApiMessage, parseCoupleNames } from '../utils/format';
 import { CorporateInvitationPreview } from '../components/CorporateInvitationPreview';
+import { formatAgenda, normalizeAgenda } from '../utils/agenda';
 import type { CorporateInvitationVisualState } from '../components/CorporateInvitationPreview';
 import { EngagementInvitation } from '../components/EngagementInvitation';
 import { EventMusic } from '../components/EventMusic';
@@ -610,8 +611,9 @@ function Wedding({ e, slug }: { e: Invitation; slug: string }) {
   const message = str(e.data?.message);
   const dress = str(e.data?.dress);
   const mapUrl = str(e.data?.mapUrl);
-  const agendaValue = e.data?.agenda;
-  const agenda = (Array.isArray(agendaValue) ? agendaValue.flatMap(value => str(value).split(',')) : typeof agendaValue === 'string' ? agendaValue.split(',') : []).map(str).filter(Boolean);
+  const agenda = normalizeAgenda(e.data?.agenda);
+  const templateIdentity = `${e.template?.id || ''} ${e.template?.name || ''} ${e.template?.renderer || ''}`;
+  const isPremiumWedding = /premium|primium/i.test(templateIdentity);
   const blessing = message || 'Your gracious presence adds warmth and blessing to our celebration.';
   const directionsUrl = (() => {
     try {
@@ -756,7 +758,7 @@ function Wedding({ e, slug }: { e: Invitation; slug: string }) {
         .tamil-details{margin-top:10px;padding-top:9px;border-top:1px solid color-mix(in srgb,var(--wedding-accent),transparent 74%);display:flex;flex-direction:column;gap:5px;color:#f7e2b4;font:12px/1.4 system-ui,sans-serif}
         .tamil-detail-tag{margin-right:4px;color:var(--wedding-accent);font-size:10px;font-weight:700;letter-spacing:.8px;text-transform:uppercase}
         .tamil-details a{color:var(--wedding-highlight);text-decoration:underline;text-underline-offset:3px}
-        .tamil-countdown{margin-top:11px;padding:10px 6px;border-block:1px solid color-mix(in srgb,var(--wedding-accent),transparent 78%)}.tamil-countdown [role=timer]{gap:5px}.tamil-countdown [role=timer]>div{min-width:42px}.tamil-countdown [role=timer] .relative.h-14{height:42px;width:44px;border-color:color-mix(in srgb,var(--wedding-accent),transparent 55%);background:rgba(255,248,235,.06)}.tamil-countdown [role=timer] .relative.h-14 span{font-size:16px}.tamil-countdown [role=timer]>div>span:last-child{font-size:9px;color:var(--wedding-accent)}
+        .tamil-premium-countdown{margin:12px auto 0;padding:10px 8px;max-width:340px;border-block:1px solid color-mix(in srgb,var(--wedding-accent),transparent 74%);color:var(--wedding-highlight)}.tamil-premium-countdown>p{margin-bottom:5px;color:var(--wedding-accent);font:700 9px/1.4 system-ui,sans-serif;letter-spacing:2px;text-transform:uppercase}.tamil-premium-countdown [role=timer]{gap:4px}.tamil-premium-countdown [role=timer]>div{min-width:38px}.tamil-premium-countdown [role=timer] .relative.h-14{height:38px;width:40px;border-color:color-mix(in srgb,var(--wedding-accent),transparent 55%);background:rgba(255,248,235,.06)}.tamil-premium-countdown [role=timer] .relative.h-14 span{font-size:15px}.tamil-premium-countdown [role=timer]>div>span:last-child{font-size:8px;color:var(--wedding-accent)}
         .tamil-agenda{display:flex;justify-content:center;flex-wrap:wrap;gap:5px 12px;margin:9px 0 0;padding:0;list-style:none;color:#f7e2b4;font:11px/1.4 system-ui,sans-serif}
         .tamil-gallery{margin-top:12px}.tamil-gallery .grid{grid-template-columns:repeat(2,minmax(0,1fr))}.tamil-gallery button{aspect-ratio:3/2!important;border-radius:8px!important}.tamil-gallery img{height:100%;width:100%;object-fit:cover}
         .tamil-rsvp{width:100%;min-height:40px;margin-top:10px;padding:9px 14px;border:1px solid rgba(255,235,194,.45);border-radius:10px;background:linear-gradient(135deg,#f5d284,var(--wedding-accent) 60%,#b88122);color:#190307;font:800 11px system-ui,sans-serif;letter-spacing:1.4px;text-transform:uppercase;cursor:pointer}
@@ -830,8 +832,8 @@ function Wedding({ e, slug }: { e: Invitation; slug: string }) {
                 {directionsUrl && <a href={directionsUrl} target="_blank" rel="noreferrer">Directions</a>}
                 {dress && <div><span className="tamil-detail-tag">Dress code:</span><span>{dress}</span></div>}
               </div>
-              {hasValidEventDate && <div className="tamil-countdown"><Countdown date={e.date} dark doneText="The celebration has begun." timerLabel="Time until the wedding" /></div>}
-              {agenda.length > 0 && <ol className="tamil-agenda" aria-label="Event timeline">{agenda.map((entry, index) => <li key={`${entry}-${index}`}>{String(index + 1).padStart(2, '0')} · {entry}</li>)}</ol>}
+              {isPremiumWedding && hasValidEventDate && <div className="tamil-premium-countdown"><p>Until Forever</p><Countdown date={e.date} dark doneText="The celebration has begun." timerLabel="Time until the wedding" /></div>}
+              {agenda.length > 0 && <ol className="tamil-agenda" aria-label="Event timeline">{agenda.map((entry, index) => <li key={`${entry.time || ''}-${entry.title}-${index}`}><span>{String(index + 1).padStart(2, '0')} · </span>{entry.time && <strong>{entry.time} </strong>}{entry.title}{entry.description && <small className="ml-1 block opacity-75">{entry.description}</small>}</li>)}</ol>}
               {gallery.length > 0 && <div className="tamil-gallery"><Gallery images={gallery} /></div>}
               <button type="button" className="tamil-rsvp" onClick={previewMode ? undefined : () => setRsvpOpen(true)} aria-disabled={previewMode}>Confirm Attendance (RSVP)</button>
               <button type="button" className="tamil-close" onClick={() => setCardOpen(false)}>Close Card</button>
@@ -1630,6 +1632,9 @@ function getInvitationTemplateConfig(invitation: Invitation): TemplateConfig | n
 function ConfiguredInvitationPage({ invitation, config }: { invitation: Invitation; config: TemplateConfig }) {
   const data = invitation.data || {};
   const eventPreview: TemplateEventPreview = {
+    templateId: invitation.template.id,
+    templateName: invitation.template.name,
+    templateRenderer: invitation.template.renderer,
     category: invitation.template.category,
     title: invitation.title,
     coupleNames: [str(data.groomName), str(data.brideName)].filter(Boolean).join(' & ') || invitation.title,
@@ -1642,7 +1647,7 @@ function ConfiguredInvitationPage({ invitation, config }: { invitation: Invitati
     message: str(data.message) || 'We look forward to celebrating with you.',
     dress: str(data.dress),
     mapUrl: str(data.mapUrl),
-    agenda: Array.isArray(data.agenda) ? data.agenda.map(str).filter(Boolean).join(', ') : str(data.agenda) || undefined,
+    agenda: formatAgenda(data.agenda),
     age: str(data.age),
     years: str(data.years),
     imageUrl: str(data.imageUrl) ? media(str(data.imageUrl)) : ['seed-wedding-luxury-kandyan', 'seed-wedding-western'].includes(invitation.template.id) ? '' : invitation.template.previewImage ? media(invitation.template.previewImage) : undefined,
@@ -1672,6 +1677,9 @@ function ConfiguredHtmlInvitationPage({ invitation, htmlCode }: { invitation: In
   const parsedNames = parseCoupleNames(invitation.title);
   const eventPreview: TemplateEventPreview = {
     slug: invitation.slug,
+    templateId: invitation.template.id,
+    templateName: invitation.template.name,
+    templateRenderer: invitation.template.renderer,
     title: invitation.title,
     category: invitation.template.category,
     groomName: str(data.groomName) || parsedNames.groomName,
@@ -1683,7 +1691,7 @@ function ConfiguredHtmlInvitationPage({ invitation, htmlCode }: { invitation: In
     message: str(data.message) || 'We look forward to celebrating with you.',
     dress: str(data.dress),
     mapUrl: str(data.mapUrl),
-    agenda: Array.isArray(data.agenda) ? data.agenda.map(str).filter(Boolean).join(', ') : str(data.agenda) || undefined,
+    agenda: formatAgenda(data.agenda),
     age: str(data.age),
     years: str(data.years),
     imageUrl: str(data.imageUrl) ? media(str(data.imageUrl)) : ['seed-wedding-luxury-kandyan', 'seed-wedding-western'].includes(invitation.template.id) ? '' : invitation.template.previewImage ? media(invitation.template.previewImage) : undefined,

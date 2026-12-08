@@ -16,10 +16,11 @@ import { categoryName, composeCoupleInvitationTitle, getApiMessage, isCoupleInvi
 import { clearGuestInvitationDraft, loadGuestInvitationDraft, saveGuestInvitationDraft, type GuestInvitationDraft } from '../utils/guestDraft';
 import { setEmbeddedAnniversaryPreviewSound, usePreviewSound } from '../hooks/usePreviewSound';
 import { getInvitationSample } from '../utils/invitationSamples';
+import { formatAgenda } from '../utils/agenda';
 import { previewFieldFromTarget, previewValue } from '../utils/previewData';
 
 const previewImages: Record<string, string> = {
-  WEDDING: '/images/WEDDING%20PREMIUM.jpg', BIRTHDAY: '/images/birthday.png', ENGAGEMENT: '/images/engagement.png',
+  WEDDING: '/images/wedding_3D.png', BIRTHDAY: '/images/birthday.png', ENGAGEMENT: '/images/engagement.png',
   ANNIVERSARY: '/images/anivasary.png', CORPORATE: '/images/coparete.png',
 };
 const input = 'mt-1.5 min-h-11 w-full rounded-lg border border-[#dfe3dc] bg-white px-3 text-sm text-[#273b30] outline-none focus:ring-2 focus:ring-[#64866d]';
@@ -165,6 +166,9 @@ export default function PublicTemplateStudio() {
 
   const templateEventPreview = useMemo<TemplateEventPreview>(() => ({
     category: selectedCategory,
+    templateId: selectedTemplate?.id,
+    templateName: selectedTemplate?.name,
+    templateRenderer: selectedTemplate?.renderer,
     title: isCoupleCategory ? composeCoupleInvitationTitle(sampleField(draft.groomName, 'groomName', sample.title.split(' & ')[0] || ''), sampleField(draft.brideName, 'brideName', sample.title.split(' & ')[1] || ''), sampleField(draft.eventName, 'eventName', `${categoryName(selectedCategory)} celebration`), sampleField(draft.title, 'title', sample.title)) : sampleField(draft.title, 'title', sample.title),
     coupleNames: [sampleField(draft.groomName, 'groomName', isCoupleCategory ? sample.title.split(' & ')[0] || '' : ''), sampleField(draft.brideName, 'brideName', isCoupleCategory ? sample.title.split(' & ')[1] || '' : '')].filter(Boolean).join(' & ') || sampleField(draft.title, 'title', sample.title),
     groomName: sampleField(draft.groomName, 'groomName', isCoupleCategory ? sample.title.split(' & ')[0]?.trim() || '' : ''),
@@ -176,7 +180,7 @@ export default function PublicTemplateStudio() {
     message: sampleField(draft.message, 'message', sample.message),
     dress: sampleField(draft.dress, 'dress', sample.dress),
     mapUrl: sampleField(draft.mapUrl, 'mapUrl', sample.mapUrl),
-    agenda: sampleField(draft.agenda, 'agenda', sample.agenda),
+    agenda: formatAgenda(sampleField(draft.agenda, 'agenda', sample.agenda)),
     age: sampleField(draft.age, 'age', sample.age),
     years: sampleField(draft.years, 'years', sample.years),
     videoUrl: sampleField(draft.videoUrl || '', 'videoUrl', ''),

@@ -24,9 +24,10 @@ import { clearGuestInvitationDraft, loadGuestInvitationDraft } from '../../utils
 import { setEmbeddedAnniversaryPreviewSound, usePreviewSound } from '../../hooks/usePreviewSound';
 import { previewFieldFromTarget, previewValue } from '../../utils/previewData';
 import { getInvitationSample } from '../../utils/invitationSamples';
+import { formatAgenda } from '../../utils/agenda';
 
 const photos: Record<string, string> = {
-  WEDDING: '/images/WEDDING%20PREMIUM.jpg',
+  WEDDING: '/images/wedding_3D.png',
   BIRTHDAY: '/images/birthday.png',
   ENGAGEMENT: '/images/engagement.png',
   ANNIVERSARY: '/images/anivasary.png',
@@ -209,6 +210,9 @@ function Workspace() {
   }, [previewTemplate]);
   const liveTemplateEvent = useMemo<TemplateEventPreview>(() => ({
     category: previewCategory,
+    templateId: previewTemplate?.id,
+    templateName: previewTemplate?.name,
+    templateRenderer: previewTemplate?.renderer,
     title: sampleField(draft.title, 'title', previewSample.title),
     coupleNames: [sampleField(draft.groomName, 'groomName', isCoupleCategory ? parseCoupleNames(previewSample.title).groomName : ''), sampleField(draft.brideName, 'brideName', isCoupleCategory ? parseCoupleNames(previewSample.title).brideName : '')].filter(Boolean).join(' & ') || sampleField(draft.title, 'title', previewSample.title),
     groomName: sampleField(draft.groomName, 'groomName', isCoupleCategory ? parseCoupleNames(previewSample.title).groomName : ''),
@@ -220,7 +224,7 @@ function Workspace() {
     message: sampleField(draft.message, 'message', previewSample.message),
     dress: sampleField(draft.dress, 'dress', previewSample.dress),
     mapUrl: sampleField(draft.mapUrl, 'mapUrl', previewSample.mapUrl),
-    agenda: sampleField(draft.agenda, 'agenda', previewSample.agenda),
+    agenda: formatAgenda(sampleField(draft.agenda, 'agenda', previewSample.agenda)),
     age: sampleField(draft.age, 'age', previewSample.age),
     years: sampleField(draft.years, 'years', previewSample.years),
     imageUrl: draft.imageUrl ? media(draft.imageUrl) : editedPreviewFields.has('image') ? '' : photos[previewCategory] || photos.CORPORATE,
@@ -233,7 +237,7 @@ function Workspace() {
     stayDetails: draft.stayDetails,
     rsvpDate: draft.rsvpDate,
     gallery: draft.gallery.map(media),
-  }), [draft, sampleField, previewSample, isCoupleCategory, previewCategory]);
+  }), [draft, sampleField, previewSample, isCoupleCategory, previewCategory, previewTemplate]);
   const liveHtmlTemplateEvent = liveTemplateEvent;
   const previewMusicSource = draft.musicUrl ? media(draft.musicUrl) : undefined;
   const { audioRef: previewAudioRef, soundOn: previewSoundOn, toggleSound: togglePreviewSound } = usePreviewSound(previewMusicSource);
@@ -253,7 +257,7 @@ function Workspace() {
       message: liveTemplateEvent.message || '',
       mapUrl: liveTemplateEvent.mapUrl || '',
       dress: liveTemplateEvent.dress || '',
-      agenda: liveTemplateEvent.agenda || '',
+      agenda: formatAgenda(liveTemplateEvent.agenda),
       imageUrl: liveTemplateEvent.imageUrl || '',
       videoUrl: liveTemplateEvent.videoUrl || '',
       musicUrl: draft.musicUrl,
