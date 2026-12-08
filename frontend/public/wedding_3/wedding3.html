@@ -1,0 +1,990 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Luxury Kandyan Wedding Invitation</title>
+    <base href="/wedding_3/">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        /* Reset default spacing and sizing */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        /* Lock vertical scroll until first video finishes */
+        body, html {
+            width: 100%;
+            min-height: 100%;
+            overflow: hidden;
+            background-color: #090605;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            color: #fff8e4;
+            scroll-behavior: smooth;
+        }
+
+        /* Full-viewport background video layer with GPU acceleration */
+        .bg-video {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            object-fit: cover;
+            pointer-events: none;
+            will-change: opacity, transform;
+            backface-visibility: hidden;
+            transform: translateZ(0);
+        }
+
+        /* First video sits above second video initially */
+        #video1 {
+            z-index: 2;
+            opacity: 1;
+            transition: opacity 0.25s linear;
+        }
+
+        /* Second video loops continuously underneath */
+        #video2 {
+            z-index: 1;
+            opacity: 0;
+            transition: opacity 0.35s linear;
+        }
+
+        #video2.visible {
+            opacity: 1;
+        }
+
+        /* Light edge vignette so background video stays clearly visible in the center */
+        .bg-vignette {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background:
+                radial-gradient(circle at 50% 45%, rgba(10, 7, 5, 0.08) 0%, rgba(10, 7, 5, 0.58) 100%),
+                linear-gradient(to bottom, rgba(10, 7, 5, 0.08) 0%, rgba(10, 7, 5, 0.42) 100%);
+            z-index: 3;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.9s ease;
+        }
+
+        .bg-vignette.visible {
+            opacity: 1;
+        }
+
+        /* Initial full-screen luxury velvet overlay */
+        #startOverlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background:
+                radial-gradient(circle at 50% 50%, rgba(34, 23, 14, 0.78) 0%, rgba(7, 5, 4, 0.96) 100%);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 30;
+            transition: opacity 0.7s ease, transform 0.7s ease;
+        }
+
+        /* High-end circular crest tap button matching the invitation aesthetic */
+        .luxury-crest-btn {
+            position: relative;
+            width: 210px;
+            height: 210px;
+            border-radius: 50%;
+            border: none;
+            background: transparent;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            outline: none;
+            transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .luxury-crest-btn:hover {
+            transform: scale(1.06);
+        }
+
+        .luxury-crest-btn:active {
+            transform: scale(0.97);
+        }
+
+        /* Outer rotating delicate gold filigree ring */
+        .crest-ring-outer {
+            position: absolute;
+            inset: 0;
+            border-radius: 50%;
+            border: 1px dashed rgba(243, 220, 148, 0.55);
+            animation: spinSlow 24s linear infinite;
+            pointer-events: none;
+        }
+
+        /* Middle double-bordered champagne gold halo */
+        .crest-ring-mid {
+            position: absolute;
+            inset: 12px;
+            border-radius: 50%;
+            border: 1px solid rgba(243, 220, 148, 0.75);
+            box-shadow:
+                0 0 35px rgba(212, 175, 55, 0.25),
+                inset 0 0 22px rgba(212, 175, 55, 0.18);
+            animation: haloBreathe 3s ease-in-out infinite;
+            pointer-events: none;
+        }
+
+        /* Inner frosted dark-gold medallion core with light sweep */
+        .crest-core {
+            position: relative;
+            width: 166px;
+            height: 166px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 35% 30%, rgba(44, 31, 19, 0.92) 0%, rgba(14, 10, 7, 0.96) 100%);
+            border: 1.5px solid #e7c973;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            box-shadow:
+                0 15px 40px rgba(0, 0, 0, 0.75),
+                inset 0 1px 1px rgba(255, 248, 228, 0.35);
+        }
+
+        /* Subtle metallic gold shimmer sweep across the medallion */
+        .crest-core::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -75%;
+            width: 50%;
+            height: 200%;
+            background: linear-gradient(
+                to right,
+                rgba(255, 248, 228, 0) 0%,
+                rgba(255, 243, 196, 0.22) 50%,
+                rgba(255, 248, 228, 0) 100%
+            );
+            transform: rotate(25deg);
+            animation: shimmerSweep 3.8s ease-in-out infinite;
+            pointer-events: none;
+        }
+
+        .crest-monogram {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 30px;
+            font-weight: 600;
+            letter-spacing: 3px;
+            color: #fff6dc;
+            line-height: 1;
+        }
+
+        .crest-divider {
+            width: 44px;
+            height: 1px;
+            background: linear-gradient(to right, transparent, #e7c973, transparent);
+            margin: 9px 0 8px;
+        }
+
+        .crest-label {
+            font-family: 'Cinzel', serif;
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            color: #f3dc94;
+        }
+
+        .crest-sub {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 13px;
+            font-style: italic;
+            color: rgba(255, 243, 196, 0.78);
+            margin-top: 2px;
+        }
+
+        @keyframes spinSlow {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        @keyframes haloBreathe {
+            0%, 100% { transform: scale(1); box-shadow: 0 0 28px rgba(212, 175, 55, 0.22), inset 0 0 18px rgba(212, 175, 55, 0.14); }
+            50% { transform: scale(1.03); box-shadow: 0 0 46px rgba(212, 175, 55, 0.45), inset 0 0 26px rgba(212, 175, 55, 0.25); }
+        }
+
+        @keyframes shimmerSweep {
+            0% { left: -75%; }
+            45%, 100% { left: 135%; }
+        }
+
+        /* Main vertical scroll container revealed after video1 ends */
+        #invitationContent {
+            position: relative;
+            z-index: 5;
+            width: 100%;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            padding: 68vh 18px 130px;
+            gap: 28px;
+            opacity: 0;
+            transform: translateY(28px);
+            transition: opacity 0.9s ease, transform 0.9s ease;
+        }
+
+        #invitationContent.loaded {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* Scroll cue floating above the first card */
+        .scroll-cue {
+            font-family: 'Cinzel', serif;
+            font-size: 12px;
+            letter-spacing: 2.5px;
+            text-transform: uppercase;
+            color: #f7e6ad;
+            text-shadow: 0 2px 12px rgba(0, 0, 0, 0.95);
+            animation: floatCue 2s ease-in-out infinite;
+        }
+
+        @keyframes floatCue {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(6px); }
+        }
+
+        /* See-through luxury glass sections so background video shows clearly through */
+        .glass-section {
+            width: 100%;
+            max-width: 760px;
+            background: rgba(16, 11, 8, 0.34);
+            border: 1px solid rgba(243, 220, 148, 0.38);
+            border-radius: 24px;
+            padding: 34px 28px;
+            backdrop-filter: blur(5px);
+            -webkit-backdrop-filter: blur(5px);
+            box-shadow:
+                0 18px 45px rgba(0, 0, 0, 0.45),
+                inset 0 1px 0 rgba(255, 248, 228, 0.2);
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85);
+        }
+
+        .invite-header {
+            text-align: center;
+        }
+
+        .monogram {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 54px;
+            height: 54px;
+            border-radius: 50%;
+            border: 1px solid rgba(243, 220, 148, 0.75);
+            font-family: 'Cinzel', serif;
+            font-size: 16px;
+            letter-spacing: 2px;
+            color: #fff3c4;
+            margin-bottom: 14px;
+            background: rgba(212, 175, 55, 0.12);
+        }
+
+        .kicker {
+            font-family: 'Cinzel', serif;
+            font-size: 11px;
+            letter-spacing: 3.5px;
+            text-transform: uppercase;
+            color: #f3dc94;
+            margin-bottom: 10px;
+        }
+
+        .couple-title {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: clamp(34px, 6vw, 54px);
+            font-weight: 600;
+            line-height: 1.1;
+            color: #fffaf0;
+        }
+
+        .profile-image {
+            display: block;
+            width: min(180px, 42vw);
+            aspect-ratio: 1;
+            margin: 20px auto 0;
+            border: 1px solid rgba(243, 220, 148, .72);
+            border-radius: 50%;
+            object-fit: cover;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, .4);
+        }
+
+        .profile-image[hidden] { display: none; }
+        .event-label { margin-top: 8px; color: #f3dc94; font: 600 12px 'Cinzel', serif; letter-spacing: .2em; text-transform: uppercase; }
+        .sr-only { position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0; }
+
+        .couple-title span.amp {
+            font-style: italic;
+            color: #f3dc94;
+            padding: 0 8px;
+        }
+
+        .date-banner {
+            margin-top: 14px;
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 20px;
+            font-style: italic;
+            color: #f7e6ad;
+        }
+
+        .editorial-quote {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 22px;
+            line-height: 1.55;
+            text-align: center;
+            color: #fffaf0;
+            margin-top: 18px;
+        }
+
+        .section-heading {
+            font-family: 'Cinzel', serif;
+            font-size: 14px;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            color: #f3dc94;
+            margin-bottom: 18px;
+            text-align: center;
+        }
+
+        /* Grid for event specs */
+        .spec-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+            gap: 14px;
+        }
+
+        .spec-box {
+            background: rgba(15, 10, 7, 0.36);
+            border: 1px solid rgba(243, 220, 148, 0.28);
+            border-radius: 16px;
+            padding: 18px;
+        }
+
+        .spec-label {
+            font-size: 11px;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            color: #f3dc94;
+            margin-bottom: 6px;
+        }
+
+        .spec-value {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 21px;
+            font-weight: 600;
+            color: #fffaf0;
+            margin-bottom: 4px;
+        }
+
+        .spec-sub {
+            font-size: 13px;
+            line-height: 1.5;
+            color: #f3e8c8;
+        }
+
+        /* Vertical timeline list */
+        .timeline-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .timeline-row {
+            display: flex;
+            align-items: baseline;
+            gap: 18px;
+            padding: 14px 18px;
+            border-radius: 14px;
+            background: rgba(15, 10, 7, 0.36);
+            border-left: 3px solid #f3dc94;
+        }
+
+        .timeline-time {
+            min-width: 95px;
+            font-family: 'Cinzel', serif;
+            font-size: 13px;
+            font-weight: 600;
+            color: #fff3c4;
+        }
+
+        .timeline-title {
+            font-size: 15px;
+            font-weight: 600;
+            color: #fffaf0;
+        }
+
+        .timeline-desc {
+            font-size: 13px;
+            color: #f3e8c8;
+            margin-top: 2px;
+        }
+
+        /* RSVP form */
+        .rsvp-form {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 14px;
+        }
+
+        .rsvp-input, .rsvp-select {
+            width: 100%;
+            padding: 13px 15px;
+            border-radius: 12px;
+            border: 1px solid rgba(243, 220, 148, 0.42);
+            background: rgba(12, 9, 7, 0.52);
+            color: #fffaf0;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-size: 14px;
+            outline: none;
+            text-shadow: none;
+        }
+
+        .rsvp-input::placeholder {
+            color: rgba(255, 248, 228, 0.72);
+        }
+
+        .rsvp-input:focus, .rsvp-select:focus {
+            border-color: #fff3c4;
+        }
+
+        .rsvp-submit {
+            grid-column: 1 / -1;
+            padding: 14px 24px;
+            border: 1px solid #fff3c4;
+            border-radius: 12px;
+            background: linear-gradient(135deg, #f5e5ab, #c99e28);
+            color: #19110a;
+            font-family: 'Cinzel', serif;
+            font-size: 13px;
+            font-weight: 700;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            cursor: pointer;
+            text-shadow: none;
+            transition: transform 0.2s ease;
+        }
+
+        .rsvp-submit:hover {
+            transform: translateY(-1px);
+        }
+
+        .rsvp-status {
+            grid-column: 1 / -1;
+            text-align: center;
+            font-size: 14px;
+            color: #fff3c4;
+            min-height: 20px;
+        }
+
+        .rsvp-form :disabled { cursor: wait; opacity: .72; }
+        .rsvp-form textarea { min-height: 92px; resize: vertical; }
+
+        /* Separate side mute/unmute button */
+        #muteBtn {
+            position: fixed;
+            bottom: 25px;
+            right: 25px;
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            background: rgba(24, 17, 12, 0.68);
+            border: 1.5px solid #f3dc94;
+            color: #fff8e4;
+            font-size: 20px;
+            display: none;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            z-index: 15;
+            backdrop-filter: blur(6px);
+            transition: transform 0.2s ease, background 0.2s ease;
+        }
+
+        #muteBtn:hover {
+            transform: scale(1.08);
+            background: rgba(212, 175, 55, 0.3);
+        }
+
+        @media (max-width: 600px) {
+            .luxury-crest-btn {
+                width: 185px;
+                height: 185px;
+            }
+            .crest-core {
+                width: 146px;
+                height: 146px;
+            }
+            .glass-section {
+                padding: 24px 18px;
+                border-radius: 20px;
+            }
+            .timeline-row {
+                flex-direction: column;
+                gap: 6px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- First background video: plays once cleanly -->
+    <video id="video1" class="bg-video" playsinline preload="auto" aria-hidden="true">
+    <source src="./Untitled video (13).mp4" type="video/mp4">
+    </video>
+
+    <!-- Second background video: loops seamlessly after video1 finishes -->
+    <video id="video2" class="bg-video" playsinline preload="auto" loop aria-hidden="true">
+    <source src="./Untitled video (12).mp4" type="video/mp4">
+    </video>
+
+    <!-- Light edge vignette so background video stays clearly visible -->
+    <div id="bgVignette" class="bg-vignette"></div>
+
+    <!-- Centered luxury gold crest tap overlay -->
+    <div id="startOverlay">
+        <button class="luxury-crest-btn" onclick="startInvitation()" aria-label="Tap to Open Wedding Invitation">
+            <span class="crest-ring-outer"></span>
+            <span class="crest-ring-mid"></span>
+            <span class="crest-core">
+            <span class="crest-monogram" data-field="monogram">A &amp; N</span>
+                <span class="crest-divider"></span>
+                <span class="crest-label">Tap to Open</span>
+            <span class="crest-sub">Luxury Kandyan Wedding</span>
+            </span>
+        </button>
+    </div>
+
+    <!-- All invitation details stacked vertically for smooth scrolling over the background video -->
+    <main id="invitationContent">
+        <div class="scroll-cue">↓ Scroll Down to View All Details ↓</div>
+
+        <!-- 1. Couple & Welcome -->
+        <section class="glass-section invite-header">
+            <div class="monogram" data-field="monogram">A &amp; N</div>
+            <div class="kicker" data-field="host_name">Together With Their Families</div>
+            <h1 class="couple-title"><span data-field="groom_name">Aarav</span> <span class="amp">&amp;</span> <span data-field="bride_name">Nethmi</span></h1>
+            <div class="event-label" data-field="event_name">Wedding Celebration</div>
+            <div class="date-banner"><span data-field="date_time">Saturday, 20 March 2027 · 4:00 PM</span><span aria-hidden="true"> • </span><span data-field="venue">Cinnamon Lakeside, Colombo</span></div>
+            <img class="profile-image" data-field="image_url" alt="A photo of the couple" hidden>
+            <p class="editorial-quote" data-field="message">
+                “Two souls, one shared horizon — we joyfully invite you to witness our vows
+                and celebrate an unforgettable evening of love, music, and togetherness.”
+            </p>
+        </section>
+
+        <!-- 2. Ceremony & Venue -->
+        <section class="glass-section">
+            <h2 class="section-heading">Ceremony &amp; Venue</h2>
+            <div class="spec-grid">
+                <div class="spec-box">
+                    <div class="spec-label">Celebration Date</div>
+                    <div class="spec-value" data-field="date">Saturday, 20 March 2027</div>
+                    <div class="spec-sub">Doors &amp; welcome refreshments open at <span data-field="arrival_time">3:30 PM</span></div>
+                </div>
+                <div class="spec-box">
+                    <div class="spec-label">Poruwa / Vows</div>
+                    <div class="spec-value" data-field="ceremony_time">4:00 PM</div>
+                    <div class="spec-sub">Held at <span data-field="ceremony_venue">Cinnamon Lakeside, Colombo</span></div>
+                </div>
+                <div class="spec-box">
+                    <div class="spec-label">Primary Venue</div>
+                    <div class="spec-value" data-field="venue">Cinnamon Lakeside, Colombo</div>
+                    <div class="spec-sub"><a data-field="map_url" href="https://maps.google.com/" target="_blank" rel="noreferrer">View directions</a> <span data-field="venue_notes">Valet parking available</span></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. Event Schedule -->
+        <section class="glass-section">
+            <h2 class="section-heading">Event Schedule</h2>
+            <div class="timeline-list" id="timelineList">
+                <div class="timeline-row">
+                    <div class="timeline-time" data-field="timeline_time_1">03:30 PM</div>
+                    <div>
+                        <div class="timeline-title">Guest Arrival &amp; Welcome Lounge</div>
+                        <div class="timeline-desc">Signature refreshments and acoustic welcome</div>
+                    </div>
+                </div>
+                <div class="timeline-row">
+                    <div class="timeline-time" data-field="timeline_time_2">04:00 PM</div>
+                    <div>
+                        <div class="timeline-title">Wedding Ceremony</div>
+                        <div class="timeline-desc">Exchange of vows and family blessings</div>
+                    </div>
+                </div>
+                <div class="timeline-row">
+                    <div class="timeline-time" data-field="timeline_time_3">06:30 PM</div>
+                    <div>
+                        <div class="timeline-title">Golden Hour &amp; Grand Reception</div>
+                        <div class="timeline-desc">Couple entrance, dinner service, and celebration</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 4. Attire & Stay -->
+        <section class="glass-section">
+            <h2 class="section-heading">Attire &amp; Stay</h2>
+            <div class="spec-grid">
+                <div class="spec-box">
+                    <div class="spec-label">Dress Code</div>
+                    <div class="spec-value" data-field="dress_code">Kandyan formal / Black-tie optional</div>
+                    <div class="spec-sub">Suggested palette: Champagne, Gold, Ivory, Charcoal, Emerald</div>
+                </div>
+                <div class="spec-box">
+                    <div class="spec-label">Accommodation</div>
+                    <div class="spec-value" data-field="accommodation">Cinnamon Lakeside, Colombo</div>
+                    <div class="spec-sub" data-field="stay_details">Please contact the hosts for accommodation assistance.</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 5. RSVP -->
+        <section class="glass-section">
+            <h2 class="section-heading">Kindly reply by <span data-field="rsvp_date">1 March 2027</span></h2>
+            <form id="rsvpForm" class="rsvp-form" novalidate>
+                <label class="sr-only" for="rsvpName">Full name</label>
+                <input id="rsvpName" name="guestName" class="rsvp-input" type="text" placeholder="Full name" autocomplete="name" maxlength="120" required>
+                <label class="sr-only" for="rsvpEmail">Email (optional)</label>
+                <input id="rsvpEmail" name="email" class="rsvp-input" type="email" placeholder="Email (optional)" autocomplete="email" maxlength="254">
+                <label class="sr-only" for="rsvpPhone">Phone (optional)</label>
+                <input id="rsvpPhone" name="phone" class="rsvp-input" type="tel" placeholder="Phone (optional)" autocomplete="tel" maxlength="40">
+                <label class="sr-only" for="rsvpGuests">Number of guests</label>
+                <input id="rsvpGuests" name="guestCount" class="rsvp-input" type="number" min="1" max="20" step="1" value="1" required>
+                <label class="sr-only" for="rsvpStatusSelect">Attendance response</label>
+                <select id="rsvpStatusSelect" name="status" class="rsvp-select" required>
+                    <option value="ATTENDING">Attending</option>
+                    <option value="MAYBE">Maybe</option>
+                    <option value="DECLINED">Declined</option>
+                </select>
+                <label class="sr-only" for="rsvpDietary">Dietary needs (optional)</label>
+                <textarea id="rsvpDietary" name="dietary" class="rsvp-input" placeholder="Dietary needs (optional)" maxlength="500" rows="3"></textarea>
+                <label class="sr-only" for="rsvpMessage">Message to the hosts (optional)</label>
+                <textarea id="rsvpMessage" name="message" class="rsvp-input" placeholder="Message to the hosts (optional)" maxlength="1000" rows="3"></textarea>
+                <button class="rsvp-submit" type="submit">Confirm RSVP</button>
+                <div id="rsvpStatus" class="rsvp-status" role="status" aria-live="polite"></div>
+            </form>
+        </section>
+    </main>
+
+    <!-- Side mute/unmute button -->
+    <button id="muteBtn" onclick="toggleMute()" title="Mute / Unmute">🔊</button>
+
+    <script>
+        (() => {
+            const video1 = document.getElementById('video1');
+            const video2 = document.getElementById('video2');
+            const overlay = document.getElementById('startOverlay');
+            const muteBtn = document.getElementById('muteBtn');
+            const invitationContent = document.getElementById('invitationContent');
+            const bgVignette = document.getElementById('bgVignette');
+            const rsvpForm = document.getElementById('rsvpForm');
+            const rsvpStatus = document.getElementById('rsvpStatus');
+            const DEFAULTS = {
+                groomName: 'Aarav', brideName: 'Nethmi', eventName: 'Wedding Celebration',
+                date: '2027-03-20T16:00:00', venue: 'Cinnamon Lakeside, Colombo',
+                message: 'Two souls, one shared horizon — we joyfully invite you to witness our vows and celebrate an evening of love, music, and togetherness.',
+                dress: 'Kandyan formal / Black-tie optional', agenda: ['3:30 PM · Guest arrival & welcome lounge', '4:00 PM · Wedding ceremony', '6:30 PM · Golden hour & grand reception'],
+                accommodation: 'Cinnamon Lakeside, Colombo', stayDetails: 'Please contact the hosts for accommodation assistance.',
+                arrivalTime: '3:30 PM', ceremonyTime: '4:00 PM', ceremonyVenue: 'Cinnamon Lakeside, Colombo',
+                venueNotes: 'Valet parking available', rsvpDate: '1 March 2027'
+            };
+            const state = { ...DEFAULTS, slug: '', hostName: '', mapUrl: '', imageUrl: '' };
+            let isMuted = false;
+            let switched = false;
+            let started = false;
+            let revealed = false;
+            let rafId = 0;
+            let rsvpPending = false;
+            let rsvpRequestId = '';
+            let templateRevision = '';
+            let rsvpTimeout = 0;
+            const EARLY_SWITCH_OFFSET = 0.25;
+            const EARLY_LOOP_OFFSET = 0.12;
+            const TEXT_FIELDS = {
+                groomname: 'groomName', bridename: 'brideName', title: 'eventName', eventname: 'eventName',
+                hostname: 'hostName', date: 'date', datetime: 'date', date_time: 'date', time: 'date',
+                venue: 'venue', mapurl: 'mapUrl', message: 'message', note: 'message', dress: 'dress', dresscode: 'dress',
+                attire: 'dress', accommodation: 'accommodation', stay: 'accommodation', staydetails: 'stayDetails',
+                arrival: 'arrivalTime', arrivaltime: 'arrivalTime', ceremonytime: 'ceremonyTime', ceremonyvenue: 'ceremonyVenue',
+                venuenotes: 'venueNotes', rsvpdate: 'rsvpDate', imageurl: 'imageUrl', coverimage: 'imageUrl'
+            };
+
+            function text(value, fallback = '') {
+                return typeof value === 'string' || typeof value === 'number' ? String(value).trim() : fallback;
+            }
+            function safeImageUrl(value) {
+                const candidate = text(value);
+                return /^(https?:\/\/|data:image\/(?:png|jpe?g|webp|gif|avif);|blob:|\.\/|\/)/i.test(candidate) ? candidate : '';
+            }
+            function safeMapUrl(value) {
+                try {
+                    const url = new URL(text(value));
+                    return url.protocol === 'https:' || url.protocol === 'http:' ? url.href : '';
+                } catch { return ''; }
+            }
+            function getDateParts(value) {
+                const date = new Date(value);
+                if (!Number.isFinite(date.getTime())) return { full: 'Date to be announced', date: 'Date to be announced', time: 'Time to be announced' };
+                return {
+                    full: date.toLocaleString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' }),
+                    date: date.toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }),
+                    time: date.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
+                };
+            }
+            function coupleParts(data) {
+                const hasGroom = Object.prototype.hasOwnProperty.call(data, 'groomName') || Object.prototype.hasOwnProperty.call(data, 'groom_name');
+                const hasBride = Object.prototype.hasOwnProperty.call(data, 'brideName') || Object.prototype.hasOwnProperty.call(data, 'bride_name');
+                let groomName = text(Object.prototype.hasOwnProperty.call(data, 'groomName') ? data.groomName : data.groom_name);
+                let brideName = text(Object.prototype.hasOwnProperty.call(data, 'brideName') ? data.brideName : data.bride_name);
+                const couple = text(data.coupleNames || data.couple_names || data.title);
+                if ((!groomName || !brideName) && couple.includes('&')) {
+                    const parts = couple.split('&').map(part => part.trim());
+                    if (!hasGroom) groomName = parts[0] || '';
+                    if (!hasBride) brideName = parts[1]?.split(/\s+[—–-]\s+/)[0] || '';
+                }
+                return { groomName, brideName };
+            }
+            function renderTimeline(value) {
+                const list = document.getElementById('timelineList');
+                if (!list) return;
+                const entries = Array.isArray(value) ? value : typeof value === 'string' ? value.split(/[,;\n]+/) : [];
+                const moments = entries.map(item => {
+                    if (item && typeof item === 'object') return { time: text(item.time), title: text(item.title || item.name || item.label), description: text(item.description) };
+                    const pieces = text(item).split(/\s*[·|—-]\s*/);
+                    return { time: pieces.length > 1 ? pieces[0] : '', title: pieces.length > 1 ? pieces.slice(1).join(' · ') : pieces[0], description: '' };
+                }).filter(item => item.title);
+                list.replaceChildren();
+                if (!moments.length) {
+                    const empty = document.createElement('p');
+                    empty.className = 'timeline-desc';
+                    empty.textContent = 'Schedule details will be shared soon.';
+                    list.appendChild(empty);
+                    return;
+                }
+                moments.forEach(moment => {
+                    const row = document.createElement('div'); row.className = 'timeline-row';
+                    const time = document.createElement('div'); time.className = 'timeline-time'; time.textContent = moment.time;
+                    const detail = document.createElement('div');
+                    const title = document.createElement('div'); title.className = 'timeline-title'; title.textContent = moment.title;
+                    detail.appendChild(title);
+                    if (moment.description) { const desc = document.createElement('div'); desc.className = 'timeline-desc'; desc.textContent = moment.description; detail.appendChild(desc); }
+                    row.append(time, detail); list.appendChild(row);
+                });
+            }
+            function setBoundText(field, value) {
+                document.querySelectorAll('[data-field]').forEach(node => {
+                    const key = String(node.getAttribute('data-field') || '').replace(/[\s_-]/g, '').toLowerCase();
+                    if (key !== field) return;
+                    if (node.tagName === 'A' && field === 'mapurl') {
+                        const url = safeMapUrl(value);
+                        if (url) { node.href = url; node.hidden = false; }
+                        else { node.removeAttribute('href'); node.hidden = true; }
+                        return;
+                    }
+                    if (node.tagName === 'IMG' && (field === 'imageurl' || field === 'coverimage')) {
+                        const url = safeImageUrl(value);
+                        if (url) { node.src = url; node.hidden = false; }
+                        else { node.removeAttribute('src'); node.hidden = true; }
+                        return;
+                    }
+                    node.textContent = text(value);
+                });
+            }
+            function updateWedding3Template(data = {}) {
+                if (!data || typeof data !== 'object') return;
+                const couple = coupleParts(data);
+                const hasGroom = Object.prototype.hasOwnProperty.call(data, 'groomName') || Object.prototype.hasOwnProperty.call(data, 'groom_name');
+                const hasBride = Object.prototype.hasOwnProperty.call(data, 'brideName') || Object.prototype.hasOwnProperty.call(data, 'bride_name');
+                const incomingDate = data.date || data.date_iso || data.dateTime || data.date_time || data.countdownDate || data.countdown_date;
+                Object.assign(state, {
+                    groomName: hasGroom ? couple.groomName : couple.groomName || state.groomName,
+                    brideName: hasBride ? couple.brideName : couple.brideName || state.brideName,
+                    eventName: Object.prototype.hasOwnProperty.call(data, 'eventName') || Object.prototype.hasOwnProperty.call(data, 'event_name') ? text(data.eventName || data.event_name, 'Wedding Celebration') : state.eventName,
+                    hostName: text(data.hostName || data.host_name || data.host),
+                    date: incomingDate ? text(incomingDate) : Object.prototype.hasOwnProperty.call(data, 'date') ? 'Date to be announced' : state.date,
+                    venue: Object.prototype.hasOwnProperty.call(data, 'venue') ? text(data.venue, 'Venue to be confirmed') : state.venue,
+                    message: text(data.message || data.note || data.notes),
+                    dress: text(data.dress || data.dressCode || data.dress_code || data.attire),
+                    mapUrl: text(data.mapUrl || data.map_url),
+                    imageUrl: text(data.imageUrl || data.image_url || data.coverImage || data.cover_image),
+                    accommodation: text(data.accommodation || data.stay || data.hotel),
+                    stayDetails: text(data.stayDetails || data.stay_details || data.accommodationDetails),
+                    arrivalTime: text(data.arrivalTime || data.arrival_time),
+                    ceremonyTime: text(data.ceremonyTime || data.ceremony_time),
+                    ceremonyVenue: text(data.ceremonyVenue || data.ceremony_venue),
+                    venueNotes: text(data.venueNotes || data.venue_notes),
+                    rsvpDate: text(data.rsvpDate || data.rsvp_date),
+                    slug: text(data.slug || data.invitationSlug || data.invitation_slug, state.slug)
+                });
+                setBoundText('groomname', state.groomName);
+                setBoundText('bridename', state.brideName);
+                setBoundText('monogram', `${Array.from(state.groomName)[0] || ''} & ${Array.from(state.brideName)[0] || ''}`);
+                setBoundText('date', getDateParts(state.date).date);
+                setBoundText('datetime', getDateParts(state.date).full);
+                setBoundText('venue', state.venue);
+                setBoundText('eventname', state.eventName);
+                setBoundText('hostname', state.hostName || 'Together With Their Families');
+                setBoundText('message', state.message);
+                setBoundText('dresscode', state.dress);
+                setBoundText('accommodation', state.accommodation);
+                setBoundText('staydetails', state.stayDetails);
+                setBoundText('arrivaltime', state.arrivalTime);
+                setBoundText('ceremonytime', state.ceremonyTime || getDateParts(state.date).time);
+                setBoundText('ceremonyvenue', state.ceremonyVenue || state.venue);
+                setBoundText('venuenotes', state.venueNotes);
+                setBoundText('rsvpdate', state.rsvpDate);
+                setBoundText('imageurl', state.imageUrl);
+                setBoundText('coverimage', state.imageUrl);
+                setBoundText('mapurl', state.mapUrl);
+                document.querySelectorAll('[data-field="map_url"], [data-field="mapUrl"]').forEach(node => {
+                    const url = safeMapUrl(state.mapUrl);
+                    if (node.tagName === 'A') { if (url) { node.href = url; node.hidden = false; } else { node.removeAttribute('href'); node.hidden = true; } }
+                });
+                if (Array.isArray(data.agenda) || typeof data.agenda === 'string' || Array.isArray(data.timeline) || typeof data.timeline === 'string') renderTimeline(data.agenda ?? data.timeline);
+                document.title = `${state.groomName} & ${state.brideName} · Luxury Kandyan Wedding`;
+            }
+            window.updateWedding3Template = updateWedding3Template;
+
+            function revealInvitationDetails() {
+                if (revealed) return;
+                revealed = true;
+                document.documentElement.style.overflowY = 'auto';
+                document.body.style.overflowY = 'auto';
+                bgVignette.classList.add('visible');
+                invitationContent.style.display = 'flex';
+                requestAnimationFrame(() => invitationContent.classList.add('loaded'));
+            }
+            function switchToVideo2(revealAfterSwitch = false) {
+                if (switched) { if (revealAfterSwitch) revealInvitationDetails(); return; }
+                switched = true;
+                video2.muted = isMuted;
+                video2.currentTime = 0;
+                video2.play().then(() => {
+                    video2.classList.add('visible');
+                    video1.style.opacity = '0';
+                    setTimeout(() => { video1.pause(); video1.style.display = 'none'; }, 300);
+                    if (revealAfterSwitch) revealInvitationDetails();
+                }).catch(() => {
+                    video2.classList.add('visible');
+                    video1.style.opacity = '0';
+                    video1.pause();
+                    if (revealAfterSwitch) revealInvitationDetails();
+                });
+            }
+            function monitorVideos() {
+                if (!switched && Number.isFinite(video1.duration) && !video1.paused && video1.duration - video1.currentTime <= EARLY_SWITCH_OFFSET) switchToVideo2();
+                if (switched && Number.isFinite(video2.duration) && !video2.paused && video2.duration - video2.currentTime <= EARLY_LOOP_OFFSET) video2.currentTime = 0;
+                rafId = requestAnimationFrame(monitorVideos);
+            }
+            function startInvitation() {
+                if (started) return;
+                started = true;
+                overlay.style.opacity = '0';
+                overlay.style.transform = 'scale(1.04)';
+                setTimeout(() => { overlay.style.display = 'none'; }, 650);
+                muteBtn.style.display = 'flex';
+                video1.muted = isMuted;
+                video1.currentTime = 0;
+                video1.play().catch(() => switchToVideo2(true));
+                video2.muted = true;
+                rafId = requestAnimationFrame(monitorVideos);
+            }
+            window.startInvitation = startInvitation;
+            video1.addEventListener('ended', () => { if (switched) revealInvitationDetails(); else switchToVideo2(true); }, { once: true });
+            video1.addEventListener('error', () => { if (switched) revealInvitationDetails(); else switchToVideo2(true); }, { once: true });
+            video2.addEventListener('ended', () => { video2.currentTime = 0; video2.play().catch(() => {}); });
+            window.addEventListener('pagehide', () => { if (rafId) cancelAnimationFrame(rafId); clearTimeout(rsvpTimeout); });
+            function toggleMute() {
+                isMuted = !isMuted;
+                (switched ? video2 : video1).muted = isMuted;
+                muteBtn.textContent = isMuted ? '🔇' : '🔊';
+                muteBtn.setAttribute('aria-label', isMuted ? 'Unmute invitation video' : 'Mute invitation video');
+            }
+            window.toggleMute = toggleMute;
+
+            const statusEl = rsvpStatus;
+            function finishRsvp(message, isError = false) {
+                rsvpPending = false;
+                clearTimeout(rsvpTimeout);
+                rsvpForm.querySelector('button[type="submit"]').disabled = false;
+                statusEl.textContent = message;
+                statusEl.classList.toggle('error', isError);
+                if (!isError) rsvpForm.reset();
+            }
+            rsvpForm.addEventListener('submit', event => {
+                event.preventDefault();
+                if (rsvpPending) return;
+                if (!rsvpForm.reportValidity()) return;
+                const form = new FormData(rsvpForm);
+                const guestName = text(form.get('guestName'));
+                const email = text(form.get('email'));
+                const phone = text(form.get('phone'));
+                const guestCount = Number(form.get('guestCount'));
+                const status = text(form.get('status'));
+                const dietary = text(form.get('dietary'));
+                const message = text(form.get('message'));
+                if (!guestName || guestName.length > 120 || (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) || !Number.isInteger(guestCount) || guestCount < 1 || guestCount > 20 || !['ATTENDING', 'MAYBE', 'DECLINED'].includes(status) || dietary.length > 500 || message.length > 1000) {
+                    finishRsvp('Please review the highlighted details and try again.', true);
+                    return;
+                }
+                if (window.parent === window || !state.slug) {
+                    finishRsvp('RSVP service is unavailable in this standalone preview. Please open the published invitation link to reply.', true);
+                    return;
+                }
+                rsvpPending = true;
+                rsvpRequestId = `wedding3-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+                rsvpForm.querySelector('button[type="submit"]').disabled = true;
+                statusEl.textContent = 'Sending your response…';
+                statusEl.classList.remove('error');
+                const payload = { guestName, status, guestCount, ...(email ? { email } : {}), ...(phone ? { phone } : {}), ...(dietary ? { dietary } : {}), ...(message ? { message } : {}) };
+                window.parent.postMessage({ type: 'einvite:html-template-rsvp-submit', revision: templateRevision, requestId: rsvpRequestId, invitationSlug: state.slug, payload }, '*');
+                rsvpTimeout = window.setTimeout(() => finishRsvp('Your response could not reach the RSVP service. Please try again.', true), 12000);
+            });
+            window.addEventListener('message', event => {
+                if (event.source !== window.parent || !event.data || event.data.type !== 'einvite:html-template-rsvp-result' || event.data.requestId !== rsvpRequestId) return;
+                finishRsvp(event.data.ok ? 'Thank you — your RSVP has been recorded.' : (text(event.data.error) || 'We could not save your response. Please try again.'), !event.data.ok);
+            });
+
+            document.addEventListener('einvite:datachange', event => updateWedding3Template(event.detail || {}));
+            window.addEventListener('message', event => {
+                if (event.source !== window.parent || !event.data || event.data.type !== 'einvite:html-template-data') return;
+                templateRevision = text(event.data.revision, templateRevision);
+                updateWedding3Template(event.data.eventPreview || event.data.data || {});
+            });
+            document.addEventListener('input', event => {
+                const node = event.target;
+                if (!(node instanceof HTMLInputElement || node instanceof HTMLTextAreaElement || node instanceof HTMLSelectElement)) return;
+                const key = (node.getAttribute('data-field') || node.name || '').replace(/[\s_-]/g, '').toLowerCase();
+                const stateKey = TEXT_FIELDS[key];
+                if (stateKey) updateWedding3Template({ [stateKey]: node.value });
+            });
+            updateWedding3Template({ ...DEFAULTS });
+            document.documentElement.style.overflowY = 'hidden';
+            document.body.style.overflowY = 'hidden';
+        })();
+    </script>
+
+</body>
+</html>

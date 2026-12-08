@@ -10,6 +10,13 @@ export type EventData = Record<string, unknown> & {
   agenda?: string | string[];
   imageUrl?: string;
   videoUrl?: string;
+  arrivalTime?: string;
+  ceremonyTime?: string;
+  ceremonyVenue?: string;
+  venueNotes?: string;
+  accommodation?: string;
+  stayDetails?: string;
+  rsvpDate?: string;
   musicUrl?: string;
   gallery?: string[];
   age?: string | number;
@@ -61,6 +68,13 @@ export type EventDraft = {
   mapUrl: string;
   imageUrl: string;
   videoUrl: string;
+  arrivalTime: string;
+  ceremonyTime: string;
+  ceremonyVenue: string;
+  venueNotes: string;
+  accommodation: string;
+  stayDetails: string;
+  rsvpDate: string;
   musicUrl: string;
   gallery: string[];
   age: string;
@@ -74,5 +88,5 @@ export type WorkspaceModal = '' | 'event' | 'customer' | 'reset' | 'notification
 
 export const BLANK_EVENT_DRAFT: EventDraft = {
   customerId: '', templateId: '', title: '', groomName: '', brideName: '', hostName: '', eventName: '', date: '', venue: '', color: '#71856a',
-  message: '', mapUrl: '', imageUrl: '', videoUrl: '', musicUrl: '', gallery: [], age: '', years: '', dress: '', agenda: '',
+  message: '', mapUrl: '', imageUrl: '', videoUrl: '', arrivalTime: '', ceremonyTime: '', ceremonyVenue: '', venueNotes: '', accommodation: '', stayDetails: '', rsvpDate: '', musicUrl: '', gallery: [], age: '', years: '', dress: '', agenda: '',
 };

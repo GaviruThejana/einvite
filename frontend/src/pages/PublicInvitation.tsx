@@ -1645,8 +1645,15 @@ function ConfiguredInvitationPage({ invitation, config }: { invitation: Invitati
     agenda: Array.isArray(data.agenda) ? data.agenda.map(str).filter(Boolean).join(', ') : str(data.agenda) || undefined,
     age: str(data.age),
     years: str(data.years),
-    imageUrl: str(data.imageUrl) ? media(str(data.imageUrl)) : invitation.template.previewImage ? media(invitation.template.previewImage) : undefined,
+    imageUrl: str(data.imageUrl) ? media(str(data.imageUrl)) : invitation.template.id === 'seed-wedding-luxury-kandyan' ? '' : invitation.template.previewImage ? media(invitation.template.previewImage) : undefined,
     videoUrl: str(data.videoUrl) ? media(str(data.videoUrl)) : undefined,
+    arrivalTime: str(data.arrivalTime || data.arrival_time),
+    ceremonyTime: str(data.ceremonyTime || data.ceremony_time),
+    ceremonyVenue: str(data.ceremonyVenue || data.ceremony_venue),
+    venueNotes: str(data.venueNotes || data.venue_notes),
+    accommodation: str(data.accommodation || data.stay || data.hotel),
+    stayDetails: str(data.stayDetails || data.stay_details || data.accommodationDetails),
+    rsvpDate: str(data.rsvpDate || data.rsvp_date),
     gallery: Array.isArray(data.gallery) ? data.gallery.filter((url): url is string => typeof url === 'string' && Boolean(url)).slice(0, 8).map(media) : [],
   };
 
@@ -1664,6 +1671,7 @@ function ConfiguredHtmlInvitationPage({ invitation, htmlCode }: { invitation: In
   const data = invitation.data || {};
   const parsedNames = parseCoupleNames(invitation.title);
   const eventPreview: TemplateEventPreview = {
+    slug: invitation.slug,
     title: invitation.title,
     category: invitation.template.category,
     groomName: str(data.groomName) || parsedNames.groomName,
@@ -1678,16 +1686,24 @@ function ConfiguredHtmlInvitationPage({ invitation, htmlCode }: { invitation: In
     agenda: Array.isArray(data.agenda) ? data.agenda.map(str).filter(Boolean).join(', ') : str(data.agenda) || undefined,
     age: str(data.age),
     years: str(data.years),
-    imageUrl: str(data.imageUrl) ? media(str(data.imageUrl)) : invitation.template.previewImage ? media(invitation.template.previewImage) : undefined,
+    imageUrl: str(data.imageUrl) ? media(str(data.imageUrl)) : invitation.template.id === 'seed-wedding-luxury-kandyan' ? '' : invitation.template.previewImage ? media(invitation.template.previewImage) : undefined,
     videoUrl: str(data.videoUrl) ? media(str(data.videoUrl)) : undefined,
+    arrivalTime: str(data.arrivalTime || data.arrival_time),
+    ceremonyTime: str(data.ceremonyTime || data.ceremony_time),
+    ceremonyVenue: str(data.ceremonyVenue || data.ceremony_venue),
+    venueNotes: str(data.venueNotes || data.venue_notes),
+    accommodation: str(data.accommodation || data.stay || data.hotel),
+    stayDetails: str(data.stayDetails || data.stay_details || data.accommodationDetails),
+    rsvpDate: str(data.rsvpDate || data.rsvp_date),
     gallery: Array.isArray(data.gallery) ? data.gallery.filter((url): url is string => typeof url === 'string' && Boolean(url)).slice(0, 8).map(media) : [],
   };
   const scrollToRsvp = () => document.getElementById('einvite-rsvp')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  const usesEmbeddedKandyanRsvp = invitation.template.id === 'seed-wedding-luxury-kandyan';
   return <Shell bg="bg-[#080407]">
-    <HtmlTemplatePreview htmlCode={htmlCode} eventPreview={eventPreview} rsvpHref="#einvite-rsvp" publicView title={`${invitation.title} invitation`} onRsvpRequest={scrollToRsvp} />
-    <div id="einvite-rsvp" className="mx-auto mt-8 max-w-2xl scroll-mt-6 rounded-2xl border border-[#e6b44c]/50 bg-[#130d10] p-4 sm:p-7">
+    <HtmlTemplatePreview htmlCode={htmlCode} eventPreview={eventPreview} rsvpHref="#einvite-rsvp" publicView title={`${invitation.title} invitation`} onRsvpRequest={scrollToRsvp} onRsvpSubmit={usesEmbeddedKandyanRsvp ? async payload => { await submitRsvp(invitation.slug, payload); } : undefined} />
+    {!usesEmbeddedKandyanRsvp && <div id="einvite-rsvp" className="mx-auto mt-8 max-w-2xl scroll-mt-6 rounded-2xl border border-[#e6b44c]/50 bg-[#130d10] p-4 sm:p-7">
       <Rsvp slug={invitation.slug} accent={accentOf(invitation)} />
-    </div>
+    </div>}
     <EventMusic src={media(str(data.musicUrl))} title={invitation.title} />
   </Shell>;
 }

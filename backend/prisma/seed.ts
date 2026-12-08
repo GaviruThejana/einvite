@@ -41,6 +41,30 @@ async function main() {
     templates.set(category, template.id);
   }
 
+  const luxuryKandyanHtml = readFileSync(join(__dirname, '..', '..', 'frontend', 'public', 'wedding_3', 'wedding3.html'), 'utf8');
+  await prisma.invitationTemplate.upsert({
+    where: { id: 'seed-wedding-luxury-kandyan' },
+    update: {
+      name: 'Luxury Kandyan Wedding',
+      category: 'WEDDING',
+      renderer: 'wedding-luxury-kandyan-html',
+      description: 'A cinematic Kandyan wedding invitation with a gold crest, full-screen video opening, glass details, and live RSVP.',
+      previewImage: '/wedding_3/weddin3_template.jpg',
+      config: { templateMode: 'html', htmlCode: luxuryKandyanHtml },
+      active: true,
+    },
+    create: {
+      id: 'seed-wedding-luxury-kandyan',
+      name: 'Luxury Kandyan Wedding',
+      category: 'WEDDING',
+      renderer: 'wedding-luxury-kandyan-html',
+      description: 'A cinematic Kandyan wedding invitation with a gold crest, full-screen video opening, glass details, and live RSVP.',
+      previewImage: '/wedding_3/weddin3_template.jpg',
+      config: { templateMode: 'html', htmlCode: luxuryKandyanHtml },
+      active: true,
+    },
+  });
+
   const anniversaryHtml = readFileSync(join(__dirname, 'templates', 'anniversary-ivory-crest-botanical-soiree.html'), 'utf8');
   await prisma.invitationTemplate.upsert({
     where: { id: 'seed-anniversary-ivory-crest-botanical-soiree' },
