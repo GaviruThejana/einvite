@@ -247,7 +247,7 @@
       .section {
         position: relative;
         overflow: clip;
-        padding: clamp(6rem, 11vw, 10rem) clamp(1.25rem, 7vw, 7rem);
+        padding: clamp(2.75rem, 5vw, 4.5rem) clamp(1.25rem, 6vw, 5rem);
         perspective: 1400px;
       }
 
@@ -259,7 +259,7 @@
 
       .section-head {
         max-width: 700px;
-        margin: 0 auto clamp(3.5rem, 7vw, 6rem);
+        margin: 0 auto clamp(1.75rem, 3.5vw, 2.75rem);
         text-align: center;
         transform-style: preserve-3d;
       }
@@ -386,8 +386,8 @@
       .hero {
         position: relative;
         display: grid;
-        min-height: 100svh;
-        padding: 8rem 1.5rem 5rem;
+        min-height: auto;
+        padding: 5.5rem 1.5rem 3.5rem;
         place-items: center;
         overflow: hidden;
         perspective: 1400px;
@@ -830,7 +830,7 @@
 
       .course-stage {
         position: relative;
-        min-height: 500px;
+        min-height: 320px;
         transform-style: preserve-3d;
         perspective: 1400px;
       }
@@ -924,7 +924,7 @@
 
       .venue-photo {
         position: relative;
-        min-height: 520px;
+        min-height: 340px;
         overflow: hidden;
         background:
           linear-gradient(to top, rgba(54, 47, 38, 0.3), transparent 55%),
@@ -1144,7 +1144,7 @@
       }
 
       .lightbox-art {
-        min-height: min(70vh, 680px);
+        min-height: min(48vh, 420px);
         background: var(--active-bg);
       }
 
@@ -1239,7 +1239,7 @@
       .rsvp-card {
         max-width: 780px;
         margin: 0 auto;
-        padding: clamp(2rem, 6vw, 4.5rem);
+        padding: clamp(1.5rem, 4vw, 2.75rem);
         border: 1px solid #d5c29f;
         background: var(--ivory);
         box-shadow: 0 35px 70px rgba(58, 45, 28, 0.12);
@@ -2661,40 +2661,6 @@
           }
         };
       }
-
-      rsvpForm.addEventListener("submit", (e) => {
-        e.preventDefault();
-        rsvpStatus.classList.remove("is-visible", "is-error");
-        rsvpForm.classList.remove("is-sealed");
-
-        const result = validateRsvpForm();
-        if (!result.valid) {
-          rsvpStatus.textContent = "Please review the highlighted fields above before sending.";
-          rsvpStatus.classList.add("is-error");
-          requestAnimationFrame(() => rsvpStatus.classList.add("is-visible"));
-          return;
-        }
-
-        rsvpSubmitBtn.disabled = true;
-        rsvpSubmitBtn.textContent = "Sending...";
-
-        const payload = buildRsvpPayload(result);
-
-        setTimeout(() => {
-          rsvpSubmitBtn.disabled = false;
-          rsvpSubmitBtn.textContent = "Send Reply";
-
-          rsvpStatus.textContent =
-            "Your response has been recorded. You can contact the hosts if your plans change.";
-          payloadPreview.textContent = JSON.stringify(payload, null, 2);
-
-          requestAnimationFrame(() => {
-            rsvpForm.classList.add("is-sealed");
-            rsvpStatus.classList.add("is-visible");
-            payloadPreview.classList.add("is-visible");
-          });
-        }, 250);
-      });
 
       // The published invitation forwards the same validated RSVP to the eInvite API.
       // A standalone file reports clearly that no API connection is available.
