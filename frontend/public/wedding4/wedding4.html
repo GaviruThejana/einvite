@@ -147,7 +147,7 @@
       background: radial-gradient(circle at center, rgba(255, 248, 249, 0.96) 0%, rgba(245, 230, 228, 0.92) 58%, rgba(252, 247, 243, 0.96) 100%);
       backdrop-filter: blur(8px);
       z-index: 4000;
-      display: flex;
+      display: none !important;
       align-items: center !important;
       justify-content: center;
       transition: opacity 0.65s ease, visibility 0.65s ease;
@@ -295,10 +295,10 @@
     /* Card Print-Out Wrapper (Hidden on Initial Load Until TAP) */
     .printed-card-stage {
       width: 100%;
-      visibility: hidden;
-      clip-path: inset(0% 0% 100% 0% round 28px);
-      transform: translateY(-90px);
-      opacity: 0;
+      visibility: visible;
+      clip-path: none;
+      transform: none;
+      opacity: 1;
       will-change: clip-path, transform, opacity;
     }
 
@@ -602,7 +602,7 @@
       border-radius: 50%;
       background: linear-gradient(135deg, var(--bg-blush), var(--white));
       border: 1.5px solid var(--accent-gold);
-      display: flex;
+      display: none !important;
       align-items: center !important;
       justify-content: center;
       font-size: 1.8rem;
