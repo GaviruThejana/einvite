@@ -1,0 +1,1739 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3D Interactive Wedding Story | Dr. Kasun &amp; Tharushi</title>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,400;1,600&family=Great+Vibes&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Font Awesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+  <!-- Three.js & GSAP ScrollTrigger -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+
+  <style>
+    :root {
+      --bg-cream: #fcf7f3;
+      --bg-blush: #f6e7e5;
+      --bg-champagne: #f5ede0;
+      --primary-rose: #b8636e;
+      --primary-dark: #74333d;
+      --accent-gold: #c2934e;
+      --accent-gold-bright: #e3be82;
+      --text-dark: #261c1d;
+      --text-muted: #645153;
+      --white: #ffffff;
+      --glass: rgba(255, 255, 255, 0.82);
+      --border-gold: rgba(194, 147, 78, 0.38);
+      --shadow-3d: 0 28px 65px rgba(116, 51, 61, 0.14);
+      --entry-offset-y: 0px;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: var(--bg-cream);
+      color: var(--text-dark);
+      line-height: 1.75;
+      overflow-x: hidden;
+      perspective: 1400px;
+    }
+
+    /* Chapters & Invitation Shell Hidden Until TAP */
+    body:not(.invitation-unlocked) nav,
+    body:not(.invitation-unlocked) main,
+    body:not(.invitation-unlocked) footer,
+    body:not(.invitation-unlocked) .scroll-progress {
+      display: none !important;
+    }
+
+    h1, h2, h3, h4, .serif {
+      font-family: 'Cormorant Garamond', serif;
+    }
+
+    .script-font {
+      font-family: 'Great Vibes', cursive;
+    }
+
+    /* Fullscreen 3D WebGL Canvas */
+    #webgl-bg {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    /* Full-Screen Sakura Overlay Across All Sections & Cards */
+    #sakura-overlay-layer {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 950;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .sakura-flake {
+      position: fixed;
+      top: -32px;
+      pointer-events: none;
+      border-radius: 75% 15% 75% 25%;
+      background: linear-gradient(135deg, #ffc2d1 0%, #ff8fab 65%, #fb6f92 100%);
+      box-shadow: 0 2px 6px rgba(251, 111, 146, 0.32);
+      opacity: 0.88;
+      will-change: transform;
+    }
+
+    /* Per-Chapter Sakura Layer */
+    .chapter-sakura-layer {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 6;
+      border-radius: 28px;
+    }
+
+    .chapter-petal {
+      position: absolute;
+      top: -24px;
+      pointer-events: none;
+      border-radius: 80% 15% 80% 20%;
+      background: linear-gradient(135deg, #ffd6e0 0%, #ff9ebb 62%, #f76d93 100%);
+      box-shadow: 0 2px 6px rgba(247, 109, 147, 0.28);
+      opacity: 0.86;
+      will-change: transform;
+    }
+
+    /* Scroll Progress Bar */
+    .scroll-progress {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 3px;
+      width: 0%;
+      background: linear-gradient(90deg, var(--primary-rose), var(--accent-gold), var(--primary-dark));
+      z-index: 1200;
+    }
+
+    /* Centered Tap Button Calculated to Visible Viewport */
+    #entry-tap-screen {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      background: radial-gradient(circle at center, rgba(255, 248, 249, 0.96) 0%, rgba(245, 230, 228, 0.92) 58%, rgba(252, 247, 243, 0.96) 100%);
+      backdrop-filter: blur(8px);
+      z-index: 4000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: opacity 0.65s ease, visibility 0.65s ease;
+    }
+
+    #entry-tap-screen.dismissed {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .heartbeat-tap-btn {
+      position: relative;
+      overflow: hidden;
+      transform: translateY(var(--entry-offset-y));
+      padding: 20px 54px;
+      border-radius: 999px;
+      border: 1.5px solid rgba(255, 246, 226, 0.95);
+      background: linear-gradient(135deg, #6e1d2a 0%, #b85463 52%, #b0813d 100%);
+      color: #fffaf0;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 1.08rem;
+      font-weight: 700;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 13px;
+      cursor: pointer;
+      box-shadow: 0 20px 48px rgba(110, 29, 42, 0.38), 0 0 0 0 rgba(194, 147, 78, 0.58);
+      animation: lubDubHeartbeat 1.55s infinite cubic-bezier(0.22, 1, 0.36, 1);
+      transition: box-shadow 0.25s ease, filter 0.25s ease;
+    }
+
+    .heartbeat-tap-btn i {
+      font-size: 1.18rem;
+      animation: heartBeatIcon 1.55s infinite cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .heartbeat-tap-btn:hover {
+      filter: brightness(1.05);
+      box-shadow: 0 24px 56px rgba(110, 29, 42, 0.5);
+    }
+
+    .heartbeat-tap-btn .tap-sweep {
+      position: absolute;
+      top: 0;
+      left: -120%;
+      width: 65%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255, 251, 240, 0.62), transparent);
+      transform: skewX(-22deg);
+      transition: left 0.7s ease;
+      pointer-events: none;
+    }
+
+    .heartbeat-tap-btn:hover .tap-sweep {
+      left: 140%;
+    }
+
+    @keyframes lubDubHeartbeat {
+      0% {
+        transform: translateY(var(--entry-offset-y)) scale(1);
+        box-shadow: 0 20px 48px rgba(110, 29, 42, 0.38), 0 0 0 0 rgba(194, 147, 78, 0.58);
+      }
+      14% {
+        transform: translateY(var(--entry-offset-y)) scale(1.11);
+        box-shadow: 0 24px 56px rgba(110, 29, 42, 0.48), 0 0 0 12px rgba(194, 147, 78, 0.16);
+      }
+      28% {
+        transform: translateY(var(--entry-offset-y)) scale(1.02);
+      }
+      42% {
+        transform: translateY(var(--entry-offset-y)) scale(1.15);
+        box-shadow: 0 28px 64px rgba(110, 29, 42, 0.54), 0 0 0 20px rgba(194, 147, 78, 0);
+      }
+      70% {
+        transform: translateY(var(--entry-offset-y)) scale(1);
+        box-shadow: 0 20px 48px rgba(110, 29, 42, 0.38), 0 0 0 0 rgba(194, 147, 78, 0);
+      }
+      100% {
+        transform: translateY(var(--entry-offset-y)) scale(1);
+      }
+    }
+
+    @keyframes heartBeatIcon {
+      0%, 100% { transform: scale(1); }
+      14% { transform: scale(1.24); }
+      28% { transform: scale(1.05); }
+      42% { transform: scale(1.32); }
+      70% { transform: scale(1); }
+    }
+
+    /* Strong Click Vibration Effect */
+    .heartbeat-tap-btn.vibrating {
+      animation: heavyClickVibration 0.48s linear forwards !important;
+    }
+
+    @keyframes heavyClickVibration {
+      0%   { transform: translateY(var(--entry-offset-y)) translate(0px, 0px) scale(1.08); }
+      10%  { transform: translateY(var(--entry-offset-y)) translate(-11px, -6px) rotate(-2deg) scale(1.12); }
+      20%  { transform: translateY(var(--entry-offset-y)) translate(12px, 6px) rotate(2deg) scale(1.1); }
+      30%  { transform: translateY(var(--entry-offset-y)) translate(-13px, 5px) rotate(-2.5deg) scale(1.13); }
+      40%  { transform: translateY(var(--entry-offset-y)) translate(13px, -6px) rotate(2.5deg) scale(1.11); }
+      50%  { transform: translateY(var(--entry-offset-y)) translate(-10px, -4px) rotate(-1.8deg) scale(1.12); }
+      60%  { transform: translateY(var(--entry-offset-y)) translate(10px, 5px) rotate(1.8deg) scale(1.09); }
+      75%  { transform: translateY(var(--entry-offset-y)) translate(-6px, 2px) rotate(-1deg) scale(1.06); }
+      90%  { transform: translateY(var(--entry-offset-y)) translate(5px, -2px) rotate(1deg) scale(1.03); }
+      100% { transform: translateY(var(--entry-offset-y)) translate(0px, 0px) rotate(0deg) scale(1); }
+    }
+
+    /* Printer Slot Feeder for Smooth Card Print-Out (Hidden Until TAP) */
+    .printer-feeder-bar {
+      display: none;
+      max-width: 1080px;
+      margin: 0 auto 18px;
+      height: 16px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #3a2327 0%, #6d363f 55%, #b88946 100%);
+      box-shadow: 0 10px 26px rgba(58, 35, 39, 0.28), inset 0 3px 6px rgba(0, 0, 0, 0.45);
+      position: relative;
+      opacity: 0;
+      transform: scaleX(0.75);
+      transition: opacity 0.45s ease, transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .printer-feeder-bar.active {
+      display: block;
+      opacity: 1;
+      transform: scaleX(1);
+    }
+
+    .printer-feeder-bar::after {
+      content: '';
+      position: absolute;
+      left: 4%;
+      right: 4%;
+      bottom: 1px;
+      height: 4px;
+      border-radius: 999px;
+      background: #1a0f11;
+    }
+
+    /* Card Print-Out Wrapper (Hidden on Initial Load Until TAP) */
+    .printed-card-stage {
+      width: 100%;
+      visibility: hidden;
+      clip-path: inset(0% 0% 100% 0% round 28px);
+      transform: translateY(-90px);
+      opacity: 0;
+      will-change: clip-path, transform, opacity;
+    }
+
+    /* Navigation */
+    nav {
+      position: fixed;
+      top: 0;
+      width: 100%;
+      background: rgba(252, 247, 243, 0.85);
+      backdrop-filter: blur(16px);
+      z-index: 1000;
+      border-bottom: 1px solid var(--border-gold);
+      padding: 12px 28px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .nav-brand {
+      font-family: 'Cormorant Garamond', serif;
+      font-weight: 700;
+      font-size: 1.3rem;
+      color: var(--primary-dark);
+      text-decoration: none;
+      letter-spacing: 0.8px;
+    }
+
+    .chapter-pill {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1.6px;
+      color: var(--accent-gold);
+      background: var(--white);
+      border: 1px solid var(--border-gold);
+      padding: 5px 14px;
+      border-radius: 999px;
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 22px;
+    }
+
+    .nav-links a {
+      text-decoration: none;
+      color: var(--text-dark);
+      font-size: 0.76rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 1.4px;
+      transition: color 0.3s;
+    }
+
+    .nav-links a:hover {
+      color: var(--primary-rose);
+    }
+
+    .nav-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .pill-btn {
+      background: var(--bg-blush);
+      color: var(--primary-dark);
+      border: 1px solid var(--border-gold);
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.25s ease;
+    }
+
+    .pill-btn:hover,
+    .pill-btn.active {
+      background: var(--primary-dark);
+      color: var(--white);
+    }
+
+    /* Main Content Wrapper */
+    main {
+      position: relative;
+      z-index: 2;
+    }
+
+    section, header.hero {
+      position: relative;
+      padding: 100px 20px 85px;
+      max-width: 1120px;
+      margin: 0 auto;
+    }
+
+    .eyebrow {
+      font-size: 0.76rem;
+      letter-spacing: 3.5px;
+      text-transform: uppercase;
+      color: var(--accent-gold);
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+
+    /* Hero Section */
+    .hero {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      padding-top: 96px;
+    }
+
+    .couple-title {
+      font-size: clamp(3.4rem, 7.2vw, 5.4rem);
+      color: var(--primary-dark);
+      line-height: 1.05;
+      margin-bottom: 12px;
+      text-shadow: 0 8px 24px rgba(116, 51, 61, 0.08);
+    }
+
+    .couple-tagline {
+      font-size: 1.28rem;
+      color: var(--text-muted);
+      font-style: italic;
+      max-width: 640px;
+      margin-bottom: 26px;
+    }
+
+    .hero-stage {
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      gap: 44px;
+      width: 100%;
+      align-items: center;
+      text-align: left;
+    }
+
+    /* 3D Tilt Interactive Media Frame */
+    .tilt-card {
+      transform-style: preserve-3d;
+      transition: transform 0.15s ease-out;
+      will-change: transform;
+    }
+
+    .portrait-3d-frame {
+      position: relative;
+      background: var(--glass);
+      backdrop-filter: blur(14px);
+      padding: 18px;
+      border-radius: 250px 250px 30px 30px;
+      border: 1.5px solid var(--border-gold);
+      box-shadow: var(--shadow-3d);
+      overflow: hidden;
+    }
+
+    .portrait-3d-frame::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(125deg, rgba(255,255,255,0.45) 0%, transparent 45%, rgba(227,190,130,0.2) 100%);
+      pointer-events: none;
+      border-radius: inherit;
+    }
+
+    .hero-media-box {
+      width: 100%;
+      aspect-ratio: 4 / 5;
+      max-height: 550px;
+      border-radius: 232px 232px 20px 20px;
+      overflow: hidden;
+      background: var(--bg-blush);
+      position: relative;
+    }
+
+    .hero-media-box video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center;
+      display: block;
+    }
+
+    /* Glass Story Panel */
+    .glass-panel {
+      background: var(--glass);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--border-gold);
+      border-radius: 28px;
+      padding: 40px 34px;
+      box-shadow: var(--shadow-3d);
+    }
+
+    .badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin: 18px 0 22px;
+    }
+
+    .prof-pill {
+      background: var(--bg-champagne);
+      border: 1px solid var(--border-gold);
+      color: var(--primary-dark);
+      padding: 7px 15px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .date-highlight {
+      border-top: 1px solid var(--border-gold);
+      border-bottom: 1px solid var(--border-gold);
+      padding: 18px 0;
+      margin: 22px 0;
+    }
+
+    .date-highlight h3 {
+      font-size: 2rem;
+      color: var(--primary-dark);
+    }
+
+    .cta-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      padding: 15px 24px;
+      border: none;
+      border-radius: 14px;
+      background: linear-gradient(135deg, var(--primary-dark), #964450);
+      color: var(--white);
+      font-size: 0.96rem;
+      font-weight: 600;
+      letter-spacing: 0.8px;
+      text-decoration: none;
+      cursor: pointer;
+      box-shadow: 0 12px 26px rgba(116, 51, 61, 0.25);
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .cta-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 16px 32px rgba(116, 51, 61, 0.35);
+    }
+
+    /* Section Headings */
+    .section-header {
+      text-align: center;
+      margin-bottom: 56px;
+    }
+
+    .section-header h2 {
+      font-size: clamp(2.4rem, 5vw, 3.3rem);
+      color: var(--primary-dark);
+      margin-bottom: 10px;
+    }
+
+    .section-header p {
+      color: var(--text-muted);
+      max-width: 600px;
+      margin: 0 auto;
+    }
+
+    .gold-divider {
+      width: 85px;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--accent-gold), transparent);
+      margin: 16px auto;
+    }
+
+    /* Couple Cards */
+    .couple-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+      gap: 34px;
+    }
+
+    .couple-card {
+      background: var(--glass);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--border-gold);
+      border-radius: 26px;
+      padding: 42px 32px;
+      text-align: center;
+      box-shadow: var(--shadow-3d);
+    }
+
+    .icon-halo {
+      width: 78px;
+      height: 78px;
+      margin: 0 auto 20px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--bg-blush), var(--white));
+      border: 1.5px solid var(--accent-gold);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.8rem;
+      color: var(--primary-dark);
+      box-shadow: 0 10px 24px rgba(194, 147, 78, 0.18);
+    }
+
+    /* Scrollytelling Chapters */
+    .story-track {
+      position: relative;
+      max-width: 860px;
+      margin: 0 auto;
+      display: grid;
+      gap: 34px;
+    }
+
+    .story-track::before {
+      content: '';
+      position: absolute;
+      left: 28px;
+      top: 10px;
+      bottom: 10px;
+      width: 2px;
+      background: linear-gradient(180deg, var(--accent-gold), var(--primary-rose), var(--accent-gold));
+      opacity: 0.45;
+    }
+
+    .story-chapter {
+      position: relative;
+      margin-left: 64px;
+      background: var(--glass);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--border-gold);
+      border-radius: 24px;
+      padding: 32px 34px;
+      box-shadow: var(--shadow-3d);
+    }
+
+    .story-node {
+      position: absolute;
+      left: -50px;
+      top: 32px;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--primary-dark);
+      border: 3px solid var(--accent-gold-bright);
+      box-shadow: 0 0 0 6px rgba(194, 147, 78, 0.18);
+    }
+
+    .chapter-badge {
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      color: var(--primary-rose);
+      margin-bottom: 6px;
+    }
+
+    .story-chapter h3 {
+      font-size: 1.95rem;
+      color: var(--primary-dark);
+      margin-bottom: 8px;
+    }
+
+    /* Countdown Banner */
+    .countdown-3d {
+      background: linear-gradient(135deg, rgba(133, 56, 67, 0.94), rgba(84, 31, 39, 0.96));
+      backdrop-filter: blur(14px);
+      color: var(--white);
+      border-radius: 30px;
+      padding: 60px 26px;
+      text-align: center;
+      border: 1px solid rgba(227, 190, 130, 0.4);
+      box-shadow: var(--shadow-3d);
+    }
+
+    .timer-grid {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 20px;
+      margin-top: 30px;
+    }
+
+    .timer-cell {
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 236, 204, 0.28);
+      border-radius: 20px;
+      min-width: 112px;
+      padding: 22px 16px;
+    }
+
+    .timer-cell span {
+      display: block;
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 3.1rem;
+      font-weight: 700;
+      line-height: 1;
+    }
+
+    .timer-cell small {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 1.8px;
+      color: #f6e2bf;
+    }
+
+    /* Events */
+    .events-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 30px;
+    }
+
+    .event-card {
+      background: var(--glass);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--border-gold);
+      border-radius: 24px;
+      padding: 38px 30px;
+      text-align: center;
+      box-shadow: var(--shadow-3d);
+    }
+
+    .event-card i.main-ico {
+      font-size: 2rem;
+      color: var(--accent-gold);
+      margin-bottom: 14px;
+    }
+
+    .event-card h3 {
+      font-size: 2rem;
+      color: var(--primary-dark);
+      margin-bottom: 12px;
+    }
+
+    .map-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 18px;
+      padding: 10px 22px;
+      border-radius: 999px;
+      border: 1px solid var(--accent-gold);
+      background: var(--bg-champagne);
+      color: var(--primary-dark);
+      text-decoration: none;
+      font-size: 0.84rem;
+      font-weight: 600;
+      transition: all 0.25s;
+    }
+
+    .map-link:hover {
+      background: var(--primary-dark);
+      color: var(--white);
+    }
+
+    /* RSVP Form */
+    .rsvp-container {
+      max-width: 680px;
+      margin: 0 auto;
+      background: var(--glass);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--border-gold);
+      border-radius: 28px;
+      padding: 46px 36px;
+      box-shadow: var(--shadow-3d);
+    }
+
+    .form-row {
+      margin-bottom: 18px;
+    }
+
+    .form-row label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    .form-row input,
+    .form-row select,
+    .form-row textarea {
+      width: 100%;
+      padding: 13px 16px;
+      border-radius: 12px;
+      border: 1px solid #dccdce;
+      font-family: inherit;
+      font-size: 0.94rem;
+      background: rgba(255, 255, 255, 0.92);
+    }
+
+    .form-row input:focus,
+    .form-row select:focus,
+    .form-row textarea:focus {
+      outline: none;
+      border-color: var(--primary-rose);
+    }
+
+    .wishes-list {
+      margin-top: 28px;
+      padding-top: 22px;
+      border-top: 1px dashed var(--border-gold);
+      display: grid;
+      gap: 12px;
+    }
+
+    .wish-item {
+      background: rgba(255, 255, 255, 0.88);
+      border: 1px solid var(--border-gold);
+      border-radius: 14px;
+      padding: 14px 18px;
+      font-size: 0.9rem;
+    }
+
+    footer {
+      position: relative;
+      z-index: 2;
+      background: rgba(246, 231, 229, 0.85);
+      backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border-gold);
+      text-align: center;
+      padding: 50px 20px;
+      color: var(--text-muted);
+    }
+
+    footer .script-font {
+      font-size: 2.9rem;
+      color: var(--primary-dark);
+      display: block;
+      margin-bottom: 6px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: var(--text-dark);
+      color: var(--white);
+      padding: 12px 18px;
+      border-radius: 12px;
+      font-size: 0.84rem;
+      opacity: 0;
+      transform: translateY(10px);
+      transition: all 0.3s ease;
+      z-index: 4500;
+      pointer-events: none;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    @media (max-width: 860px) {
+      .heartbeat-tap-btn {
+        padding: 18px 42px;
+        font-size: 0.98rem;
+        letter-spacing: 2.4px;
+      }
+      .hero-stage {
+        grid-template-columns: 1fr;
+        text-align: center;
+      }
+      .badge-row {
+        justify-content: center;
+      }
+      .nav-links, .chapter-pill {
+        display: none;
+      }
+      .story-track::before {
+        left: 16px;
+      }
+      .story-chapter {
+        margin-left: 44px;
+        padding: 24px 20px;
+      }
+      .story-node {
+        left: -40px;
+        width: 22px;
+        height: 22px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Scroll Progress Indicator -->
+  <div class="scroll-progress" id="scrollProgress"></div>
+
+  <!-- Full-Invitation 3D WebGL Layer -->
+  <canvas id="webgl-bg"></canvas>
+
+  <!-- Full-Screen Sakura Petals Layer Over All Sections & Cards -->
+  <div id="sakura-overlay-layer" aria-hidden="true"></div>
+
+  <!-- Only TAP Button Chapter Loaded Initially -->
+  <div id="entry-tap-screen">
+    <button class="heartbeat-tap-btn" id="openSealBtn" type="button">
+      <span class="tap-sweep"></span>
+      <i class="fa-solid fa-heart"></i>
+      <span>TAP</span>
+    </button>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toastMsg">Copied!</div>
+
+  <!-- Top Navigation -->
+  <nav>
+    <a href="#chapter-1" class="nav-brand">K &amp; T • 2026</a>
+    <span class="chapter-pill" id="activeChapterPill">Chapter I • Prologue</span>
+    <div class="nav-links">
+      <a href="#chapter-1">Prologue</a>
+      <a href="#chapter-2">The Couple</a>
+      <a href="#chapter-3">Our Story</a>
+      <a href="#chapter-4">Celebration</a>
+      <a href="#chapter-5">RSVP</a>
+    </div>
+    <div class="nav-actions">
+      <button class="pill-btn" id="soundBtn" type="button">
+        <i class="fa-solid fa-volume-high"></i> <span>Video Sound</span>
+      </button>
+      <button class="pill-btn" id="shareBtn" type="button">
+        <i class="fa-solid fa-share-nodes"></i> <span>Share</span>
+      </button>
+    </div>
+  </nav>
+
+  <main>
+    <!-- CHAPTER I: PROLOGUE / HERO (Hidden Until TAP, Then Ejects Like a Printer Sheet) -->
+    <header class="hero" id="chapter-1" data-chapter="Chapter I • Prologue">
+      <div class="chapter-sakura-layer" data-sakura-chapter="1"></div>
+      <div class="printer-feeder-bar" id="printerSlot"></div>
+
+      <div class="printed-card-stage" id="printedCardStage">
+        <div style="text-align: center; display: flex; flex-direction: column; align-items: center;">
+          <p class="eyebrow">Together With Their Beloved Families</p>
+          <h1 class="couple-title script-font">Dr. Kasun &amp; Tharushi</h1>
+          <p class="couple-tagline serif">
+            “Where healing hands meet an educator’s grace — scroll to unfold the story of our forever.”
+          </p>
+        </div>
+
+        <div class="hero-stage">
+          <!-- 3D Tilt Wedding Video Frame -->
+          <div class="tilt-card">
+            <div class="portrait-3d-frame">
+              <div class="hero-media-box">
+                <video
+                  id="heroVideo"
+                  src="/wedding4/Untitled%20video%20(14).mp4"
+                  autoplay
+                  loop
+                  playsinline
+                ></video>
+              </div>
+            </div>
+          </div>
+
+          <!-- Invitation Narrative Panel -->
+          <div class="glass-panel tilt-card">
+            <p class="eyebrow" style="margin-bottom: 6px;">Wedding Invitation</p>
+            <h2 style="font-size: 2.4rem; color: var(--primary-dark); line-height: 1.18;">
+              Two Paths, One Shared Destiny
+            </h2>
+
+            <div class="badge-row">
+              <span class="prof-pill"><i class="fa-solid fa-stethoscope"></i> Medical Doctor</span>
+              <span class="prof-pill"><i class="fa-solid fa-person-dress"></i> Teacher in Saree</span>
+            </div>
+
+            <p style="color: var(--text-muted); font-size: 0.96rem;">
+              We joyfully invite you to grace our traditional Poruwa ceremony and wedding reception as we begin our journey as husband and wife.
+            </p>
+
+            <div class="date-highlight">
+              <p style="font-size: 0.76rem; letter-spacing: 2px; text-transform: uppercase; color: var(--accent-gold); font-weight: 700;">
+                Save The Date
+              </p>
+              <h3>Saturday, August 22, 2026</h3>
+              <p style="font-size: 0.92rem; color: var(--text-muted);">Cinnamon Lakeside, Colombo • From 9:30 AM</p>
+            </div>
+
+            <a href="#chapter-5" class="cta-btn">
+              <span>Confirm Your Presence (RSVP)</span>
+              <i class="fa-solid fa-arrow-down"></i>
+            </a>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- CHAPTER II: THE COUPLE -->
+    <section id="chapter-2" data-chapter="Chapter II • The Couple">
+      <div class="chapter-sakura-layer" data-sakura-chapter="2"></div>
+      <div class="section-header reveal-up">
+        <p class="eyebrow">Chapter II</p>
+        <h2>The Doctor &amp; The Teacher</h2>
+        <div class="gold-divider"></div>
+        <p>Guided by compassion in medicine and patience in education, united by unconditional love.</p>
+      </div>
+
+      <div class="couple-grid">
+        <div class="couple-card tilt-card reveal-left">
+          <div class="icon-halo"><i class="fa-solid fa-user-doctor"></i></div>
+          <p class="eyebrow" style="margin-bottom: 4px;">The Groom • Physician</p>
+          <h3 style="font-size: 2.15rem; margin-bottom: 6px;">Dr. Kasun Perera</h3>
+          <p style="font-size: 0.88rem; color: var(--text-muted); margin-bottom: 14px;">
+            Son of Mr. Nihal Perera &amp; Mrs. Malani Perera
+          </p>
+          <p style="font-size: 0.94rem; color: var(--text-muted);">
+            Dedicated to healing and serving others with quiet strength, he discovered his happiest home in Tharushi’s presence.
+          </p>
+        </div>
+
+        <div class="couple-card tilt-card reveal-right">
+          <div class="icon-halo"><i class="fa-solid fa-book-open-reader"></i></div>
+          <p class="eyebrow" style="margin-bottom: 4px;">The Bride • Educator</p>
+          <h3 style="font-size: 2.15rem; margin-bottom: 6px;">Miss Tharushi Silva</h3>
+          <p style="font-size: 0.88rem; color: var(--text-muted); margin-bottom: 14px;">
+            Daughter of Mr. Sunil Silva &amp; Mrs. Kumari Silva
+          </p>
+          <p style="font-size: 0.94rem; color: var(--text-muted);">
+            Radiant in traditional saree and devoted to inspiring young minds, she brings warmth, wisdom, and grace to every moment.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- CHAPTER III: SCROLLYTELLING JOURNEY -->
+    <section id="chapter-3" data-chapter="Chapter III • Our Journey">
+      <div class="chapter-sakura-layer" data-sakura-chapter="3"></div>
+      <div class="section-header reveal-up">
+        <p class="eyebrow">Chapter III</p>
+        <h2>How Our Story Unfolded</h2>
+        <div class="gold-divider"></div>
+        <p>Every scroll brings us closer to the day we exchange our vows.</p>
+      </div>
+
+      <div class="story-track">
+        <article class="story-chapter reveal-up">
+          <span class="story-node"></span>
+          <div class="chapter-badge">Scene 01 • The First Meeting</div>
+          <h3>A Conversation Beyond Duty</h3>
+          <p style="color: var(--text-muted); font-size: 0.95rem;">
+            Between hospital shifts and school bells, a chance encounter sparked an effortless bond built on kindness, humor, and shared purpose.
+          </p>
+        </article>
+
+        <article class="story-chapter reveal-up">
+          <span class="story-node"></span>
+          <div class="chapter-badge">Scene 02 • Growing Together</div>
+          <h3>Two Vocations, One Heartbeat</h3>
+          <p style="color: var(--text-muted); font-size: 0.95rem;">
+            Through busy days and quiet evening walks under blooming trees, we realized that the best part of every day was simply sharing it together.
+          </p>
+        </article>
+
+        <article class="story-chapter reveal-up">
+          <span class="story-node"></span>
+          <div class="chapter-badge">Scene 03 • The Promise</div>
+          <h3>Stepping Onto The Poruwa</h3>
+          <p style="color: var(--text-muted); font-size: 0.95rem;">
+            With the blessings of our parents and loved ones, we now step forward into marriage—ready to write every future chapter side by side.
+          </p>
+        </article>
+      </div>
+    </section>
+
+    <!-- COUNTDOWN -->
+    <section class="reveal-up" data-chapter="Chapter III • Countdown">
+      <div class="chapter-sakura-layer" data-sakura-chapter="countdown"></div>
+      <div class="countdown-3d tilt-card">
+        <p style="font-size: 0.78rem; letter-spacing: 3px; text-transform: uppercase; color: #f6e2bf;">
+          August 22, 2026 • 9:30 AM
+        </p>
+        <h2 style="font-size: 2.8rem; margin-top: 6px;">Counting Every Second Until Forever</h2>
+        <div class="timer-grid">
+          <div class="timer-cell"><span id="t-days">00</span><small>Days</small></div>
+          <div class="timer-cell"><span id="t-hours">00</span><small>Hours</small></div>
+          <div class="timer-cell"><span id="t-mins">00</span><small>Minutes</small></div>
+          <div class="timer-cell"><span id="t-secs">00</span><small>Seconds</small></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CHAPTER IV: CELEBRATION ITINERARY -->
+    <section id="chapter-4" data-chapter="Chapter IV • Celebration">
+      <div class="chapter-sakura-layer" data-sakura-chapter="4"></div>
+      <div class="section-header reveal-up">
+        <p class="eyebrow">Chapter IV</p>
+        <h2>Ceremony &amp; Reception</h2>
+        <div class="gold-divider"></div>
+      </div>
+
+      <div class="events-grid">
+        <div class="event-card tilt-card reveal-left">
+          <i class="fa-solid fa-ring main-ico"></i>
+          <h3>Poruwa Ceremony</h3>
+          <p style="color: var(--text-muted); margin-bottom: 6px;"><strong>Date:</strong> Saturday, August 22, 2026</p>
+          <p style="color: var(--text-muted); margin-bottom: 6px;"><strong>Auspicious Time:</strong> 9:48 AM</p>
+          <p style="color: var(--text-muted);"><strong>Venue:</strong> Grand Ballroom, Cinnamon Lakeside, Colombo</p>
+          <a href="https://maps.google.com/?q=Cinnamon+Lakeside+Colombo" target="_blank" rel="noopener" class="map-link">
+            <i class="fa-solid fa-location-dot"></i> View Venue Map
+          </a>
+        </div>
+
+        <div class="event-card tilt-card reveal-right">
+          <i class="fa-solid fa-champagne-glasses main-ico"></i>
+          <h3>Wedding Reception</h3>
+          <p style="color: var(--text-muted); margin-bottom: 6px;"><strong>Date:</strong> Saturday, August 22, 2026</p>
+          <p style="color: var(--text-muted); margin-bottom: 6px;"><strong>Time:</strong> 12:30 PM – 4:30 PM</p>
+          <p style="color: var(--text-muted);"><strong>Venue:</strong> King's Court, Cinnamon Lakeside, Colombo</p>
+          <a href="https://maps.google.com/?q=Cinnamon+Lakeside+Colombo" target="_blank" rel="noopener" class="map-link">
+            <i class="fa-solid fa-location-dot"></i> Get Directions
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- CHAPTER V: RSVP & BLESSINGS -->
+    <section id="chapter-5" data-chapter="Chapter V • Blessings & RSVP">
+      <div class="chapter-sakura-layer" data-sakura-chapter="5"></div>
+      <div class="section-header reveal-up">
+        <p class="eyebrow">Chapter V</p>
+        <h2>Kindly Respond (RSVP)</h2>
+        <div class="gold-divider"></div>
+        <p>Please confirm your attendance by August 10, 2026 and leave a blessing for the couple.</p>
+      </div>
+
+      <div class="rsvp-container reveal-up">
+        <form id="rsvpForm">
+          <div class="form-row">
+            <label for="guestName">Full Name *</label>
+            <input type="text" id="guestName" placeholder="Enter your full name" required>
+          </div>
+          <div class="form-row">
+            <label for="guestPhone">WhatsApp / Contact Number *</label>
+            <input type="text" id="guestPhone" placeholder="+94 7X XXX XXXX" required>
+          </div>
+          <div class="form-row">
+            <label for="guestStatus">Will You Join Us? *</label>
+            <select id="guestStatus">
+              <option value="Joyfully Attending">Joyfully Attending</option>
+              <option value="Reception Only">Attending Reception Only</option>
+              <option value="Sending Warm Wishes">Unable to Attend — Sending Wishes</option>
+            </select>
+          </div>
+          <div class="form-row">
+            <label for="guestCount">Number of Guests</label>
+            <select id="guestCount">
+              <option value="1">1 Guest</option>
+              <option value="2" selected>2 Guests</option>
+              <option value="3">3 Guests</option>
+              <option value="4">4 Guests</option>
+            </select>
+          </div>
+          <div class="form-row">
+            <label for="guestWish">Blessings for Dr. Kasun &amp; Tharushi</label>
+            <textarea id="guestWish" rows="3" placeholder="Write a message for the couple..."></textarea>
+          </div>
+          <button type="submit" class="cta-btn">Send RSVP &amp; Blessing</button>
+        </form>
+
+        <div class="wishes-list" id="wishesList">
+          <div class="wish-item">
+            <strong style="color: var(--primary-dark);">Nimal &amp; Dilani (Joyfully Attending):</strong>
+            <p style="margin-top: 4px; color: var(--text-muted);">
+              “Wishing the wonderful Doctor and Saree-clad Teacher a lifetime of love, health, and endless joy!”
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <span class="script-font">Dr. Kasun &amp; Tharushi</span>
+    <p>Saturday, August 22, 2026 • Colombo, Sri Lanka</p>
+  </footer>
+
+  <script>
+    if (window.location.hash) {
+      history.replaceState(null, '', window.location.pathname + window.location.search);
+    }
+    window.scrollTo(0, 0);
+
+    // ==========================================
+    // CALCULATE VISIBLE VIEWPORT CENTER (INCLUDING SCROLLBAR / SCROLL OFFSET)
+    // ==========================================
+    const entryScreen = document.getElementById('entry-tap-screen');
+    function syncEntryCenter() {
+      const visibleHeight = document.documentElement.clientHeight || window.innerHeight;
+      const docHeight = document.documentElement.scrollHeight;
+      const scrollRatio = docHeight > visibleHeight ? window.scrollY / (docHeight - visibleHeight) : 0;
+      const centeredOffset = Math.round((visibleHeight - window.innerHeight) * 0.5 + (scrollRatio - 0.5) * 18);
+      document.documentElement.style.setProperty('--entry-offset-y', `${centeredOffset}px`);
+    }
+    syncEntryCenter();
+    window.addEventListener('resize', syncEntryCenter);
+
+    // ==========================================
+    // FULL-SCREEN + PER-CHAPTER FALLING SAKURA PETALS
+    // ==========================================
+    const sakuraOverlay = document.getElementById('sakura-overlay-layer');
+    const overlayPetals = [];
+    const OVERLAY_PETAL_COUNT = 60;
+
+    function createOverlayPetals() {
+      sakuraOverlay.innerHTML = '';
+      overlayPetals.length = 0;
+
+      for (let i = 0; i < OVERLAY_PETAL_COUNT; i++) {
+        const el = document.createElement('div');
+        el.className = 'sakura-flake';
+        const size = 12 + Math.random() * 14;
+        el.style.width = `${size}px`;
+        el.style.height = `${size * 0.78}px`;
+        sakuraOverlay.appendChild(el);
+
+        overlayPetals.push({
+          el,
+          x: Math.random() * window.innerWidth,
+          y: Math.random() * window.innerHeight,
+          speedY: 1.15 + Math.random() * 1.85,
+          swayAmp: 0.7 + Math.random() * 1.4,
+          swayFreq: 0.015 + Math.random() * 0.02,
+          phase: Math.random() * Math.PI * 2,
+          rot: Math.random() * 360,
+          rotSpeed: (Math.random() - 0.5) * 3.5
+        });
+      }
+    }
+
+    const chapterPetalItems = [];
+    function createChapterPetals() {
+      chapterPetalItems.length = 0;
+      document.querySelectorAll('.chapter-sakura-layer').forEach((layer) => {
+        layer.innerHTML = '';
+        const w = layer.clientWidth || window.innerWidth;
+        const h = layer.clientHeight || 600;
+        const count = Math.max(16, Math.min(34, Math.floor((w * h) / 22000)));
+
+        for (let i = 0; i < count; i++) {
+          const el = document.createElement('div');
+          el.className = 'chapter-petal';
+          const size = 11 + Math.random() * 13;
+          el.style.width = `${size}px`;
+          el.style.height = `${size * 0.76}px`;
+          layer.appendChild(el);
+
+          chapterPetalItems.push({
+            layer,
+            el,
+            x: Math.random() * w,
+            y: Math.random() * h,
+            speedY: 0.95 + Math.random() * 1.65,
+            swayAmp: 0.6 + Math.random() * 1.2,
+            swayFreq: 0.016 + Math.random() * 0.02,
+            phase: Math.random() * Math.PI * 2,
+            rot: Math.random() * 360,
+            rotSpeed: (Math.random() - 0.5) * 3.2
+          });
+        }
+      });
+    }
+
+    createOverlayPetals();
+    createChapterPetals();
+    window.addEventListener('resize', () => {
+      createOverlayPetals();
+      createChapterPetals();
+    });
+
+    let flakeTick = 0;
+    function stepAllSakura() {
+      flakeTick++;
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+
+      for (let i = 0; i < overlayPetals.length; i++) {
+        const p = overlayPetals[i];
+        p.y += p.speedY;
+        p.x += Math.sin(flakeTick * p.swayFreq + p.phase) * p.swayAmp;
+        p.rot += p.rotSpeed;
+
+        if (p.y > vh + 30) {
+          p.y = -25;
+          p.x = Math.random() * vw;
+        }
+        if (p.x > vw + 30) p.x = -25;
+        if (p.x < -30) p.x = vw + 25;
+
+        p.el.style.transform = `translate3d(${p.x}px, ${p.y}px, 0) rotate(${p.rot}deg)`;
+      }
+
+      for (let j = 0; j < chapterPetalItems.length; j++) {
+        const cp = chapterPetalItems[j];
+        const cw = cp.layer.clientWidth || vw;
+        const ch = cp.layer.clientHeight || 600;
+        cp.y += cp.speedY;
+        cp.x += Math.sin(flakeTick * cp.swayFreq + cp.phase) * cp.swayAmp;
+        cp.rot += cp.rotSpeed;
+
+        if (cp.y > ch + 24) {
+          cp.y = -20;
+          cp.x = Math.random() * cw;
+        }
+        if (cp.x > cw + 24) cp.x = -20;
+        if (cp.x < -24) cp.x = cw + 20;
+
+        cp.el.style.transform = `translate3d(${cp.x}px, ${cp.y}px, 0) rotate(${cp.rot}deg)`;
+      }
+
+      requestAnimationFrame(stepAllSakura);
+    }
+    stepAllSakura();
+
+    // ==========================================
+    // 1. THREE.JS 3D WEBGL SCENE (Full-Page 3D Sakura Petals + Rings)
+    // ==========================================
+    const webglCanvas = document.getElementById('webgl-bg');
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
+    camera.position.set(0, 0, 14);
+
+    const renderer = new THREE.WebGLRenderer({ canvas: webglCanvas, alpha: true, antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+    const ambientLight = new THREE.AmbientLight(0xffffff, 1.05);
+    scene.add(ambientLight);
+
+    const dirLight1 = new THREE.DirectionalLight(0xffe6ba, 1.65);
+    dirLight1.position.set(6, 8, 10);
+    scene.add(dirLight1);
+
+    const dirLight2 = new THREE.DirectionalLight(0xffbfd0, 1.25);
+    dirLight2.position.set(-8, -5, 6);
+    scene.add(dirLight2);
+
+    const ringsGroup = new THREE.Group();
+    const ringGeo = new THREE.TorusGeometry(1.48, 0.105, 32, 100);
+    const goldMat = new THREE.MeshStandardMaterial({
+      color: 0xd4a459,
+      metalness: 0.85,
+      roughness: 0.22
+    });
+    const roseGoldMat = new THREE.MeshStandardMaterial({
+      color: 0xc97b84,
+      metalness: 0.8,
+      roughness: 0.25
+    });
+
+    const ring1 = new THREE.Mesh(ringGeo, goldMat);
+    ring1.position.set(-0.68, 0.14, 0);
+    ring1.rotation.set(0.4, 0.3, 0.2);
+
+    const ring2 = new THREE.Mesh(ringGeo, roseGoldMat);
+    ring2.position.set(0.68, -0.14, 0.2);
+    ring2.rotation.set(-0.4, -0.3, -0.2);
+
+    ringsGroup.add(ring1, ring2);
+    ringsGroup.position.set(7.4, 2.6, -2.5);
+    scene.add(ringsGroup);
+
+    const sakuraGroup = new THREE.Group();
+    const sakuraShape = new THREE.Shape();
+    sakuraShape.moveTo(0, 0);
+    sakuraShape.bezierCurveTo(0.28, 0.2, 0.38, 0.62, 0.12, 0.86);
+    sakuraShape.quadraticCurveTo(0, 0.72, -0.12, 0.86);
+    sakuraShape.bezierCurveTo(-0.38, 0.62, -0.28, 0.2, 0, 0);
+
+    const sakuraGeo = new THREE.ShapeGeometry(sakuraShape, 14);
+    const sakuraPalette = [0xffa6bd, 0xffcad4, 0xf78da7, 0xffd6e0];
+    const sakuraMaterials = sakuraPalette.map((hex) =>
+      new THREE.MeshStandardMaterial({
+        color: hex,
+        side: THREE.DoubleSide,
+        transparent: true,
+        opacity: 0.9,
+        roughness: 0.42
+      })
+    );
+
+    const sakuraPetals = [];
+    for (let i = 0; i < 180; i++) {
+      const mat = sakuraMaterials[i % sakuraMaterials.length];
+      const mesh = new THREE.Mesh(sakuraGeo, mat);
+      mesh.position.set(
+        (Math.random() - 0.5) * 28,
+        (Math.random() - 0.5) * 20,
+        (Math.random() - 0.5) * 14
+      );
+      mesh.rotation.set(
+        Math.random() * Math.PI * 2,
+        Math.random() * Math.PI * 2,
+        Math.random() * Math.PI * 2
+      );
+      const scale = 0.45 + Math.random() * 0.55;
+      mesh.scale.set(scale, scale, scale);
+      sakuraGroup.add(mesh);
+
+      sakuraPetals.push({
+        mesh,
+        speedY: 0.014 + Math.random() * 0.018,
+        driftX: 0.006 + Math.random() * 0.012,
+        rotX: (Math.random() - 0.5) * 0.028,
+        rotY: (Math.random() - 0.5) * 0.028,
+        rotZ: (Math.random() - 0.5) * 0.025,
+        phase: Math.random() * Math.PI * 2
+      });
+    }
+    scene.add(sakuraGroup);
+
+    let mouseX = 0;
+    let mouseY = 0;
+    window.addEventListener('mousemove', (e) => {
+      mouseX = (e.clientX / window.innerWidth - 0.5) * 2;
+      mouseY = -(e.clientY / window.innerHeight - 0.5) * 2;
+    });
+
+    const clock = new THREE.Clock();
+    function animate3D() {
+      const t = clock.getElapsedTime();
+
+      ringsGroup.rotation.y += 0.006;
+      ringsGroup.rotation.x = Math.sin(t * 0.6) * 0.25;
+
+      sakuraPetals.forEach((p) => {
+        p.mesh.position.y -= p.speedY;
+        p.mesh.position.x += Math.sin(t * 1.1 + p.phase) * p.driftX;
+        p.mesh.rotation.x += p.rotX;
+        p.mesh.rotation.y += p.rotY;
+        p.mesh.rotation.z += p.rotZ;
+
+        if (p.mesh.position.y < -10.5) {
+          p.mesh.position.y = 10.5;
+          p.mesh.position.x = (Math.random() - 0.5) * 28;
+        }
+      });
+
+      camera.position.x += (mouseX * 0.8 - camera.position.x) * 0.04;
+      camera.position.y += (mouseY * 0.55 - camera.position.y) * 0.04;
+      camera.lookAt(0, 0, 0);
+
+      renderer.render(scene, camera);
+      requestAnimationFrame(animate3D);
+    }
+    animate3D();
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // ==========================================
+    // 2. GSAP SCROLLTRIGGER STORYTELLING & 3D RING CHOREOGRAPHY
+    // ==========================================
+    gsap.registerPlugin(ScrollTrigger);
+
+    function initChapterScrollAnimations() {
+      ScrollTrigger.refresh();
+
+      gsap.to(ringsGroup.position, {
+        x: 6.2,
+        y: -1.8,
+        z: -1.5,
+        scrollTrigger: {
+          trigger: 'main',
+          start: 'top top',
+          end: 'bottom bottom',
+          scrub: 1.5
+        }
+      });
+
+      gsap.utils.toArray('.reveal-up').forEach((el) => {
+        gsap.from(el, {
+          y: 45,
+          opacity: 0,
+          duration: 0.95,
+          ease: 'power3.out',
+          scrollTrigger: {
+            trigger: el,
+            start: 'top 86%',
+            toggleActions: 'play none none reverse'
+          }
+        });
+      });
+
+      gsap.utils.toArray('.reveal-left').forEach((el) => {
+        gsap.from(el, {
+          x: -50,
+          opacity: 0,
+          duration: 1,
+          ease: 'power3.out',
+          scrollTrigger: {
+            trigger: el,
+            start: 'top 85%',
+            toggleActions: 'play none none reverse'
+          }
+        });
+      });
+
+      gsap.utils.toArray('.reveal-right').forEach((el) => {
+        gsap.from(el, {
+          x: 50,
+          opacity: 0,
+          duration: 1,
+          ease: 'power3.out',
+          scrollTrigger: {
+            trigger: el,
+            start: 'top 85%',
+            toggleActions: 'play none none reverse'
+          }
+        });
+      });
+
+      const chapterPill = document.getElementById('activeChapterPill');
+      document.querySelectorAll('[data-chapter]').forEach((sec) => {
+        ScrollTrigger.create({
+          trigger: sec,
+          start: 'top 45%',
+          end: 'bottom 45%',
+          onEnter: () => (chapterPill.textContent = sec.dataset.chapter),
+          onEnterBack: () => (chapterPill.textContent = sec.dataset.chapter)
+        });
+      });
+    }
+
+    window.addEventListener('scroll', () => {
+      const scrolled = window.scrollY;
+      const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+      const pct = maxScroll > 0 ? (scrolled / maxScroll) * 100 : 0;
+      document.getElementById('scrollProgress').style.width = pct + '%';
+      syncEntryCenter();
+    });
+
+    // ==========================================
+    // 3. INTERACTIVE 3D TILT CARDS
+    // ==========================================
+    document.querySelectorAll('.tilt-card').forEach((card) => {
+      card.addEventListener('mousemove', (e) => {
+        const rect = card.getBoundingClientRect();
+        const x = (e.clientX - rect.left) / rect.width - 0.5;
+        const y = (e.clientY - rect.top) / rect.height - 0.5;
+        card.style.transform = `rotateY(${x * 9}deg) rotateX(${-y * 9}deg) translateZ(8px)`;
+      });
+      card.addEventListener('mouseleave', () => {
+        card.style.transform = 'rotateY(0deg) rotateX(0deg) translateZ(0px)';
+      });
+    });
+
+    // ==========================================
+    // 4. HEARTBEAT TAP + STRONG VIBRATION + PRINTER CARD EJECTION + VIDEO SOUND
+    // ==========================================
+    const toastMsg = document.getElementById('toastMsg');
+    function showToast(text) {
+      toastMsg.textContent = text;
+      toastMsg.classList.add('show');
+      setTimeout(() => toastMsg.classList.remove('show'), 2600);
+    }
+
+    const soundBtn = document.getElementById('soundBtn');
+    const tapBtn = document.getElementById('openSealBtn');
+    const heroVideo = document.getElementById('heroVideo');
+
+    heroVideo.muted = false;
+    heroVideo.volume = 1.0;
+
+    heroVideo.addEventListener('error', () => {
+      showToast('Ensure "Untitled video (14).mp4" is in the same folder as wedding4.html');
+    });
+
+    function syncSoundBtnUI() {
+      if (!heroVideo.muted && heroVideo.volume > 0) {
+        soundBtn.classList.add('active');
+        soundBtn.innerHTML = '<i class="fa-solid fa-volume-high"></i> <span>Video Sound</span>';
+      } else {
+        soundBtn.classList.remove('active');
+        soundBtn.innerHTML = '<i class="fa-solid fa-volume-xmark"></i> <span>Muted</span>';
+      }
+    }
+
+    function triggerStrongVibration() {
+      if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+        try {
+          navigator.vibrate([150, 50, 220, 50, 300]);
+        } catch (_) {}
+      }
+      tapBtn.classList.remove('vibrating');
+      void tapBtn.offsetWidth;
+      tapBtn.classList.add('vibrating');
+    }
+
+    let isUnsealing = false;
+    tapBtn.addEventListener('click', () => {
+      if (isUnsealing) return;
+      isUnsealing = true;
+
+      window.scrollTo(0, 0);
+      triggerStrongVibration();
+
+      const printerSlot = document.getElementById('printerSlot');
+      const printedCardStage = document.getElementById('printedCardStage');
+
+      setTimeout(() => {
+        document.body.classList.add('invitation-unlocked');
+        entryScreen.classList.add('dismissed');
+        printerSlot.classList.add('active');
+        printedCardStage.style.visibility = 'visible';
+
+        heroVideo.muted = false;
+        heroVideo.volume = 1.0;
+        heroVideo.play().then(() => {
+          syncSoundBtnUI();
+        }).catch(() => {
+          showToast('Click Video Sound button to hear audio');
+        });
+
+        createChapterPetals();
+        initChapterScrollAnimations();
+      }, 420);
+
+      gsap.to(printedCardStage, {
+        clipPath: 'inset(0% 0% 0% 0% round 28px)',
+        y: 0,
+        opacity: 1,
+        duration: 1.55,
+        delay: 0.56,
+        ease: 'power2.out',
+        clearProps: 'transform'
+      });
+    });
+
+    document.getElementById('shareBtn').addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(window.location.href);
+        showToast('Invitation link copied!');
+      } catch {
+        showToast('Copy URL from browser bar to share.');
+      }
+    });
+
+    soundBtn.addEventListener('click', () => {
+      heroVideo.muted = !heroVideo.muted;
+      if (!heroVideo.muted) {
+        heroVideo.play().catch(() => {});
+      }
+      syncSoundBtnUI();
+      showToast(heroVideo.muted ? 'Video sound muted' : 'Video sound unmuted');
+    });
+
+    heroVideo.addEventListener('volumechange', syncSoundBtnUI);
+    syncSoundBtnUI();
+
+    const targetDate = new Date('August 22, 2026 09:30:00').getTime();
+    function updateTimer() {
+      const diff = Math.max(0, targetDate - Date.now());
+      document.getElementById('t-days').textContent = String(Math.floor(diff / 86400000)).padStart(2, '0');
+      document.getElementById('t-hours').textContent = String(Math.floor((diff % 86400000) / 3600000)).padStart(2, '0');
+      document.getElementById('t-mins').textContent = String(Math.floor((diff % 3600000) / 60000)).padStart(2, '0');
+      document.getElementById('t-secs').textContent = String(Math.floor((diff % 60000) / 1000)).padStart(2, '0');
+    }
+    setInterval(updateTimer, 1000);
+    updateTimer();
+
+    const wishesList = document.getElementById('wishesList');
+    const stored = JSON.parse(localStorage.getItem('wedding4_3d_wishes') || '[]');
+    stored.forEach((w) => renderWish(w.name, w.status, w.wish));
+
+    function renderWish(name, status, wish) {
+      const box = document.createElement('div');
+      box.className = 'wish-item';
+      const strong = document.createElement('strong');
+      strong.style.color = 'var(--primary-dark)';
+      strong.textContent = `${name} (${status}):`;
+      box.appendChild(strong);
+      if (wish) {
+        const p = document.createElement('p');
+        p.style.marginTop = '4px';
+        p.style.color = 'var(--text-muted)';
+        p.textContent = `“${wish}”`;
+        box.appendChild(p);
+      }
+      wishesList.prepend(box);
+    }
+
+    document.getElementById('rsvpForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = document.getElementById('guestName').value.trim();
+      const status = document.getElementById('guestStatus').value;
+      const wish = document.getElementById('guestWish').value.trim();
+
+      stored.unshift({ name, status, wish });
+      localStorage.setItem('wedding4_3d_wishes', JSON.stringify(stored));
+      renderWish(name, status, wish);
+      e.target.reset();
+      showToast('Thank you! Your RSVP & blessing are saved.');
+    });
+  </script>
+  <script>
+    (function () {
+      var videoEl = document.querySelector('video');
+      if (videoEl && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        videoEl.removeAttribute('autoplay');
+        try { videoEl.pause(); } catch (e) {}
+      }
+      window.addEventListener('message', function (event) {
+        var msg = event.data;
+        if (!msg || msg.type !== 'einvite:html-template-data' || !msg.eventPreview) return;
+        var d = msg.eventPreview;
+        var couple = d.coupleNames || [d.groomName, d.brideName].filter(Boolean).join(' & ') || d.title || '';
+        var h1 = document.querySelector('h1');
+        if (h1 && couple) h1.textContent = couple;
+        if (videoEl && d.videoUrl) {
+          if (videoEl.getAttribute('src') !== d.videoUrl) {
+            videoEl.setAttribute('src', d.videoUrl);
+            try { videoEl.load(); } catch (e) {}
+          }
+        }
+        document.querySelectorAll('[data-einvite-field]').forEach(function (el) {
+          var key = el.getAttribute('data-einvite-field');
+          if (!key || !(key in d)) return;
+          el.textContent = d[key] || '';
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

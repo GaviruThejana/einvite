@@ -110,6 +110,30 @@ async function main() {
     },
   });
 
+  const sakuraVerseHtml = readFileSync(join(__dirname, '..', '..', 'frontend', 'public', 'wedding4', 'wedding4.html'), 'utf8');
+  await prisma.invitationTemplate.upsert({
+    where: { id: 'seed-wedding-sakura-verse' },
+    update: {
+      name: 'Sakura Verse',
+      category: 'WEDDING',
+      renderer: 'wedding-sakura-verse-html',
+      description: 'Gentle pastel floral frame for romantic invitations',
+      previewImage: '/wedding4/wedding4.jpeg',
+      config: { templateMode: 'html', htmlCode: sakuraVerseHtml },
+      active: true,
+    },
+    create: {
+      id: 'seed-wedding-sakura-verse',
+      name: 'Sakura Verse',
+      category: 'WEDDING',
+      renderer: 'wedding-sakura-verse-html',
+      description: 'Gentle pastel floral frame for romantic invitations',
+      previewImage: '/wedding4/wedding4.jpeg',
+      config: { templateMode: 'html', htmlCode: sakuraVerseHtml },
+      active: true,
+    },
+  });
+
   const anniversaryHtml = readFileSync(join(__dirname, 'templates', 'anniversary-ivory-crest-botanical-soiree.html'), 'utf8');
   await prisma.invitationTemplate.upsert({
     where: { id: 'seed-anniversary-ivory-crest-botanical-soiree' },
