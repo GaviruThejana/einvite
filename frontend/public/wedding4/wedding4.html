@@ -6,10 +6,17 @@
   <title>3D Interactive Wedding Story | Dr. Kasun &amp; Tharushi</title>
 
   <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,400;1,600&family=Great+Vibes&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 
   <!-- Font Awesome -->
-  <!-- External icon/animation CDNs are intentionally omitted: the invitation
-       remains fully styled under the application's restrictive iframe CSP. -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+  <!-- Three.js & GSAP ScrollTrigger -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
 
   <style>
     :root {
@@ -70,7 +77,7 @@
       position: fixed;
       inset: 0;
       width: 100%;
-      height: 100%;
+      height: var(--einvite-viewport-height, 100vh);
       z-index: 1;
       pointer-events: none;
     }
@@ -80,9 +87,7 @@
       position: fixed;
       inset: 0;
       width: 100vw;
-      height: auto !important;
-      min-height: 360px;
-      padding: 80px 24px !important;
+      height: var(--einvite-viewport-height, 100vh);
       z-index: 950;
       pointer-events: none;
       overflow: hidden;
@@ -135,20 +140,16 @@
 
     /* Centered Tap Button Calculated to Visible Viewport */
     #entry-tap-screen {
-      align-items: start !important;
-      padding-top: min(32vh, 200px) !important;
       position: fixed;
       top: 0;
       left: 0;
       width: 100vw;
-      height: auto !important;
-      min-height: 360px;
-      padding: 80px 24px !important;
+      height: var(--einvite-viewport-height, 100vh);
       background: radial-gradient(circle at center, rgba(255, 248, 249, 0.96) 0%, rgba(245, 230, 228, 0.92) 58%, rgba(252, 247, 243, 0.96) 100%);
       backdrop-filter: blur(8px);
       z-index: 4000;
-      display: none !important;
-      align-items: center !important;
+      display: flex;
+      align-items: center;
       justify-content: center;
       transition: opacity 0.65s ease, visibility 0.65s ease;
     }
@@ -162,7 +163,7 @@
     .heartbeat-tap-btn {
       position: relative;
       overflow: hidden;
-      transform: none;
+      transform: translateY(var(--entry-offset-y));
       padding: 20px 54px;
       border-radius: 999px;
       border: 1.5px solid rgba(255, 246, 226, 0.95);
@@ -174,7 +175,7 @@
       letter-spacing: 3px;
       text-transform: uppercase;
       display: inline-flex;
-      align-items: center !important;
+      align-items: center;
       justify-content: center;
       gap: 13px;
       cursor: pointer;
@@ -295,10 +296,10 @@
     /* Card Print-Out Wrapper (Hidden on Initial Load Until TAP) */
     .printed-card-stage {
       width: 100%;
-      visibility: visible;
-      clip-path: none;
-      transform: none;
-      opacity: 1;
+      visibility: hidden;
+      clip-path: inset(0% 0% 100% 0% round 28px);
+      transform: translateY(-90px);
+      opacity: 0;
       will-change: clip-path, transform, opacity;
     }
 
@@ -314,7 +315,7 @@
       padding: 12px 28px;
       display: flex;
       justify-content: space-between;
-      align-items: center !important;
+      align-items: center;
     }
 
     .nav-brand {
@@ -372,7 +373,7 @@
       font-weight: 600;
       cursor: pointer;
       display: inline-flex;
-      align-items: center !important;
+      align-items: center;
       gap: 6px;
       transition: all 0.25s ease;
     }
@@ -411,7 +412,7 @@
       display: flex;
       flex-direction: column;
       justify-content: center;
-      align-items: center !important;
+      align-items: center;
       text-align: center;
       padding-top: 96px;
     }
@@ -437,7 +438,7 @@
       grid-template-columns: 1.05fr 0.95fr;
       gap: 44px;
       width: 100%;
-      align-items: center !important;
+      align-items: center;
       text-align: left;
     }
 
@@ -512,7 +513,7 @@
       font-size: 0.8rem;
       font-weight: 600;
       display: inline-flex;
-      align-items: center !important;
+      align-items: center;
       gap: 7px;
     }
 
@@ -530,7 +531,7 @@
 
     .cta-btn {
       display: inline-flex;
-      align-items: center !important;
+      align-items: center;
       justify-content: center;
       gap: 8px;
       width: 100%;
@@ -602,8 +603,8 @@
       border-radius: 50%;
       background: linear-gradient(135deg, var(--bg-blush), var(--white));
       border: 1.5px solid var(--accent-gold);
-      display: none !important;
-      align-items: center !important;
+      display: flex;
+      align-items: center;
       justify-content: center;
       font-size: 1.8rem;
       color: var(--primary-dark);
@@ -742,7 +743,7 @@
 
     .map-link {
       display: inline-flex;
-      align-items: center !important;
+      align-items: center;
       gap: 8px;
       margin-top: 18px;
       padding: 10px 22px;
@@ -887,18 +888,6 @@
         height: 22px;
       }
     }
-    html, body { overflow-x: hidden; overflow-y: visible !important; height: auto !important; }
-    i.fa-heart::before { content: '♥'; }
-    i.fa-volume-high::before { content: '♫'; }
-    i.fa-volume-xmark::before { content: '×'; }
-    i.fa-share-nodes::before { content: '↗'; }
-    i.fa-arrow-down::before { content: '↓'; }
-    i.fa-stethoscope::before, i.fa-user-doctor::before { content: '✚'; }
-    i.fa-person-dress::before { content: '♙'; }
-    i.fa-book-open-reader::before { content: '▤'; }
-    i.fa-location-dot::before { content: '⌖'; }
-    i.fa-ring::before { content: '○'; }
-    i.fa-champagne-glasses::before { content: '✧'; }
   </style>
 </head>
 <body>
@@ -953,9 +942,9 @@
 
       <div class="printed-card-stage" id="printedCardStage">
         <div style="text-align: center; display: flex; flex-direction: column; align-items: center;">
-          <p class="eyebrow">Together With Their Beloved Families</p>
-          <h1 class="couple-title script-font">Dr. Kasun &amp; Tharushi</h1>
-          <p class="couple-tagline serif">
+          <p class="eyebrow" data-field="host_name">Together With Their Beloved Families</p>
+          <h1 class="couple-title script-font" data-field="couple_names">Dr. Kasun &amp; Tharushi</h1>
+          <p class="couple-tagline serif" data-field="message">
             “Where healing hands meet an educator’s grace — scroll to unfold the story of our forever.”
           </p>
         </div>
@@ -979,13 +968,14 @@
           <!-- Invitation Narrative Panel -->
           <div class="glass-panel tilt-card">
             <p class="eyebrow" style="margin-bottom: 6px;">Wedding Invitation</p>
-            <h2 style="font-size: 2.4rem; color: var(--primary-dark); line-height: 1.18;">
+            <h2 data-field="event_name" style="font-size: 2.4rem; color: var(--primary-dark); line-height: 1.18;">
               Two Paths, One Shared Destiny
             </h2>
 
             <div class="badge-row">
               <span class="prof-pill"><i class="fa-solid fa-stethoscope"></i> Medical Doctor</span>
               <span class="prof-pill"><i class="fa-solid fa-person-dress"></i> Teacher in Saree</span>
+              <span class="prof-pill" data-field="dress_code" data-optional="dress_code">Formal attire</span>
             </div>
 
             <p style="color: var(--text-muted); font-size: 0.96rem;">
@@ -996,8 +986,8 @@
               <p style="font-size: 0.76rem; letter-spacing: 2px; text-transform: uppercase; color: var(--accent-gold); font-weight: 700;">
                 Save The Date
               </p>
-              <h3>Saturday, August 22, 2026</h3>
-              <p style="font-size: 0.92rem; color: var(--text-muted);">Cinnamon Lakeside, Colombo • From 9:30 AM</p>
+              <h3 data-field="date">Saturday, August 22, 2026</h3>
+              <p style="font-size: 0.92rem; color: var(--text-muted);"><span data-field="venue">Cinnamon Lakeside, Colombo</span> • <span data-field="time">9:30 AM</span></p>
             </div>
 
             <a href="#chapter-5" class="cta-btn">
@@ -1084,13 +1074,15 @@
           </p>
         </article>
       </div>
+      <p class="story-chapter reveal-up" data-field="timeline" data-optional="timeline">Welcome drinks · Ceremony · Reception</p>
+      <div class="gallery-grid einvite-html-gallery" data-field="gallery" data-optional="gallery"></div>
     </section>
 
     <!-- COUNTDOWN -->
     <section class="reveal-up" data-chapter="Chapter III • Countdown">
       <div class="chapter-sakura-layer" data-sakura-chapter="countdown"></div>
       <div class="countdown-3d tilt-card">
-        <p style="font-size: 0.78rem; letter-spacing: 3px; text-transform: uppercase; color: #f6e2bf;">
+        <p data-field="date_time" style="font-size: 0.78rem; letter-spacing: 3px; text-transform: uppercase; color: #f6e2bf;">
           August 22, 2026 • 9:30 AM
         </p>
         <h2 style="font-size: 2.8rem; margin-top: 6px;">Counting Every Second Until Forever</h2>
@@ -1118,8 +1110,8 @@
           <h3>Poruwa Ceremony</h3>
           <p style="color: var(--text-muted); margin-bottom: 6px;"><strong>Date:</strong> Saturday, August 22, 2026</p>
           <p style="color: var(--text-muted); margin-bottom: 6px;"><strong>Auspicious Time:</strong> 9:48 AM</p>
-          <p style="color: var(--text-muted);"><strong>Venue:</strong> Grand Ballroom, Cinnamon Lakeside, Colombo</p>
-          <a href="https://maps.google.com/?q=Cinnamon+Lakeside+Colombo" target="_blank" rel="noopener" class="map-link">
+          <p style="color: var(--text-muted);"><strong>Venue:</strong> <span data-field="venue">Grand Ballroom, Cinnamon Lakeside, Colombo</span></p>
+          <a href="https://maps.google.com/?q=Cinnamon+Lakeside+Colombo" target="_blank" rel="noopener" class="map-link" data-field="map_url">
             <i class="fa-solid fa-location-dot"></i> View Venue Map
           </a>
         </div>
@@ -1129,8 +1121,8 @@
           <h3>Wedding Reception</h3>
           <p style="color: var(--text-muted); margin-bottom: 6px;"><strong>Date:</strong> Saturday, August 22, 2026</p>
           <p style="color: var(--text-muted); margin-bottom: 6px;"><strong>Time:</strong> 12:30 PM – 4:30 PM</p>
-          <p style="color: var(--text-muted);"><strong>Venue:</strong> King's Court, Cinnamon Lakeside, Colombo</p>
-          <a href="https://maps.google.com/?q=Cinnamon+Lakeside+Colombo" target="_blank" rel="noopener" class="map-link">
+          <p style="color: var(--text-muted);"><strong>Venue:</strong> <span data-field="venue">King's Court, Cinnamon Lakeside, Colombo</span></p>
+          <a href="https://maps.google.com/?q=Cinnamon+Lakeside+Colombo" target="_blank" rel="noopener" class="map-link" data-field="map_url">
             <i class="fa-solid fa-location-dot"></i> Get Directions
           </a>
         </div>
@@ -1151,18 +1143,18 @@
         <form id="rsvpForm">
           <div class="form-row">
             <label for="guestName">Full Name *</label>
-            <input type="text" id="guestName" placeholder="Enter your full name" required>
+            <input type="text" id="guestName" maxlength="120" placeholder="Enter your full name" required>
           </div>
           <div class="form-row">
             <label for="guestPhone">WhatsApp / Contact Number *</label>
-            <input type="text" id="guestPhone" placeholder="+94 7X XXX XXXX" required>
+            <input type="text" id="guestPhone" maxlength="40" placeholder="+94 7X XXX XXXX" required>
           </div>
           <div class="form-row">
             <label for="guestStatus">Will You Join Us? *</label>
             <select id="guestStatus">
-              <option value="Joyfully Attending">Joyfully Attending</option>
-              <option value="Reception Only">Attending Reception Only</option>
-              <option value="Sending Warm Wishes">Unable to Attend — Sending Wishes</option>
+              <option value="ATTENDING">Joyfully Attending</option>
+              <option value="MAYBE">Maybe</option>
+              <option value="DECLINED">Unable to Attend — Sending Wishes</option>
             </select>
           </div>
           <div class="form-row">
@@ -1179,6 +1171,7 @@
             <textarea id="guestWish" rows="3" placeholder="Write a message for the couple..."></textarea>
           </div>
           <button type="submit" class="cta-btn">Send RSVP &amp; Blessing</button>
+          <p id="rsvpFeedback" role="status" aria-live="polite"></p>
         </form>
 
         <div class="wishes-list" id="wishesList">
@@ -1194,8 +1187,8 @@
   </main>
 
   <footer>
-    <span class="script-font">Dr. Kasun &amp; Tharushi</span>
-    <p>Saturday, August 22, 2026 • Colombo, Sri Lanka</p>
+    <span class="script-font" data-field="couple_names">Dr. Kasun &amp; Tharushi</span>
+    <p><span data-field="date">Saturday, August 22, 2026</span> • <span data-field="venue">Colombo, Sri Lanka</span></p>
   </footer>
 
   <script>
@@ -1339,7 +1332,9 @@
     // 1. THREE.JS 3D WEBGL SCENE (Full-Page 3D Sakura Petals + Rings)
     // ==========================================
     const webglCanvas = document.getElementById('webgl-bg');
-    if (typeof THREE !== 'undefined' && webglCanvas) { try {
+    let ringsGroup = null;
+    if (typeof THREE !== 'undefined' && webglCanvas) {
+    try {
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
     camera.position.set(0, 0, 14);
@@ -1359,7 +1354,7 @@
     dirLight2.position.set(-8, -5, 6);
     scene.add(dirLight2);
 
-    const ringsGroup = new THREE.Group();
+    ringsGroup = new THREE.Group();
     const ringGeo = new THREE.TorusGeometry(1.48, 0.105, 32, 100);
     const goldMat = new THREE.MeshStandardMaterial({
       color: 0xd4a459,
@@ -1474,8 +1469,8 @@
       camera.updateProjectionMatrix();
       renderer.setSize(window.innerWidth, window.innerHeight);
     });
-
-    } catch (_) {} }
+    } catch (_) { /* Keep the invitation usable if WebGL is unavailable. */ }
+    }
 
     // ==========================================
     // 2. GSAP SCROLLTRIGGER STORYTELLING & 3D RING CHOREOGRAPHY
@@ -1483,8 +1478,8 @@
     if (typeof gsap !== 'undefined' && typeof ScrollTrigger !== 'undefined') { try { gsap.registerPlugin(ScrollTrigger); } catch (_) {} }
 
     function initChapterScrollAnimations() {
-      if (typeof gsap === 'undefined' || typeof ScrollTrigger === 'undefined') return;
-      ScrollTrigger.refresh();
+      if (typeof gsap === 'undefined' || typeof ScrollTrigger === 'undefined' || !ringsGroup) return;
+      try { ScrollTrigger.refresh();
 
       gsap.to(ringsGroup.position, {
         x: 6.2,
@@ -1549,7 +1544,7 @@
           onEnter: () => (chapterPill.textContent = sec.dataset.chapter),
           onEnterBack: () => (chapterPill.textContent = sec.dataset.chapter)
         });
-      });
+      });      } catch (_) { /* Scroll animations are decorative; content remains available. */ }
     }
 
     window.addEventListener('scroll', () => {
@@ -1631,13 +1626,8 @@
       setTimeout(() => {
         document.body.classList.add('invitation-unlocked');
         entryScreen.classList.add('dismissed');
-        entryScreen.style.pointerEvents = 'none';
-        entryScreen.style.display = 'none';
         printerSlot.classList.add('active');
         printedCardStage.style.visibility = 'visible';
-        printedCardStage.style.clipPath = 'inset(0% 0% 0% 0% round 28px)';
-        printedCardStage.style.transform = 'none';
-        printedCardStage.style.opacity = '1';
 
         heroVideo.muted = false;
         heroVideo.volume = 1.0;
@@ -1651,8 +1641,7 @@
         initChapterScrollAnimations();
       }, 420);
 
-      if (typeof gsap !== 'undefined') {
-        gsap.to(printedCardStage, {
+      gsap.to(printedCardStage, {
         clipPath: 'inset(0% 0% 0% 0% round 28px)',
         y: 0,
         opacity: 1,
@@ -1660,12 +1649,7 @@
         delay: 0.56,
         ease: 'power2.out',
         clearProps: 'transform'
-        });
-      } else {
-        printedCardStage.style.clipPath = 'inset(0% 0% 0% 0% round 28px)';
-        printedCardStage.style.transform = 'none';
-        printedCardStage.style.opacity = '1';
-      }
+      });
     });
 
     document.getElementById('shareBtn').addEventListener('click', async () => {
@@ -1689,7 +1673,7 @@
     heroVideo.addEventListener('volumechange', syncSoundBtnUI);
     syncSoundBtnUI();
 
-    const targetDate = new Date('August 22, 2026 09:30:00').getTime();
+    let targetDate = new Date('August 22, 2026 09:30:00').getTime();
     function updateTimer() {
       const diff = Math.max(0, targetDate - Date.now());
       document.getElementById('t-days').textContent = String(Math.floor(diff / 86400000)).padStart(2, '0');
@@ -1714,10 +1698,7 @@
     }
     function saveWishes(items) {
       memoryWishes.splice(0, memoryWishes.length, ...items);
-      try {
-        const storage = getSafeStorage();
-        if (storage) storage.setItem(wishesKey, JSON.stringify(items));
-      } catch (_) { /* Sandboxed srcdoc has no same-origin storage; keep memory copy. */ }
+      try { const storage = getSafeStorage(); if (storage) storage.setItem(wishesKey, JSON.stringify(items)); } catch (_) { /* Sandbox has no same-origin storage. */ }
     }
     const stored = readWishes();
     stored.forEach((w) => renderWish(w.name, w.status, w.wish));
@@ -1739,44 +1720,87 @@
       wishesList.prepend(box);
     }
 
-    document.getElementById('rsvpForm').addEventListener('submit', (e) => {
-      e.preventDefault();
-      const name = document.getElementById('guestName').value.trim();
-      const status = document.getElementById('guestStatus').value;
-      const wish = document.getElementById('guestWish').value.trim();
-
+    const rsvpForm = document.getElementById('rsvpForm');
+    const rsvpFeedback = document.getElementById('rsvpFeedback');
+    const rsvpSubmitButton = rsvpForm.querySelector('button[type="submit"]');
+    let pendingRsvp = null;
+    function persistWish(name, status, wish) {
       stored.unshift({ name, status, wish });
       saveWishes(stored);
       renderWish(name, status, wish);
-      e.target.reset();
+    }
+    rsvpForm.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const name = document.getElementById('guestName').value.trim();
+      const phone = document.getElementById('guestPhone').value.trim();
+      const status = document.getElementById('guestStatus').value;
+      const guestCount = Number.parseInt(document.getElementById('guestCount').value, 10);
+      const wish = document.getElementById('guestWish').value.trim();
+      if (!name || name.length > 120 || !phone || !Number.isInteger(guestCount) || guestCount < 1 || guestCount > 20) {
+        rsvpFeedback.textContent = 'Enter your name, contact number, and a guest count from 1 to 20.';
+        return;
+      }
+      if (window.parent !== window) {
+        pendingRsvp = { requestId: Date.now().toString(36) + Math.random().toString(36).slice(2), name, status, wish };
+        rsvpSubmitButton.disabled = true;
+        rsvpFeedback.textContent = 'Sending your response...';
+        window.parent.postMessage({ type: 'einvite:html-template-rsvp-submit', requestId: pendingRsvp.requestId, payload: { guestName: name, phone, status, guestCount, message: wish || undefined } }, '*');
+        return;
+      }
+      persistWish(name, status, wish);
+      rsvpForm.reset();
+      rsvpFeedback.textContent = 'Your response has been saved in this browser.';
       showToast('Thank you! Your RSVP & blessing are saved.');
     });
+    window.addEventListener('message', (event) => {
+      const result = event.data;
+      if (!pendingRsvp || !result || result.type !== 'einvite:html-template-rsvp-result' || result.requestId !== pendingRsvp.requestId) return;
+      rsvpSubmitButton.disabled = false;
+      if (result.ok) {
+        persistWish(pendingRsvp.name, pendingRsvp.status, pendingRsvp.wish);
+        rsvpForm.reset();
+        rsvpFeedback.textContent = 'Thank you. Your RSVP has been received.';
+        showToast('Thank you! Your RSVP & blessing are saved.');
+      } else rsvpFeedback.textContent = result.error || 'We could not save your RSVP. Please try again.';
+      pendingRsvp = null;
+    });
   </script>
+
   <script>
     (function () {
-      var videoEl = document.querySelector('video');
-      if (videoEl && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        videoEl.removeAttribute('autoplay');
-        try { videoEl.pause(); } catch (e) {}
+      var video = document.getElementById('heroVideo');
+      if (video && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        video.removeAttribute('autoplay');
+        try { video.pause(); } catch (_) {}
+      }
+      function safeMediaUrl(value) {
+        if (typeof value !== 'string') return '';
+        var url = value.trim();
+        return /^(https?:\/\/|\/|data:video\/(mp4|webm|ogg);base64,)/i.test(url) ? url : '';
       }
       window.addEventListener('message', function (event) {
-        var msg = event.data;
-        if (!msg || msg.type !== 'einvite:html-template-data' || !msg.eventPreview) return;
-        var d = msg.eventPreview;
-        var couple = d.coupleNames || [d.groomName, d.brideName].filter(Boolean).join(' & ') || d.title || '';
-        var h1 = document.querySelector('h1');
-        if (h1 && couple) h1.textContent = couple;
-        if (videoEl && d.videoUrl) {
-          if (videoEl.getAttribute('src') !== d.videoUrl) {
-            videoEl.setAttribute('src', d.videoUrl);
-            try { videoEl.load(); } catch (e) {}
-          }
+        var message = event.data;
+        if (!message || message.type !== 'einvite:html-template-data' || !message.eventPreview) return;
+        var data = message.eventPreview;
+        var videoUrl = safeMediaUrl(data.videoUrl || data.video_url);
+        var imageUrl = safeMediaUrl(data.imageUrl || data.image_url);
+        if (video && videoUrl && video.getAttribute('src') !== videoUrl) {
+          video.setAttribute('src', videoUrl);
+          try { video.load(); } catch (_) {}
         }
-        document.querySelectorAll('[data-einvite-field]').forEach(function (el) {
-          var key = el.getAttribute('data-einvite-field');
-          if (!key || !(key in d)) return;
-          el.textContent = d[key] || '';
-        });
+        if (video && imageUrl) video.poster = imageUrl;
+        var date = data.date || data.date_iso || data.dateTime || data.date_time;
+        if (date) {
+          var target = new Date(date).getTime();
+          if (Number.isFinite(target)) { targetDate = target; updateTimer(); }
+        }
+      });
+      window.addEventListener('message', function (event) {
+        var message = event.data;
+        if (message && message.type === 'einvite:html-template-viewport') {
+          var height = Number(message.height);
+          if (Number.isFinite(height)) document.documentElement.style.setProperty('--einvite-viewport-height', Math.max(320, height) + 'px');
+        }
       });
     })();
   </script>

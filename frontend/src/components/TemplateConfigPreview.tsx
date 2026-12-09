@@ -178,7 +178,7 @@ export function buildHtmlTemplateDocument(htmlCode: string, event: TemplateEvent
   let document = htmlCode.trim();
   if (!document) document = '<main><h1>{{title}}</h1><p>{{date_time}}</p><p>{{venue}}</p></main>';
   if (!/<html\b/i.test(document)) document = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head><body>${document}</body></html>`;
-  const headSecurity = '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\'; style-src \'unsafe-inline\' https://fonts.googleapis.com; font-src data: https://fonts.gstatic.com; img-src data: blob: http: https:; media-src data: blob: http: https:; connect-src \'none\'; form-action \'none\'; frame-src \'none\'; object-src \'none\'; base-uri \'self\'">';
+  const headSecurity = '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\' https://cdnjs.cloudflare.com; style-src \'unsafe-inline\' https://cdnjs.cloudflare.com https://fonts.googleapis.com; font-src data: https://fonts.gstatic.com https://cdnjs.cloudflare.com; img-src data: blob: http: https:; media-src data: blob: http: https:; connect-src \'none\'; form-action \'none\'; frame-src \'none\'; object-src \'none\'; base-uri \'self\'">';
   if (/<head\b[^>]*>/i.test(document)) document = document.replace(/<head\b[^>]*>/i, match => `${match}<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">${headSecurity}`);
   else document = document.replace(/<html\b[^>]*>/i, match => `${match}<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">${headSecurity}</head>`);
 

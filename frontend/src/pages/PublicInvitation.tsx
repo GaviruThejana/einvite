@@ -1715,7 +1715,7 @@ function ConfiguredHtmlInvitationPage({ invitation, htmlCode }: { invitation: In
     gallery: Array.isArray(data.gallery) ? data.gallery.filter((url): url is string => typeof url === 'string' && Boolean(url)).slice(0, 8).map(media) : [],
   };
   const scrollToRsvp = () => document.getElementById('einvite-rsvp')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  const usesEmbeddedTemplateRsvp = ['seed-wedding-luxury-kandyan', 'seed-wedding-western'].includes(invitation.template.id);
+  const usesEmbeddedTemplateRsvp = ['seed-wedding-luxury-kandyan', 'seed-wedding-western', 'seed-wedding-sakura-verse'].includes(invitation.template.id);
   return <Shell bg="bg-[#080407]">
     <HtmlTemplatePreview key={`${invitation.template.id}:${invitation.slug}`} htmlCode={htmlCode} eventPreview={eventPreview} rsvpHref="#einvite-rsvp" publicView title={`${invitation.title} invitation`} onRsvpRequest={scrollToRsvp} onRsvpSubmit={usesEmbeddedTemplateRsvp ? async payload => { await submitRsvp(invitation.slug, payload); } : undefined} />
     {!usesEmbeddedTemplateRsvp && <div id="einvite-rsvp" className="mx-auto mt-8 max-w-2xl scroll-mt-6 rounded-2xl border border-[#e6b44c]/50 bg-[#130d10] p-4 sm:p-7">
