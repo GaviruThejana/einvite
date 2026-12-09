@@ -17,6 +17,7 @@ import { clearGuestInvitationDraft, loadGuestInvitationDraft, saveGuestInvitatio
 import { setEmbeddedAnniversaryPreviewSound, usePreviewSound } from '../hooks/usePreviewSound';
 import { getInvitationSample } from '../utils/invitationSamples';
 import { formatAgenda } from '../utils/agenda';
+import { SAKURA_EVENT_DATA_FIELDS, SAKURA_EVENT_DEFAULTS, SAKURA_EVENT_FIELD_LABELS, SAKURA_LONG_TEXT_FIELDS } from '../utils/sakuraVerse';
 import { previewFieldFromTarget, previewValue } from '../utils/previewData';
 import { normalizeCatalogTemplates, type CatalogTemplate } from '../features/catalog/registry';
 import { CategoryFilter } from '../features/catalog/CategoryFilter';
@@ -156,6 +157,15 @@ export default function PublicTemplateStudio() {
   }, [hydrated, templates, draft.templateId]);
 
   const selectedTemplate = templates.find(template => template.id === draft.templateId) || templates[0];
+  const isSakuraVerse = selectedTemplate?.id === 'seed-wedding-sakura-verse';
+  const defaultsTemplateRef = useRef('');
+  useEffect(() => {
+    if (!hydrated) return;
+    if (!isSakuraVerse) { defaultsTemplateRef.current = selectedTemplate?.id || ''; return; }
+    if (defaultsTemplateRef.current === selectedTemplate?.id) return;
+    defaultsTemplateRef.current = selectedTemplate?.id || '';
+    setDraft(current => ({ ...current, ...Object.fromEntries(SAKURA_EVENT_DATA_FIELDS.map(key => [key, current[key] || SAKURA_EVENT_DEFAULTS[key] || ''])) }));
+  }, [hydrated, isSakuraVerse, selectedTemplate?.id]);
   const selectedCategory = selectedTemplate?.category?.toUpperCase() || 'CORPORATE';
   const selectedTemplateConfig = useMemo(() => getTemplateConfig(selectedTemplate), [selectedTemplate]);
   const selectedTemplateHtml = useMemo(() => getTemplateHtmlCode(selectedTemplate), [selectedTemplate]);
@@ -198,7 +208,7 @@ export default function PublicTemplateStudio() {
       gallery: [...draft.gallery.map(media), ...galleryPreviews], musicUrl: draft.musicUrl, age: sampleField(draft.age, 'age', sample.age), years: sampleField(draft.years, 'years', sample.years),
       groomName: draft.groomName, brideName: draft.brideName, hostName: draft.hostName, eventName: draft.eventName,
       arrivalTime: draft.arrivalTime, ceremonyTime: draft.ceremonyTime, ceremonyVenue: draft.ceremonyVenue, venueNotes: draft.venueNotes,
-      accommodation: draft.accommodation, stayDetails: draft.stayDetails, rsvpDate: draft.rsvpDate,
+      accommodation: draft.accommodation, stayDetails: draft.stayDetails, rsvpDate: draft.rsvpDate, ...Object.fromEntries(SAKURA_EVENT_DATA_FIELDS.map(key => [key, draft[key]])),
     } as EventData,
     template: { id: selectedTemplate?.id, name: selectedTemplate?.name, renderer: selectedTemplate?.renderer, category: selectedCategory },
   }), [draft, sample, selectedCategory, selectedTemplate, coverPreview, isCoupleCategory, editedPreviewFields]);
@@ -229,9 +239,10 @@ export default function PublicTemplateStudio() {
     venueNotes: draft.venueNotes,
     accommodation: draft.accommodation,
     stayDetails: draft.stayDetails,
-    rsvpDate: draft.rsvpDate,
+    rsvpDate: draft.rsvpDate, ...Object.fromEntries(SAKURA_EVENT_DATA_FIELDS.map(key => [key, draft[key]])),
     imageUrl: coverPreview || (draft.imageUrl ? media(draft.imageUrl) : editedPreviewFields.has('image') || ['seed-wedding-luxury-kandyan', 'seed-wedding-western'].includes(selectedTemplate?.id || '') ? '' : selectedTemplate?.previewImage ? media(selectedTemplate.previewImage) : previewImages[selectedCategory]),
     gallery: [...draft.gallery.map(media), ...galleryPreviews].slice(0, 8),
+    ...Object.fromEntries(SAKURA_EVENT_DATA_FIELDS.map(key => [key, draft[key]])),
   }), [draft, sample, selectedCategory, selectedTemplate, isCoupleCategory, coverPreview, galleryPreviews, sampleField]);
 
   const setField = (field: keyof EventDraft, value: string) => { setDraft(current => ({ ...current, [field]: value })); setFieldErrors(current => ({ ...current, [field]: '' })); };
@@ -248,12 +259,14 @@ export default function PublicTemplateStudio() {
     setActivePreviewField('');
     const nextTemplate = templates.find(template => template.id === templateId);
     setDraft(current => {
-      if (!isCoupleInvitationCategory(nextTemplate?.category)) return { ...current, templateId };
+      const isSakura = nextTemplate?.id === 'seed-wedding-sakura-verse';
+      const sakuraFields = isSakura ? Object.fromEntries(SAKURA_EVENT_DATA_FIELDS.map(key => [key, current[key] || SAKURA_EVENT_DEFAULTS[key] || ''])) : {};
+      if (!isCoupleInvitationCategory(nextTemplate?.category)) return { ...current, ...sakuraFields, templateId };
       const parsed = parseCoupleNames(current.title);
       const groomName = current.groomName || parsed.groomName;
       const brideName = current.brideName || parsed.brideName;
       const eventName = current.eventName || (!groomName && !brideName ? current.title : '');
-      return { ...current, templateId, groomName, brideName, eventName, title: composeCoupleInvitationTitle(groomName, brideName, eventName) };
+      return { ...current, ...sakuraFields, templateId, groomName, brideName, eventName, title: composeCoupleInvitationTitle(groomName, brideName, eventName) };
     });
   };
   const chooseCover = (event: ChangeEvent<HTMLInputElement>) => {
@@ -330,7 +343,8 @@ export default function PublicTemplateStudio() {
             <div className="grid gap-4 sm:grid-cols-2"><label className="block text-sm font-medium">Map or meeting link<input aria-invalid={Boolean(fieldErrors.mapUrl)} className={input} type="url" value={draft.mapUrl} onChange={event => setField('mapUrl', event.target.value)} placeholder="https://maps.google.com/…" />{fieldError('mapUrl')}</label><label className="block text-sm font-medium">Dress code<input className={input} value={draft.dress} onChange={event => setField('dress', event.target.value)} placeholder="e.g., Festive formal (optional)" /></label></div>
             <label className="block text-sm font-medium">A note for your guests<textarea className={`${input} min-h-24 py-3`} maxLength={1000} value={draft.message} onChange={event => setField('message', event.target.value)} placeholder="Share a warm welcome or anything guests should know…" /></label>
             <label className="block text-sm font-medium">Timeline <span className="font-normal text-[#78816f]">(separate moments with commas)</span><input className={input} value={draft.agenda} onChange={event => setField('agenda', event.target.value)} placeholder="e.g., Welcome drinks, Ceremony, Dinner & dancing" /></label>
-            <label className="block text-sm font-medium">Invitation video URL <span className="font-normal text-[#78816f]">(optional)</span><input className={input} type="url" value={draft.videoUrl || ''} onChange={event => setField('videoUrl', event.target.value)} placeholder="https://…" /></label>
+            {isSakuraVerse && <details open className="rounded-xl border border-[#e2e7dc] bg-[#f8f9f5] p-4"><summary className="cursor-pointer text-sm font-semibold text-[#304e39]">Sakura Verse design details</summary><p className="mt-2 text-xs text-[#748068]">These fields save with your invitation and update the live preview as you edit.</p><div className="mt-4 grid gap-4 sm:grid-cols-2">{SAKURA_EVENT_DATA_FIELDS.map(key => <label key={key} data-preview-field={key} className="block text-sm font-medium">{SAKURA_EVENT_FIELD_LABELS[key] || key}{key === 'rsvpDate' ? <input className={input} type='date' value={draft.rsvpDate} onChange={event => setField('rsvpDate', event.target.value)} /> : SAKURA_LONG_TEXT_FIELDS.has(key) ? <textarea className={input + ' min-h-20 py-3'} maxLength={1000} value={draft[key]} onChange={event => setField(key, event.target.value)} /> : <input className={input} type={key === 'ceremonyMapUrl' || key === 'receptionMapUrl' ? 'url' : 'text'} maxLength={240} value={draft[key]} onChange={event => setField(key, event.target.value)} placeholder={key === 'ceremonyMapUrl' || key === 'receptionMapUrl' ? 'https://maps.google.com' : undefined} />}</label>)}</div></details>}
+            <label className="block text-sm font-medium">{isSakuraVerse ? 'Hero video / couple media URL' : 'Invitation video URL'} <span className="font-normal text-[#78816f]">(optional)</span><input className={input} type="url" value={draft.videoUrl || ''} onChange={event => setField('videoUrl', event.target.value)} placeholder="https://…" /></label>
             {['seed-wedding-luxury-kandyan', 'seed-wedding-western'].includes(selectedTemplate?.id || '') && <div className="grid gap-4 rounded-xl border border-[#e2e7dc] p-4 sm:grid-cols-2"><p className="sm:col-span-2 text-xs font-medium text-[#66745f]">Ceremony and stay details</p><label className="block text-sm font-medium">Arrival time<input className={input} value={draft.arrivalTime} onChange={event => setField('arrivalTime', event.target.value)} placeholder="3:30 PM" /></label><label className="block text-sm font-medium">Ceremony time<input className={input} value={draft.ceremonyTime} onChange={event => setField('ceremonyTime', event.target.value)} placeholder="4:00 PM" /></label><label className="block text-sm font-medium">Ceremony venue<input className={input} value={draft.ceremonyVenue} onChange={event => setField('ceremonyVenue', event.target.value)} placeholder="Where vows will take place" /></label><label className="block text-sm font-medium">Venue notes<input className={input} value={draft.venueNotes} onChange={event => setField('venueNotes', event.target.value)} placeholder="Parking or arrival information" /></label><label className="block text-sm font-medium">Accommodation<input className={input} value={draft.accommodation} onChange={event => setField('accommodation', event.target.value)} placeholder="Hotel or stay option" /></label><label className="block text-sm font-medium">Stay details<input className={input} value={draft.stayDetails} onChange={event => setField('stayDetails', event.target.value)} placeholder="Optional guest accommodation notes" /></label><label className="block text-sm font-medium">RSVP by<input className={input} type="date" value={draft.rsvpDate} onChange={event => setField('rsvpDate', event.target.value)} /></label></div>}
             <div className="grid gap-4 sm:grid-cols-2"><div className="rounded-xl border border-[#e2e7dc] p-4"><p className="text-sm font-medium">Cover photo</p><p className="mt-1 text-xs text-[#77816c]">JPEG, PNG, WebP, or GIF · up to 5 MB</p><input ref={coverInputRef} className="sr-only" tabIndex={-1} aria-label="Select cover photo" type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={event => { chooseCover(event); event.currentTarget.value = ''; }} /><button type="button" onClick={() => coverInputRef.current?.click()} className={`${button} mt-3 min-h-9 border border-[#dfe5d5] px-3 text-xs text-[#365841]`}>{cover || draft.imageUrl ? 'Replace photo' : 'Choose photo'}</button>{(cover || draft.imageUrl) && <div className="mt-3 flex items-center justify-between gap-2 text-xs text-[#5e7658]"><span className="truncate">{cover ? `${cover.name} · ${(cover.size / 1024 / 1024).toFixed(1)} MB` : 'Cover uploaded'}</span><button type="button" className="shrink-0 text-[#8b4c43] underline" onClick={() => { setCover(undefined); setDraft(current => ({ ...current, imageUrl: '' })); if (coverInputRef.current) coverInputRef.current.value = ''; }}>Remove cover</button></div>}{fieldError('cover')}</div><div className="rounded-xl border border-[#e2e7dc] p-4"><p className="text-sm font-medium">Gallery photos</p><p className="mt-1 text-xs text-[#77816c]">Up to 8 images total · each up to 5 MB</p>{selectedTemplate?.id === 'seed-anniversary-velvet' && <p className="mt-1 text-xs text-[#77816c]">For Velvet Anniversary, the first two gallery photos fill the Toast and Dance photo slots.</p>}<input ref={galleryInputRef} className="sr-only" tabIndex={-1} aria-label="Select gallery photos" type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple onChange={event => { chooseGallery(event); event.currentTarget.value = ''; }} /><button type="button" onClick={() => galleryInputRef.current?.click()} className={`${button} mt-3 min-h-9 border border-[#dfe5d5] px-3 text-xs text-[#365841]`}>Add photos</button>{(draft.gallery.length > 0 || galleryFiles.length > 0) && <ul className="mt-3 space-y-1 text-xs text-[#5e7658]">{draft.gallery.map((url, index) => <li key={`saved-${index}-${url.slice(0, 20)}`} className="flex items-center justify-between gap-2"><span className="truncate">Uploaded gallery photo {index + 1}</span><button type="button" className="shrink-0 text-[#8b4c43] underline" onClick={() => setDraft(current => ({ ...current, gallery: current.gallery.filter((_, itemIndex) => itemIndex !== index) }))}>Remove</button></li>)}{galleryFiles.map((file, index) => <li key={`${file.name}-${index}`} className="flex items-center justify-between gap-2"><span className="truncate">{file.name} · {(file.size / 1024 / 1024).toFixed(1)} MB</span><button type="button" className="shrink-0 text-[#8b4c43] underline" onClick={() => setGalleryFiles(current => current.filter((_, itemIndex) => itemIndex !== index))}>Remove</button></li>)}</ul>}{fieldError('gallery')}</div></div>
             <div className="rounded-xl border border-[#e2e7dc] p-4"><p className="text-sm font-medium">Optional music</p><p className="mt-1 text-xs text-[#77816c]">MP3, M4A, AAC, OGG, WAV, or WebM · up to 15 MB</p><input ref={musicInputRef} className="sr-only" tabIndex={-1} aria-label="Select invitation music" type="file" accept="audio/mpeg,audio/mp4,audio/aac,audio/ogg,audio/wav,audio/webm" onChange={chooseMusic} /><button type="button" onClick={() => musicInputRef.current?.click()} className={`${button} mt-3 min-h-9 border border-[#dfe5d5] px-3 text-xs text-[#365841]`}>{musicFile ? 'Replace audio' : 'Choose audio'}</button>{musicFile && <div className="mt-3 flex items-center justify-between gap-2 text-xs text-[#5e7658]"><span className="truncate">{musicFile.name} · {(musicFile.size / 1024 / 1024).toFixed(1)} MB</span><button type="button" className="shrink-0 underline" onClick={() => { setMusicFile(undefined); if (musicInputRef.current) musicInputRef.current.value = ''; }}>Remove</button></div>}{fieldError('music')}</div>

@@ -327,6 +327,13 @@
       letter-spacing: 0.8px;
     }
 
+    .sakura-sound-control {
+      position: fixed;
+      top: max(14px, env(safe-area-inset-top));
+      right: max(14px, env(safe-area-inset-right));
+      z-index: 1000;
+    }
+
     .chapter-pill {
       font-size: 0.72rem;
       font-weight: 700;
@@ -917,23 +924,10 @@
   <!-- Toast -->
   <div class="toast" id="toastMsg">Copied!</div>
 
-  <!-- Top Navigation -->
-  <nav>
-    <a href="#chapter-1" class="nav-brand">K &amp; T • 2026</a>
-    <span class="chapter-pill" id="activeChapterPill">Chapter I • Prologue</span>
-    <div class="nav-links">
-      <a href="#chapter-1">Prologue</a>
-      <a href="#chapter-2">The Couple</a>
-      <a href="#chapter-3">Our Story</a>
-      <a href="#chapter-4">Celebration</a>
-      <a href="#chapter-5">RSVP</a>
-    </div>
-    <div class="nav-actions">
-      <button class="pill-btn" id="soundBtn" type="button">
-        <i class="fa-solid fa-volume-high"></i> <span>Video Sound</span>
-      </button>
-    </div>
-  </nav>
+  <!-- Keep the video sound control independent of chapter navigation. -->
+  <button class="pill-btn sakura-sound-control" id="soundBtn" type="button" aria-label="Mute invitation video" aria-pressed="false">
+    <i class="fa-solid fa-volume-high" aria-hidden="true"></i> <span>Video Sound</span>
+  </button>
 
   <main>
     <!-- CHAPTER I: PROLOGUE / HERO (Hidden Until TAP, Then Ejects Like a Printer Sheet) -->
@@ -943,9 +937,9 @@
 
       <div class="printed-card-stage" id="printedCardStage">
         <div style="text-align: center; display: flex; flex-direction: column; align-items: center;">
-          <p class="eyebrow" data-field="host_name">Together With Their Beloved Families</p>
+          <p class="eyebrow" data-field="family_line">Together With Their Beloved Families</p>
           <h1 class="couple-title script-font" data-field="couple_names">Dr. Kasun &amp; Tharushi</h1>
-          <p class="couple-tagline serif" data-field="message">
+          <p class="couple-tagline serif" data-field="hero_tagline">
             “Where healing hands meet an educator’s grace — scroll to unfold the story of our forever.”
           </p>
         </div>
@@ -969,23 +963,24 @@
           <!-- Invitation Narrative Panel -->
           <div class="glass-panel tilt-card">
             <p class="eyebrow" style="margin-bottom: 6px;">Wedding Invitation</p>
-            <h2 data-field="event_name" style="font-size: 2.4rem; color: var(--primary-dark); line-height: 1.18;">
+            <h2 data-field="hero_heading" style="font-size: 2.4rem; color: var(--primary-dark); line-height: 1.18;">
               Two Paths, One Shared Destiny
             </h2>
 
             <div class="badge-row">
-              <span class="prof-pill"><i class="fa-solid fa-stethoscope"></i> Medical Doctor</span>
-              <span class="prof-pill"><i class="fa-solid fa-person-dress"></i> Teacher in Saree</span>
+              <span class="prof-pill"><i class="fa-solid fa-stethoscope"></i> <span data-field="groom_badge">Medical Doctor</span></span>
+              <span class="prof-pill"><i class="fa-solid fa-person-dress"></i> <span data-field="bride_badge">Teacher in Saree</span></span>
               <span class="prof-pill" data-field="dress_code" data-optional="dress_code">Formal attire</span>
             </div>
 
-            <p style="color: var(--text-muted); font-size: 0.96rem;">
+            <p data-field="hero_description" style="color: var(--text-muted); font-size: 0.96rem;">
               We joyfully invite you to grace our traditional Poruwa ceremony and wedding reception as we begin our journey as husband and wife.
             </p>
+            <blockquote data-field="message" data-optional="message" style="margin-top: 12px; color: var(--text-muted); font-family: 'Cormorant Garamond', serif; font-size: 1.12rem; font-style: italic;"></blockquote>
 
             <div class="date-highlight">
               <p style="font-size: 0.76rem; letter-spacing: 2px; text-transform: uppercase; color: var(--accent-gold); font-weight: 700;">
-                Save The Date
+                <span data-field="save_the_date_label">Save The Date</span>
               </p>
               <h3 data-field="date">Saturday, August 22, 2026</h3>
               <p style="font-size: 0.92rem; color: var(--text-muted);"><span data-field="venue">Cinnamon Lakeside, Colombo</span> • <span data-field="time">9:30 AM</span></p>
@@ -1013,24 +1008,24 @@
       <div class="couple-grid">
         <div class="couple-card tilt-card reveal-left">
           <div class="icon-halo"><i class="fa-solid fa-user-doctor"></i></div>
-          <p class="eyebrow" style="margin-bottom: 4px;">The Groom • Physician</p>
-          <h3 style="font-size: 2.15rem; margin-bottom: 6px;">Dr. Kasun Perera</h3>
-          <p style="font-size: 0.88rem; color: var(--text-muted); margin-bottom: 14px;">
+          <p class="eyebrow" style="margin-bottom: 4px;">The Groom • <span data-field="groom_profession">Physician</span></p>
+          <h3 data-field="groom_full_name" style="font-size: 2.15rem; margin-bottom: 6px;">Dr. Kasun Perera</h3>
+          <p data-field="groom_parents" style="font-size: 0.88rem; color: var(--text-muted); margin-bottom: 14px;">
             Son of Mr. Nihal Perera &amp; Mrs. Malani Perera
           </p>
-          <p style="font-size: 0.94rem; color: var(--text-muted);">
+          <p data-field="groom_bio" style="font-size: 0.94rem; color: var(--text-muted);">
             Dedicated to healing and serving others with quiet strength, he discovered his happiest home in Tharushi’s presence.
           </p>
         </div>
 
         <div class="couple-card tilt-card reveal-right">
           <div class="icon-halo"><i class="fa-solid fa-book-open-reader"></i></div>
-          <p class="eyebrow" style="margin-bottom: 4px;">The Bride • Educator</p>
-          <h3 style="font-size: 2.15rem; margin-bottom: 6px;">Miss Tharushi Silva</h3>
-          <p style="font-size: 0.88rem; color: var(--text-muted); margin-bottom: 14px;">
+          <p class="eyebrow" style="margin-bottom: 4px;">The Bride • <span data-field="bride_profession">Educator</span></p>
+          <h3 data-field="bride_full_name" style="font-size: 2.15rem; margin-bottom: 6px;">Miss Tharushi Silva</h3>
+          <p data-field="bride_parents" style="font-size: 0.88rem; color: var(--text-muted); margin-bottom: 14px;">
             Daughter of Mr. Sunil Silva &amp; Mrs. Kumari Silva
           </p>
-          <p style="font-size: 0.94rem; color: var(--text-muted);">
+          <p data-field="bride_bio" style="font-size: 0.94rem; color: var(--text-muted);">
             Radiant in traditional saree and devoted to inspiring young minds, she brings warmth, wisdom, and grace to every moment.
           </p>
         </div>
@@ -1050,27 +1045,27 @@
       <div class="story-track">
         <article class="story-chapter reveal-up">
           <span class="story-node"></span>
-          <div class="chapter-badge">Scene 01 • The First Meeting</div>
-          <h3>A Conversation Beyond Duty</h3>
-          <p style="color: var(--text-muted); font-size: 0.95rem;">
+          <div class="chapter-badge" data-field="story_scene1_badge">Scene 01 • The First Meeting</div>
+          <h3 data-field="story_scene1_title">A Conversation Beyond Duty</h3>
+          <p data-field="story_scene1_description" style="color: var(--text-muted); font-size: 0.95rem;">
             Between hospital shifts and school bells, a chance encounter sparked an effortless bond built on kindness, humor, and shared purpose.
           </p>
         </article>
 
         <article class="story-chapter reveal-up">
           <span class="story-node"></span>
-          <div class="chapter-badge">Scene 02 • Growing Together</div>
-          <h3>Two Vocations, One Heartbeat</h3>
-          <p style="color: var(--text-muted); font-size: 0.95rem;">
+          <div class="chapter-badge" data-field="story_scene2_badge">Scene 02 • Growing Together</div>
+          <h3 data-field="story_scene2_title">Two Vocations, One Heartbeat</h3>
+          <p data-field="story_scene2_description" style="color: var(--text-muted); font-size: 0.95rem;">
             Through busy days and quiet evening walks under blooming trees, we realized that the best part of every day was simply sharing it together.
           </p>
         </article>
 
         <article class="story-chapter reveal-up">
           <span class="story-node"></span>
-          <div class="chapter-badge">Scene 03 • The Promise</div>
-          <h3>Stepping Onto The Poruwa</h3>
-          <p style="color: var(--text-muted); font-size: 0.95rem;">
+          <div class="chapter-badge" data-field="story_scene3_badge">Scene 03 • The Promise</div>
+          <h3 data-field="story_scene3_title">Stepping Onto The Poruwa</h3>
+          <p data-field="story_scene3_description" style="color: var(--text-muted); font-size: 0.95rem;">
             With the blessings of our parents and loved ones, we now step forward into marriage—ready to write every future chapter side by side.
           </p>
         </article>
@@ -1108,22 +1103,22 @@
       <div class="events-grid">
         <div class="event-card tilt-card reveal-left">
           <i class="fa-solid fa-ring main-ico"></i>
-          <h3>Poruwa Ceremony</h3>
-          <p style="color: var(--text-muted); margin-bottom: 6px;"><strong>Date:</strong> Saturday, August 22, 2026</p>
-          <p style="color: var(--text-muted); margin-bottom: 6px;"><strong>Auspicious Time:</strong> 9:48 AM</p>
-          <p style="color: var(--text-muted);"><strong>Venue:</strong> <span data-field="venue">Grand Ballroom, Cinnamon Lakeside, Colombo</span></p>
-          <a href="https://maps.google.com/?q=Cinnamon+Lakeside+Colombo" target="_blank" rel="noopener" class="map-link" data-field="map_url">
+          <h3 data-field="ceremony_title">Poruwa Ceremony</h3>
+          <p style="color: var(--text-muted); margin-bottom: 6px;"><strong>Date:</strong> <span data-field="ceremony_date">Saturday, August 22, 2026</span></p>
+          <p style="color: var(--text-muted); margin-bottom: 6px;"><strong>Auspicious Time:</strong> <span data-field="ceremony_time">9:48 AM</span></p>
+          <p style="color: var(--text-muted);"><strong>Venue:</strong> <span data-field="ceremony_venue_name">Grand Ballroom, Cinnamon Lakeside, Colombo</span></p>
+          <a href="https://maps.google.com/?q=Cinnamon+Lakeside+Colombo" target="_blank" rel="noopener" class="map-link" data-field="ceremony_map_url">
             <i class="fa-solid fa-location-dot"></i> View Venue Map
           </a>
         </div>
 
         <div class="event-card tilt-card reveal-right">
           <i class="fa-solid fa-champagne-glasses main-ico"></i>
-          <h3>Wedding Reception</h3>
-          <p style="color: var(--text-muted); margin-bottom: 6px;"><strong>Date:</strong> Saturday, August 22, 2026</p>
-          <p style="color: var(--text-muted); margin-bottom: 6px;"><strong>Time:</strong> 12:30 PM – 4:30 PM</p>
-          <p style="color: var(--text-muted);"><strong>Venue:</strong> <span data-field="venue">King's Court, Cinnamon Lakeside, Colombo</span></p>
-          <a href="https://maps.google.com/?q=Cinnamon+Lakeside+Colombo" target="_blank" rel="noopener" class="map-link" data-field="map_url">
+          <h3 data-field="reception_title">Wedding Reception</h3>
+          <p style="color: var(--text-muted); margin-bottom: 6px;"><strong>Date:</strong> <span data-field="reception_date">Saturday, August 22, 2026</span></p>
+          <p style="color: var(--text-muted); margin-bottom: 6px;"><strong>Time:</strong> <span data-field="reception_time">12:30 PM – 4:30 PM</span></p>
+          <p style="color: var(--text-muted);"><strong>Venue:</strong> <span data-field="reception_venue">King's Court, Cinnamon Lakeside, Colombo</span></p>
+          <a href="https://maps.google.com/?q=Cinnamon+Lakeside+Colombo" target="_blank" rel="noopener" class="map-link" data-field="reception_map_url">
             <i class="fa-solid fa-location-dot"></i> Get Directions
           </a>
         </div>
@@ -1137,7 +1132,8 @@
         <p class="eyebrow">Chapter V</p>
         <h2>Kindly Respond (RSVP)</h2>
         <div class="gold-divider"></div>
-        <p>Please confirm your attendance by August 10, 2026 and leave a blessing for the couple.</p>
+        <p data-optional="rsvpDate"><strong>Kindly respond by</strong> <span data-field="rsvp_date">August 10, 2026</span>.</p>
+        <p data-field="rsvp_closing_note">Leave a blessing for the couple. We look forward to celebrating with you.</p>
       </div>
 
       <div class="rsvp-container reveal-up">
@@ -1566,8 +1562,8 @@
           trigger: sec,
           start: 'top 45%',
           end: 'bottom 45%',
-          onEnter: () => (chapterPill.textContent = sec.dataset.chapter),
-          onEnterBack: () => (chapterPill.textContent = sec.dataset.chapter)
+          onEnter: () => { if (chapterPill) chapterPill.textContent = sec.dataset.chapter; },
+          onEnterBack: () => { if (chapterPill) chapterPill.textContent = sec.dataset.chapter; }
         });
       });      } catch (_) { /* Scroll animations are decorative; content remains available. */ }
     }
@@ -1619,9 +1615,13 @@
     function syncSoundBtnUI() {
       if (!heroVideo.muted && heroVideo.volume > 0) {
         soundBtn.classList.add('active');
+        soundBtn.setAttribute('aria-label', 'Mute invitation video');
+        soundBtn.setAttribute('aria-pressed', 'true');
         soundBtn.innerHTML = '<i class="fa-solid fa-volume-high"></i> <span>Video Sound</span>';
       } else {
         soundBtn.classList.remove('active');
+        soundBtn.setAttribute('aria-label', 'Unmute invitation video');
+        soundBtn.setAttribute('aria-pressed', 'false');
         soundBtn.innerHTML = '<i class="fa-solid fa-volume-xmark"></i> <span>Muted</span>';
       }
     }
@@ -1709,11 +1709,14 @@
 
     let targetDate = new Date('August 22, 2026 09:30:00').getTime();
     function updateTimer() {
+      const timerIds = ['t-days', 't-hours', 't-mins', 't-secs'];
+      if (!Number.isFinite(targetDate)) {
+        timerIds.forEach((id) => { const node = document.getElementById(id); if (node) node.textContent = '--'; });
+        return;
+      }
       const diff = Math.max(0, targetDate - Date.now());
-      document.getElementById('t-days').textContent = String(Math.floor(diff / 86400000)).padStart(2, '0');
-      document.getElementById('t-hours').textContent = String(Math.floor((diff % 86400000) / 3600000)).padStart(2, '0');
-      document.getElementById('t-mins').textContent = String(Math.floor((diff % 3600000) / 60000)).padStart(2, '0');
-      document.getElementById('t-secs').textContent = String(Math.floor((diff % 60000) / 1000)).padStart(2, '0');
+      const values = [Math.floor(diff / 86400000), Math.floor((diff % 86400000) / 3600000), Math.floor((diff % 3600000) / 60000), Math.floor((diff % 60000) / 1000)];
+      timerIds.forEach((id, index) => { const node = document.getElementById(id); if (node) node.textContent = String(values[index]).padStart(2, '0'); });
     }
     setInterval(updateTimer, 1000);
     updateTimer();
@@ -1870,10 +1873,9 @@
         }
         if (video && imageUrl) video.poster = imageUrl;
         var date = data.date || data.date_iso || data.dateTime || data.date_time;
-        if (date) {
-          var target = new Date(date).getTime();
-          if (Number.isFinite(target)) { targetDate = target; updateTimer(); }
-        }
+        var target = date ? new Date(date).getTime() : NaN;
+        targetDate = Number.isFinite(target) ? target : NaN;
+        updateTimer();
       });
       window.addEventListener('message', function (event) {
         var message = event.data;
@@ -1886,6 +1888,12 @@
         var message = event.data;
         if (message && message.type === 'einvite:html-template-preview-mode' && typeof window.einviteRevealInvitation === 'function') {
           window.einviteRevealInvitation(false, Boolean(message.soundOn));
+        }
+      });
+      window.addEventListener('message', function (event) {
+        var message = event.data;
+        if (message && message.type === 'einvite:html-template-public-mode' && typeof window.einviteRevealInvitation === 'function') {
+          window.einviteRevealInvitation(false, false);
         }
       });
     })();

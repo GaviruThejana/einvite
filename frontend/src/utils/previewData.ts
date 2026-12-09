@@ -1,5 +1,7 @@
 export function previewFieldFromTarget(target: EventTarget | null): string {
   if (!(target instanceof HTMLElement)) return '';
+  const explicitField = target.closest<HTMLElement>('[data-preview-field]')?.dataset.previewField;
+  if (explicitField) return explicitField;
   const label = target.closest('label')?.textContent?.toLowerCase() || '';
   const text = `${label} ${target.getAttribute('name') || ''} ${target.getAttribute('aria-label') || ''} ${target.getAttribute('placeholder') || ''} ${target.textContent || ''}`.toLowerCase();
   if (/guest.?name|full name|attendee name/.test(text)) return 'guestName';

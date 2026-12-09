@@ -21,6 +21,40 @@ export type EventData = Record<string, unknown> & {
   gallery?: string[];
   age?: string | number;
   years?: string | number;
+  familyLine?: string;
+  heroTagline?: string;
+  heroHeading?: string;
+  heroDescription?: string;
+  groomProfession?: string;
+  groomBadge?: string;
+  groomFullName?: string;
+  groomParents?: string;
+  groomBio?: string;
+  brideProfession?: string;
+  brideBadge?: string;
+  brideFullName?: string;
+  brideParents?: string;
+  brideBio?: string;
+  storyScene1Badge?: string;
+  storyScene1Title?: string;
+  storyScene1Description?: string;
+  storyScene2Badge?: string;
+  storyScene2Title?: string;
+  storyScene2Description?: string;
+  storyScene3Badge?: string;
+  storyScene3Title?: string;
+  storyScene3Description?: string;
+  saveTheDateLabel?: string;
+  ceremonyTitle?: string;
+  ceremonyDate?: string;
+  ceremonyMapUrl?: string;
+  ceremonyVenueName?: string;
+  receptionTitle?: string;
+  receptionDate?: string;
+  receptionTime?: string;
+  receptionVenue?: string;
+  receptionMapUrl?: string;
+  rsvpClosingNote?: string;
 };
 
 export type EventItem = {
@@ -83,6 +117,40 @@ export type EventDraft = {
   years: string;
   dress: string;
   agenda: string;
+  familyLine: string;
+  heroTagline: string;
+  heroHeading: string;
+  heroDescription: string;
+  groomProfession: string;
+  groomBadge: string;
+  groomFullName: string;
+  groomParents: string;
+  groomBio: string;
+  brideProfession: string;
+  brideBadge: string;
+  brideFullName: string;
+  brideParents: string;
+  brideBio: string;
+  storyScene1Badge: string;
+  storyScene1Title: string;
+  storyScene1Description: string;
+  storyScene2Badge: string;
+  storyScene2Title: string;
+  storyScene2Description: string;
+  storyScene3Badge: string;
+  storyScene3Title: string;
+  storyScene3Description: string;
+  saveTheDateLabel: string;
+  ceremonyTitle: string;
+  ceremonyDate: string;
+  ceremonyMapUrl: string;
+  ceremonyVenueName: string;
+  receptionTitle: string;
+  receptionDate: string;
+  receptionTime: string;
+  receptionVenue: string;
+  receptionMapUrl: string;
+  rsvpClosingNote: string;
 };
 
 export type WorkspaceView = 'Overview' | 'Events' | 'Customers' | 'Templates' | 'Guest list' | 'Settings';
@@ -91,4 +159,6 @@ export type WorkspaceModal = '' | 'event' | 'customer' | 'reset' | 'notification
 export const BLANK_EVENT_DRAFT: EventDraft = {
   customerId: '', templateId: '', title: '', groomName: '', brideName: '', hostName: '', eventName: '', date: '', venue: '', color: '#71856a',
   message: '', mapUrl: '', imageUrl: '', videoUrl: '', arrivalTime: '', ceremonyTime: '', ceremonyVenue: '', venueNotes: '', accommodation: '', stayDetails: '', rsvpDate: '', musicUrl: '', gallery: [], age: '', years: '', dress: '', agenda: '',
+  familyLine: '', heroTagline: '', heroHeading: '', heroDescription: '', groomProfession: '', groomBadge: '', groomFullName: '', groomParents: '', groomBio: '', brideProfession: '', brideBadge: '', brideFullName: '', brideParents: '', brideBio: '',
+  storyScene1Badge: '', storyScene1Title: '', storyScene1Description: '', storyScene2Badge: '', storyScene2Title: '', storyScene2Description: '', storyScene3Badge: '', storyScene3Title: '', storyScene3Description: '', saveTheDateLabel: '', ceremonyTitle: '', ceremonyDate: '', ceremonyVenueName: '', ceremonyMapUrl: '', receptionTitle: '', receptionDate: '', receptionTime: '', receptionVenue: '', receptionMapUrl: '', rsvpClosingNote: '',
 };
