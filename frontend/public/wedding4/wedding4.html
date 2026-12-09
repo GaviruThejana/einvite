@@ -1616,8 +1616,12 @@
         document.body.classList.add('invitation-unlocked');
         entryScreen.classList.add('dismissed');
         entryScreen.style.pointerEvents = 'none';
+        entryScreen.style.display = 'none';
         printerSlot.classList.add('active');
         printedCardStage.style.visibility = 'visible';
+        printedCardStage.style.clipPath = 'inset(0% 0% 0% 0% round 28px)';
+        printedCardStage.style.transform = 'none';
+        printedCardStage.style.opacity = '1';
 
         heroVideo.muted = false;
         heroVideo.volume = 1.0;

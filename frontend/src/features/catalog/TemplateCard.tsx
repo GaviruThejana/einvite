@@ -30,7 +30,7 @@ export function TemplateCard({
         style={{ viewTransitionName: `design-${template.id}` }}
       >
         <EventPhoto
-          src={media(template.poster)}
+          src={template.poster.startsWith('/uploads/') ? media(template.poster) : template.poster}
           fallbackSrc={fallbackPoster}
           alt={`${template.title} invitation design`}
           className="h-full w-full object-cover transition duration-200 group-hover:scale-[1.02]"
