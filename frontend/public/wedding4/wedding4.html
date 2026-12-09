@@ -6,17 +6,10 @@
   <title>3D Interactive Wedding Story | Dr. Kasun &amp; Tharushi</title>
 
   <!-- Google Fonts -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,400;1,600&family=Great+Vibes&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 
   <!-- Font Awesome -->
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-
-  <!-- Three.js & GSAP ScrollTrigger -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+  <!-- External icon/animation CDNs are intentionally omitted: the invitation
+       remains fully styled under the application's restrictive iframe CSP. -->
 
   <style>
     :root {
@@ -887,6 +880,18 @@
         height: 22px;
       }
     }
+    html, body { overflow-x: hidden; overflow-y: visible !important; height: auto !important; }
+    i.fa-heart::before { content: '♥'; }
+    i.fa-volume-high::before { content: '♫'; }
+    i.fa-volume-xmark::before { content: '×'; }
+    i.fa-share-nodes::before { content: '↗'; }
+    i.fa-arrow-down::before { content: '↓'; }
+    i.fa-stethoscope::before, i.fa-user-doctor::before { content: '✚'; }
+    i.fa-person-dress::before { content: '♙'; }
+    i.fa-book-open-reader::before { content: '▤'; }
+    i.fa-location-dot::before { content: '⌖'; }
+    i.fa-ring::before { content: '○'; }
+    i.fa-champagne-glasses::before { content: '✧'; }
   </style>
 </head>
 <body>
@@ -1689,7 +1694,25 @@
     updateTimer();
 
     const wishesList = document.getElementById('wishesList');
-    const stored = JSON.parse(localStorage.getItem('wedding4_3d_wishes') || '[]');
+    const memoryWishes = [];
+    const wishesKey = 'wedding4_3d_wishes';
+    function getSafeStorage() { try { return window.localStorage; } catch (_) { return null; } }
+    function readWishes() {
+      try {
+        const storage = getSafeStorage();
+        const raw = storage && storage.getItem(wishesKey);
+        const parsed = raw ? JSON.parse(raw) : memoryWishes;
+        return Array.isArray(parsed) ? parsed : memoryWishes;
+      } catch (_) { return memoryWishes; }
+    }
+    function saveWishes(items) {
+      memoryWishes.splice(0, memoryWishes.length, ...items);
+      try {
+        const storage = getSafeStorage();
+        if (storage) storage.setItem(wishesKey, JSON.stringify(items));
+      } catch (_) { /* Sandboxed srcdoc has no same-origin storage; keep memory copy. */ }
+    }
+    const stored = readWishes();
     stored.forEach((w) => renderWish(w.name, w.status, w.wish));
 
     function renderWish(name, status, wish) {
@@ -1716,7 +1739,7 @@
       const wish = document.getElementById('guestWish').value.trim();
 
       stored.unshift({ name, status, wish });
-      localStorage.setItem('wedding4_3d_wishes', JSON.stringify(stored));
+      saveWishes(stored);
       renderWish(name, status, wish);
       e.target.reset();
       showToast('Thank you! Your RSVP & blessing are saved.');

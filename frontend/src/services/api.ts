@@ -1,7 +1,7 @@
 import axios from 'axios';
 
 export const API = (import.meta.env.VITE_API_URL || 'http://localhost:3000').replace(/\/+$/, '');
-const FRONTEND_MEDIA_PREFIXES = ['/images/', '/wedding_3/', '/weeding2/'];
+const FRONTEND_MEDIA_PREFIXES = ['/images/', '/wedding_3/', '/weeding2/', '/wedding4/'];
 export const media = (url?: string) => {
   if (!url || /^(?:https?:|data:|blob:|\/\/)/i.test(url)) return url;
   if (!url.startsWith('/')) return url;

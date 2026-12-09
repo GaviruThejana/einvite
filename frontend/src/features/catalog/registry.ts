@@ -83,7 +83,11 @@ export function normalizeCatalogTemplates(templates: Template[]): CatalogTemplat
       title,
       normalizedCategory,
       description,
-      poster: template.previewImage || fallbackPoster,
+      // Sakura Verse owns a photo inside its public template folder. Keep this
+      // explicit so older template records cannot inherit another wedding poster.
+      poster: template.id === 'seed-wedding-sakura-verse'
+        ? '/wedding4/wedding4.jpeg'
+        : template.previewImage || fallbackPoster,
       accents: CATEGORY_ACCENTS[normalizedCategory] || CATEGORY_ACCENTS.CORPORATE,
       sections: sectionsForTemplate(normalizedCategory, template.id),
     });

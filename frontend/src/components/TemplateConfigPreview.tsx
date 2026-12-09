@@ -292,7 +292,7 @@ export function HtmlTemplatePreview({ htmlCode, eventPreview, focusField, rsvpHr
   }, [eventPreview, onRsvpRequest, revision, soundOn, srcDoc, viewportHeight]);
   useEffect(() => { if (focusField) iframeRef.current?.contentWindow?.postMessage({ type: 'einvite:html-template-data', revision, eventPreview, focusField }, '*'); }, [eventPreview, focusField, revision]);
   return <div className={publicView ? 'w-full overflow-hidden' : 'w-full overflow-hidden rounded-lg bg-white'}>
-    <iframe ref={iframeRef} title={title} srcDoc={srcDoc} sandbox="allow-scripts allow-popups" onLoad={() => { const frame = iframeRef.current?.contentWindow; frame?.postMessage({ type: 'einvite:html-template-viewport', revision, height: viewportHeight }, '*'); frame?.postMessage({ type: 'einvite:html-template-data', revision, eventPreview }, '*'); frame?.postMessage({ type: 'einvite:html-template-sound', revision, soundOn }, '*'); }} className="block w-full border-0 bg-white" style={{ height: frameHeight }} />
+    <iframe ref={iframeRef} title={title} srcDoc={srcDoc} sandbox="allow-scripts allow-popups" scrolling="no" onLoad={() => { const frame = iframeRef.current?.contentWindow; frame?.postMessage({ type: 'einvite:html-template-viewport', revision, height: viewportHeight }, '*'); frame?.postMessage({ type: 'einvite:html-template-data', revision, eventPreview }, '*'); frame?.postMessage({ type: 'einvite:html-template-sound', revision, soundOn }, '*'); }} className="block w-full overflow-hidden border-0 bg-white" style={{ height: frameHeight, overflow: 'hidden' }} />
   </div>;
 }
 
