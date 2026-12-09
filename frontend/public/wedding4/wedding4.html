@@ -1638,43 +1638,61 @@
     }
 
     let isUnsealing = false;
+    function revealInvitation(playOpeningVideo, previewSoundOn) {
+      if (document.body.classList.contains('invitation-unlocked')) return;
+      isUnsealing = true;
+      const printerSlot = document.getElementById('printerSlot');
+      const printedCardStage = document.getElementById('printedCardStage');
+      document.body.classList.add('invitation-unlocked');
+      entryScreen.classList.add('dismissed');
+      printerSlot.classList.add('active');
+      printedCardStage.style.visibility = 'visible';
+
+      let animated = false;
+      if (typeof gsap !== 'undefined' && typeof gsap.to === 'function') {
+        try {
+          gsap.to(printedCardStage, {
+            clipPath: 'inset(0% 0% 0% 0% round 28px)',
+            y: 0,
+            opacity: 1,
+            duration: 1.55,
+            delay: playOpeningVideo ? 0.56 : 0,
+            ease: 'power2.out',
+            clearProps: 'transform'
+          });
+          animated = true;
+        } catch (_) { /* Fall back to CSS if GSAP fails during startup. */ }
+      }
+      if (!animated) {
+        // Keep the invitation usable when a CDN animation dependency is blocked.
+        printedCardStage.style.transition = 'clip-path 650ms ease, transform 650ms ease, opacity 650ms ease';
+        printedCardStage.style.clipPath = 'inset(0% 0% 0% 0% round 28px)';
+        printedCardStage.style.transform = 'translateY(0)';
+        printedCardStage.style.opacity = '1';
+      }
+
+      heroVideo.muted = playOpeningVideo ? false : !previewSoundOn;
+      heroVideo.volume = 1.0;
+      heroVideo.play().then(() => {
+        syncSoundBtnUI();
+      }).catch(() => {
+        if (playOpeningVideo) showToast('Click Video Sound button to hear audio');
+      });
+
+      createChapterPetals();
+      initChapterScrollAnimations();
+      requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
+    }
+    window.einviteRevealInvitation = revealInvitation;
     tapBtn.addEventListener('click', () => {
       if (isUnsealing) return;
       isUnsealing = true;
-
       window.scrollTo(0, 0);
       triggerStrongVibration();
-
-      const printerSlot = document.getElementById('printerSlot');
-      const printedCardStage = document.getElementById('printedCardStage');
-
-      setTimeout(() => {
-        document.body.classList.add('invitation-unlocked');
-        entryScreen.classList.add('dismissed');
-        printerSlot.classList.add('active');
-        printedCardStage.style.visibility = 'visible';
-
-        heroVideo.muted = false;
-        heroVideo.volume = 1.0;
-        heroVideo.play().then(() => {
-          syncSoundBtnUI();
-        }).catch(() => {
-          showToast('Click Video Sound button to hear audio');
-        });
-
-        createChapterPetals();
-        initChapterScrollAnimations();
+      window.setTimeout(() => {
+        isUnsealing = false;
+        revealInvitation(true);
       }, 420);
-
-      gsap.to(printedCardStage, {
-        clipPath: 'inset(0% 0% 0% 0% round 28px)',
-        y: 0,
-        opacity: 1,
-        duration: 1.55,
-        delay: 0.56,
-        ease: 'power2.out',
-        clearProps: 'transform'
-      });
     });
 
     soundBtn.addEventListener('click', () => {
@@ -1862,6 +1880,12 @@
         if (message && message.type === 'einvite:html-template-viewport') {
           var height = Number(message.height);
           if (Number.isFinite(height)) document.documentElement.style.setProperty('--einvite-viewport-height', Math.max(320, height) + 'px');
+        }
+      });
+      window.addEventListener('message', function (event) {
+        var message = event.data;
+        if (message && message.type === 'einvite:html-template-preview-mode' && typeof window.einviteRevealInvitation === 'function') {
+          window.einviteRevealInvitation(false, Boolean(message.soundOn));
         }
       });
     })();

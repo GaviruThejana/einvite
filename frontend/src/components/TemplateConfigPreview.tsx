@@ -242,7 +242,7 @@ export function buildHtmlTemplateDocument(htmlCode: string, event: TemplateEvent
 
 export type HtmlRsvpPayload = { guestName: string; status: 'ATTENDING' | 'MAYBE' | 'DECLINED'; guestCount: number; email?: string; phone?: string; dietary?: string; message?: string; details?: Record<string, unknown> };
 
-export function HtmlTemplatePreview({ htmlCode, eventPreview, focusField, rsvpHref = '#einvite-rsvp', publicView = false, title = 'HTML invitation preview', onRsvpRequest, onRsvpSubmit, soundOn = false }: { htmlCode: string; eventPreview?: TemplateEventPreview; rsvpHref?: string; publicView?: boolean; title?: string; onRsvpRequest?: () => void; onRsvpSubmit?: (payload: HtmlRsvpPayload) => Promise<void>; soundOn?: boolean; focusField?: string }) {
+export function HtmlTemplatePreview({ htmlCode, eventPreview, focusField, rsvpHref = '#einvite-rsvp', publicView = false, previewMode = !publicView, title = 'HTML invitation preview', onRsvpRequest, onRsvpSubmit, soundOn = false }: { htmlCode: string; eventPreview?: TemplateEventPreview; rsvpHref?: string; publicView?: boolean; previewMode?: boolean; title?: string; onRsvpRequest?: () => void; onRsvpSubmit?: (payload: HtmlRsvpPayload) => Promise<void>; soundOn?: boolean; focusField?: string }) {
   const iframeRef = useRef<HTMLIFrameElement>(null);
   // A srcDoc can report a transient zero/short document height before its
   // styles and fixed opening screen have laid out. Keep a real preview stage
@@ -260,7 +260,7 @@ export function HtmlTemplatePreview({ htmlCode, eventPreview, focusField, rsvpHr
     return () => window.removeEventListener('resize', resize);
   }, []);
   useEffect(() => {
-    const syncFrame = () => { const frame = iframeRef.current?.contentWindow; frame?.postMessage({ type: 'einvite:html-template-viewport', revision, height: viewportHeight }, '*'); frame?.postMessage({ type: 'einvite:html-template-data', revision, eventPreview }, '*'); frame?.postMessage({ type: 'einvite:html-template-sound', revision, soundOn }, '*'); };
+    const syncFrame = () => { const frame = iframeRef.current?.contentWindow; frame?.postMessage({ type: 'einvite:html-template-viewport', revision, height: viewportHeight }, '*'); frame?.postMessage({ type: 'einvite:html-template-data', revision, eventPreview }, '*'); frame?.postMessage({ type: 'einvite:html-template-sound', revision, soundOn }, '*'); if (previewMode) frame?.postMessage({ type: 'einvite:html-template-preview-mode', revision, soundOn }, '*'); };
     const handleMessage = (event: MessageEvent) => {
       if (event.source !== iframeRef.current?.contentWindow || event.data?.revision !== revision) return;
       if (event.data?.type === 'einvite:html-template-resize') {
@@ -295,10 +295,10 @@ export function HtmlTemplatePreview({ htmlCode, eventPreview, focusField, rsvpHr
     window.addEventListener('message', handleMessage);
     syncFrame();
     return () => window.removeEventListener('message', handleMessage);
-  }, [eventPreview, onRsvpRequest, revision, soundOn, srcDoc, viewportHeight]);
+  }, [eventPreview, onRsvpRequest, previewMode, revision, soundOn, srcDoc, viewportHeight]);
   useEffect(() => { if (focusField) iframeRef.current?.contentWindow?.postMessage({ type: 'einvite:html-template-data', revision, eventPreview, focusField }, '*'); }, [eventPreview, focusField, revision]);
   return <div className={publicView ? 'w-full overflow-hidden' : 'w-full overflow-hidden rounded-lg bg-white'}>
-    <iframe ref={iframeRef} title={title} srcDoc={srcDoc} sandbox="allow-scripts allow-popups" scrolling="no" onLoad={() => { const frame = iframeRef.current?.contentWindow; frame?.postMessage({ type: 'einvite:html-template-viewport', revision, height: viewportHeight }, '*'); frame?.postMessage({ type: 'einvite:html-template-data', revision, eventPreview }, '*'); frame?.postMessage({ type: 'einvite:html-template-sound', revision, soundOn }, '*'); }} className="block w-full overflow-hidden border-0 bg-white" style={{ height: frameHeight, overflow: 'hidden' }} />
+    <iframe ref={iframeRef} title={title} srcDoc={srcDoc} sandbox="allow-scripts allow-popups" scrolling="no" onLoad={() => { const frame = iframeRef.current?.contentWindow; frame?.postMessage({ type: 'einvite:html-template-viewport', revision, height: viewportHeight }, '*'); frame?.postMessage({ type: 'einvite:html-template-data', revision, eventPreview }, '*'); frame?.postMessage({ type: 'einvite:html-template-sound', revision, soundOn }, '*'); if (previewMode) frame?.postMessage({ type: 'einvite:html-template-preview-mode', revision, soundOn }, '*'); }} className="block w-full overflow-hidden border-0 bg-white" style={{ height: frameHeight, overflow: 'hidden' }} />
   </div>;
 }
 
