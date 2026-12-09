@@ -1468,9 +1468,10 @@
     // ==========================================
     // 2. GSAP SCROLLTRIGGER STORYTELLING & 3D RING CHOREOGRAPHY
     // ==========================================
-    gsap.registerPlugin(ScrollTrigger);
+    if (typeof gsap !== 'undefined' && typeof ScrollTrigger !== 'undefined') { try { gsap.registerPlugin(ScrollTrigger); } catch (_) {} }
 
     function initChapterScrollAnimations() {
+      if (typeof gsap === 'undefined' || typeof ScrollTrigger === 'undefined') return;
       ScrollTrigger.refresh();
 
       gsap.to(ringsGroup.position, {
