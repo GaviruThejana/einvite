@@ -80,7 +80,9 @@
       position: fixed;
       inset: 0;
       width: 100vw;
-      height: var(--einvite-viewport-height, 100vh);
+      height: auto !important;
+      min-height: 360px;
+      padding: 140px 24px !important;
       z-index: 950;
       pointer-events: none;
       overflow: hidden;
@@ -139,12 +141,14 @@
       top: 0;
       left: 0;
       width: 100vw;
-      height: var(--einvite-viewport-height, 100vh);
+      height: auto !important;
+      min-height: 360px;
+      padding: 140px 24px !important;
       background: radial-gradient(circle at center, rgba(255, 248, 249, 0.96) 0%, rgba(245, 230, 228, 0.92) 58%, rgba(252, 247, 243, 0.96) 100%);
       backdrop-filter: blur(8px);
       z-index: 4000;
       display: flex;
-      align-items: center;
+      align-items: flex-start !important;
       justify-content: center;
       transition: opacity 0.65s ease, visibility 0.65s ease;
     }
@@ -158,7 +162,7 @@
     .heartbeat-tap-btn {
       position: relative;
       overflow: hidden;
-      transform: translateY(var(--entry-offset-y));
+      transform: none;
       padding: 20px 54px;
       border-radius: 999px;
       border: 1.5px solid rgba(255, 246, 226, 0.95);
@@ -170,7 +174,7 @@
       letter-spacing: 3px;
       text-transform: uppercase;
       display: inline-flex;
-      align-items: center;
+      align-items: flex-start !important;
       justify-content: center;
       gap: 13px;
       cursor: pointer;
@@ -310,7 +314,7 @@
       padding: 12px 28px;
       display: flex;
       justify-content: space-between;
-      align-items: center;
+      align-items: flex-start !important;
     }
 
     .nav-brand {
@@ -368,7 +372,7 @@
       font-weight: 600;
       cursor: pointer;
       display: inline-flex;
-      align-items: center;
+      align-items: flex-start !important;
       gap: 6px;
       transition: all 0.25s ease;
     }
@@ -407,7 +411,7 @@
       display: flex;
       flex-direction: column;
       justify-content: center;
-      align-items: center;
+      align-items: flex-start !important;
       text-align: center;
       padding-top: 96px;
     }
@@ -433,7 +437,7 @@
       grid-template-columns: 1.05fr 0.95fr;
       gap: 44px;
       width: 100%;
-      align-items: center;
+      align-items: flex-start !important;
       text-align: left;
     }
 
@@ -508,7 +512,7 @@
       font-size: 0.8rem;
       font-weight: 600;
       display: inline-flex;
-      align-items: center;
+      align-items: flex-start !important;
       gap: 7px;
     }
 
@@ -526,7 +530,7 @@
 
     .cta-btn {
       display: inline-flex;
-      align-items: center;
+      align-items: flex-start !important;
       justify-content: center;
       gap: 8px;
       width: 100%;
@@ -599,7 +603,7 @@
       background: linear-gradient(135deg, var(--bg-blush), var(--white));
       border: 1.5px solid var(--accent-gold);
       display: flex;
-      align-items: center;
+      align-items: flex-start !important;
       justify-content: center;
       font-size: 1.8rem;
       color: var(--primary-dark);
@@ -738,7 +742,7 @@
 
     .map-link {
       display: inline-flex;
-      align-items: center;
+      align-items: flex-start !important;
       gap: 8px;
       margin-top: 18px;
       padding: 10px 22px;
