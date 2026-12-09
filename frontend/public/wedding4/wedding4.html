@@ -1615,6 +1615,7 @@
       setTimeout(() => {
         document.body.classList.add('invitation-unlocked');
         entryScreen.classList.add('dismissed');
+        entryScreen.style.pointerEvents = 'none';
         printerSlot.classList.add('active');
         printedCardStage.style.visibility = 'visible';
 
@@ -1630,7 +1631,8 @@
         initChapterScrollAnimations();
       }, 420);
 
-      gsap.to(printedCardStage, {
+      if (typeof gsap !== 'undefined') {
+        gsap.to(printedCardStage, {
         clipPath: 'inset(0% 0% 0% 0% round 28px)',
         y: 0,
         opacity: 1,
@@ -1638,7 +1640,12 @@
         delay: 0.56,
         ease: 'power2.out',
         clearProps: 'transform'
-      });
+        });
+      } else {
+        printedCardStage.style.clipPath = 'inset(0% 0% 0% 0% round 28px)';
+        printedCardStage.style.transform = 'none';
+        printedCardStage.style.opacity = '1';
+      }
     });
 
     document.getElementById('shareBtn').addEventListener('click', async () => {
