@@ -1327,6 +1327,7 @@
     // 1. THREE.JS 3D WEBGL SCENE (Full-Page 3D Sakura Petals + Rings)
     // ==========================================
     const webglCanvas = document.getElementById('webgl-bg');
+    if (typeof THREE !== 'undefined' && webglCanvas) { try {
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
     camera.position.set(0, 0, 14);
@@ -1461,6 +1462,8 @@
       camera.updateProjectionMatrix();
       renderer.setSize(window.innerWidth, window.innerHeight);
     });
+
+    } catch (_) {} }
 
     // ==========================================
     // 2. GSAP SCROLLTRIGGER STORYTELLING & 3D RING CHOREOGRAPHY
