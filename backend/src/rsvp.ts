@@ -6,6 +6,33 @@ import { PrismaService } from './prisma.service';
 import { JwtAuthGuard } from './auth';
 import { EventsService } from './events';
 
+export class RsvpDetailsDto {
+  @IsOptional() @IsArray() @ArrayMaxSize(19) @IsString({ each: true }) @MinLength(1, { each: true }) @MaxLength(120, { each: true })
+  @Transform(({ value }) => Array.isArray(value) ? value.map((item) => typeof item === 'string' ? item.trim() : item) : value)
+  partyMembers?: string[];
+
+  @IsOptional() @IsString() @MaxLength(200) @Transform(({ value }) => typeof value === 'string' ? value.trim() || undefined : value)
+  mealPreference?: string;
+
+  @IsOptional() @IsString() @MaxLength(200) @Transform(({ value }) => typeof value === 'string' ? value.trim() || undefined : value)
+  sessionSelections?: string;
+
+  @IsOptional() @IsString() @MaxLength(200) @Transform(({ value }) => typeof value === 'string' ? value.trim() || undefined : value)
+  seatingRequest?: string;
+
+  @IsOptional() @IsString() @MaxLength(500) @Transform(({ value }) => typeof value === 'string' ? value.trim() || undefined : value)
+  arrivalNotes?: string;
+
+  @IsOptional() @IsString() @MaxLength(500) @Transform(({ value }) => typeof value === 'string' ? value.trim() || undefined : value)
+  accommodationNotes?: string;
+
+  @IsOptional() @Type(() => Number) @IsInt() @Min(0) @Max(20)
+  adultCount?: number;
+
+  @IsOptional() @Type(() => Number) @IsInt() @Min(0) @Max(20)
+  childCount?: number;
+}
+
 export class RsvpDto {
   @Transform(({ value }) => typeof value === 'string' ? value.trim() : value)
   @IsString()
@@ -50,33 +77,6 @@ export class RsvpDto {
   @ValidateNested()
   @Type(() => RsvpDetailsDto)
   details?: RsvpDetailsDto;
-}
-
-export class RsvpDetailsDto {
-  @IsOptional() @IsArray() @ArrayMaxSize(19) @IsString({ each: true }) @MinLength(1, { each: true }) @MaxLength(120, { each: true })
-  @Transform(({ value }) => Array.isArray(value) ? value.map((item) => typeof item === 'string' ? item.trim() : item) : value)
-  partyMembers?: string[];
-
-  @IsOptional() @IsString() @MaxLength(200) @Transform(({ value }) => typeof value === 'string' ? value.trim() || undefined : value)
-  mealPreference?: string;
-
-  @IsOptional() @IsString() @MaxLength(200) @Transform(({ value }) => typeof value === 'string' ? value.trim() || undefined : value)
-  sessionSelections?: string;
-
-  @IsOptional() @IsString() @MaxLength(200) @Transform(({ value }) => typeof value === 'string' ? value.trim() || undefined : value)
-  seatingRequest?: string;
-
-  @IsOptional() @IsString() @MaxLength(500) @Transform(({ value }) => typeof value === 'string' ? value.trim() || undefined : value)
-  arrivalNotes?: string;
-
-  @IsOptional() @IsString() @MaxLength(500) @Transform(({ value }) => typeof value === 'string' ? value.trim() || undefined : value)
-  accommodationNotes?: string;
-
-  @IsOptional() @Type(() => Number) @IsInt() @Min(0) @Max(20)
-  adultCount?: number;
-
-  @IsOptional() @Type(() => Number) @IsInt() @Min(0) @Max(20)
-  childCount?: number;
 }
 
 export class RsvpPageQuery {
