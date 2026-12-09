@@ -1,0 +1,25 @@
+:root {
+  --paper: #f8f9f5;
+  --surface: #ffffff;
+  --ink: #273b30;
+  --muted: #65715e;
+  --line: #dfe3dc;
+  --forest: #365841;
+  --forest-hover: #2f4d38;
+  --forest-soft: #eef1e8;
+  --radius-card: 1rem;
+  --radius-control: 0.5rem;
+  --space-section: 2rem;
+  --space-card: 1.25rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

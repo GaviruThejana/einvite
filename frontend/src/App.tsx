@@ -17,6 +17,7 @@ export default function App() {
     <Route path="/" element={<PublicTemplateStudio />} />
     <Route path="/login" element={<Login />} />
     <Route path="/templates" element={<PublicTemplateStudio />} />
+    <Route path="/customize/:templateId" element={<PublicTemplateStudio />} />
     <Route path="/admin" element={<Protected role="ADMIN"><Workspace /></Protected>} />
     <Route path="/dashboard" element={<Protected role="CUSTOMER"><Workspace /></Protected>} />
     <Route path="/invite/:slug" element={<PublicInvitation />} />
