@@ -93,7 +93,7 @@ Configure these in local `.env` files or the hosting provider's secret/environme
 
 | Variable | Purpose |
 | --- | --- |
-| `VITE_API_URL` | Base URL of the backend API. Defaults to `http://localhost:3000`. |
+| `VITE_API_URL` | Base URL of the backend API. Defaults to `http://localhost:3000` in development. Required in the frontend Vercel project; set it to the deployed backend origin (without a route suffix such as `/events/templates`) and redeploy. |
 
 ## Build and checks
 

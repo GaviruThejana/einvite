@@ -1,4 +1,4 @@
-import { api } from './api';
+import { API_CONFIGURATION_ERROR, api } from './api';
 import type { EventItem, Template } from '../types/models';
 
 export async function listEvents() {
@@ -7,8 +7,21 @@ export async function listEvents() {
 }
 
 export async function listTemplates() {
-  const { data } = await api.get<Template[]>('/events/templates');
-  return data;
+  if (API_CONFIGURATION_ERROR) throw new Error(API_CONFIGURATION_ERROR);
+  try {
+    const { data } = await api.get<Template[]>('/events/templates');
+    return data;
+  } catch (error) {
+    // Render free instances may be waking from sleep. Retry network and server
+    // errors once, but don't retry client errors such as 404 or 401.
+    const status = typeof error === 'object' && error !== null && 'response' in error
+      ? (error as { response?: { status?: number } }).response?.status
+      : undefined;
+    if (typeof status === 'number' && status < 500) throw error;
+    await new Promise(resolve => setTimeout(resolve, 900));
+    const { data } = await api.get<Template[]>('/events/templates');
+    return data;
+  }
 }
 
 export async function listTemplateCategories() {

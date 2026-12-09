@@ -1,6 +1,10 @@
 import axios from 'axios';
 
-export const API = (import.meta.env.VITE_API_URL || 'http://localhost:3000').replace(/\/+$/, '');
+const configuredApiUrl = import.meta.env.VITE_API_URL?.trim();
+export const API_CONFIGURATION_ERROR = import.meta.env.PROD && !configuredApiUrl
+  ? 'The production API URL is not configured. Set VITE_API_URL in the frontend Vercel project to the deployed backend origin, then redeploy.'
+  : '';
+export const API = (configuredApiUrl || 'http://localhost:3000').replace(/\/+$/, '');
 const FRONTEND_MEDIA_PREFIXES = ['/images/', '/wedding_3/', '/weeding2/', '/wedding4/'];
 export const media = (url?: string) => {
   if (!url || /^(?:https?:|data:|blob:|\/\/)/i.test(url)) return url;

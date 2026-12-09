@@ -9,7 +9,7 @@ import { InvitationDesignPreview } from './PublicInvitation';
 import { HtmlTemplatePreview, parseTemplateConfig, resolveTemplateHtmlSource, TemplateConfigPreview } from '../components/TemplateConfigPreview';
 import type { TemplateConfig, TemplateEventPreview } from '../components/TemplateConfigPreview';
 import { listTemplateCategories, listTemplates } from '../services/events';
-import { media } from '../services/api';
+import { API, API_CONFIGURATION_ERROR, media } from '../services/api';
 import type { EventData, EventDraft, Template } from '../types/models';
 import { BLANK_EVENT_DRAFT } from '../types/models';
 import { categoryName, composeCoupleInvitationTitle, getApiMessage, isCoupleInvitationCategory, parseCoupleNames } from '../utils/format';
@@ -105,11 +105,20 @@ export default function PublicTemplateStudio() {
   const loadCatalog = useCallback(async () => {
     setLoading(true); setError('');
     try {
-      const [nextTemplates, nextCategories] = await Promise.all([listTemplates(), listTemplateCategories()]);
+      const nextTemplates = await listTemplates();
+      // Derive categories from the templates if the secondary categories request is unavailable.
+      const categoriesFromTemplates = [...new Set(nextTemplates.map(template => template.category).filter(Boolean))];
+      let nextCategories = categoriesFromTemplates;
+      try {
+        const categories = await listTemplateCategories();
+        if (categories.length) nextCategories = categories;
+      } catch {
+        // The template records are sufficient to render the public gallery.
+      }
       const available = normalizeCatalogTemplates(nextTemplates);
       setTemplates(available); setCategories(nextCategories);
       if (available.length) setDraft(current => ({ ...current, templateId: routeTemplateId && available.some(t => t.id === routeTemplateId) ? routeTemplateId : (current.templateId || available[0].id) }));
-    } catch (reason) { setError(getApiMessage(reason, 'Invitation designs could not be loaded. Please try again.')); }
+    } catch (reason) { setError(getApiMessage(reason, API_CONFIGURATION_ERROR || ('Could not reach the invitation API at ' + API + '. Check VITE_API_URL in the frontend deployment.'))); }
     finally { setLoading(false); }
   }, []);
   useEffect(() => {
