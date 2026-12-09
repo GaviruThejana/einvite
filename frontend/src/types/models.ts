@@ -47,7 +47,9 @@ export type Guest = {
   guestCount: number;
   dietary?: string | null;
   message?: string | null;
+  details?: Record<string, unknown> | null;
   createdAt: string;
+  updatedAt: string;
 };
 
 export type Customer = { id: string; name: string; email: string; active: boolean };

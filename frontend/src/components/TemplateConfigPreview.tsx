@@ -240,7 +240,7 @@ export function buildHtmlTemplateDocument(htmlCode: string, event: TemplateEvent
   return document;
 }
 
-export type HtmlRsvpPayload = { guestName: string; status: 'ATTENDING' | 'MAYBE' | 'DECLINED'; guestCount: number; email?: string; phone?: string; dietary?: string; message?: string };
+export type HtmlRsvpPayload = { guestName: string; status: 'ATTENDING' | 'MAYBE' | 'DECLINED'; guestCount: number; email?: string; phone?: string; dietary?: string; message?: string; details?: Record<string, unknown> };
 
 export function HtmlTemplatePreview({ htmlCode, eventPreview, focusField, rsvpHref = '#einvite-rsvp', publicView = false, title = 'HTML invitation preview', onRsvpRequest, onRsvpSubmit, soundOn = false }: { htmlCode: string; eventPreview?: TemplateEventPreview; rsvpHref?: string; publicView?: boolean; title?: string; onRsvpRequest?: () => void; onRsvpSubmit?: (payload: HtmlRsvpPayload) => Promise<void>; soundOn?: boolean; focusField?: string }) {
   const iframeRef = useRef<HTMLIFrameElement>(null);

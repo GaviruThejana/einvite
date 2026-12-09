@@ -1,6 +1,7 @@
-import { Body, Controller, Get, Header, HttpException, HttpStatus, Param, Post, Query, Req, UseGuards } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Get, Header, HttpException, HttpStatus, Param, Post, Query, Req, UseGuards } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { Transform, Type } from 'class-transformer';
-import { IsEmail, IsIn, IsInt, IsOptional, IsString, Max, MaxLength, Min, MinLength } from 'class-validator';
+import { ArrayMaxSize, IsArray, IsEmail, IsIn, IsInt, IsObject, IsOptional, IsString, Max, MaxLength, Min, MinLength, ValidateNested } from 'class-validator';
 import { PrismaService } from './prisma.service';
 import { JwtAuthGuard } from './auth';
 import { EventsService } from './events';
@@ -21,7 +22,7 @@ export class RsvpDto {
   @Transform(({ value }) => typeof value === 'string' ? value.trim() || undefined : value)
   @IsOptional()
   @IsString()
-  @MaxLength(40)
+  @MaxLength(32)
   phone?: string;
 
   @IsIn(['ATTENDING', 'DECLINED', 'MAYBE'])
@@ -43,6 +44,39 @@ export class RsvpDto {
   @IsString()
   @MaxLength(1000)
   message?: string;
+
+  @IsOptional()
+  @IsObject()
+  @ValidateNested()
+  @Type(() => RsvpDetailsDto)
+  details?: RsvpDetailsDto;
+}
+
+export class RsvpDetailsDto {
+  @IsOptional() @IsArray() @ArrayMaxSize(19) @IsString({ each: true }) @MinLength(1, { each: true }) @MaxLength(120, { each: true })
+  @Transform(({ value }) => Array.isArray(value) ? value.map((item) => typeof item === 'string' ? item.trim() : item) : value)
+  partyMembers?: string[];
+
+  @IsOptional() @IsString() @MaxLength(200) @Transform(({ value }) => typeof value === 'string' ? value.trim() || undefined : value)
+  mealPreference?: string;
+
+  @IsOptional() @IsString() @MaxLength(200) @Transform(({ value }) => typeof value === 'string' ? value.trim() || undefined : value)
+  sessionSelections?: string;
+
+  @IsOptional() @IsString() @MaxLength(200) @Transform(({ value }) => typeof value === 'string' ? value.trim() || undefined : value)
+  seatingRequest?: string;
+
+  @IsOptional() @IsString() @MaxLength(500) @Transform(({ value }) => typeof value === 'string' ? value.trim() || undefined : value)
+  arrivalNotes?: string;
+
+  @IsOptional() @IsString() @MaxLength(500) @Transform(({ value }) => typeof value === 'string' ? value.trim() || undefined : value)
+  accommodationNotes?: string;
+
+  @IsOptional() @Type(() => Number) @IsInt() @Min(0) @Max(20)
+  adultCount?: number;
+
+  @IsOptional() @Type(() => Number) @IsInt() @Min(0) @Max(20)
+  childCount?: number;
 }
 
 export class RsvpPageQuery {
@@ -57,6 +91,24 @@ export class RsvpController {
 
   @Post(':slug')
   async submit(@Param('slug') slug: string, @Body() dto: RsvpDto, @Req() request: any) {
+    if (dto.phone && (!/^[+]?([0-9().\s-]){7,32}$/.test(dto.phone) || dto.phone.replace(/\D/g, '').length < 7)) {
+      throw new BadRequestException('Enter a valid phone number.');
+    }
+    if (dto.status === 'DECLINED' && (dto.dietary || dto.details)) {
+      throw new BadRequestException('Dietary and guest details are only accepted for Attending or Maybe responses.');
+    }
+    const detailsInput = dto.details;
+    if (detailsInput?.partyMembers && detailsInput.partyMembers.length > Math.max(0, dto.guestCount - 1)) {
+      throw new BadRequestException('Additional guest names cannot exceed the guest count, which includes your own name.');
+    }
+    const hasAdults = detailsInput?.adultCount !== undefined;
+    const hasChildren = detailsInput?.childCount !== undefined;
+    if (hasAdults !== hasChildren || (hasAdults && hasChildren && detailsInput!.adultCount! + detailsInput!.childCount! !== dto.guestCount)) {
+      throw new BadRequestException('Adult and child counts must both be provided and add up to the guest count.');
+    }
+    const cleanDetails = detailsInput && Object.fromEntries(Object.entries(detailsInput).filter(([, value]) => value !== undefined && !(typeof value === 'string' && !value.trim())));
+    const details = cleanDetails && Object.keys(cleanDetails).length ? cleanDetails : undefined;
+    if (dto.status === 'DECLINED') dto.dietary = undefined;
     const event = await this.events.bySlug(slug);
     this.assertRateLimit(`${event.id}:${request.ip || request.socket?.remoteAddress || 'unknown'}`);
     const recentDuplicate = await this.db.rsvp.findFirst({
@@ -70,11 +122,24 @@ export class RsvpController {
         dietary: dto.dietary ?? null,
         message: dto.message ?? null,
         createdAt: { gte: new Date(Date.now() - 60_000) },
+        details: details ? { equals: details as unknown as Prisma.InputJsonValue } : { equals: Prisma.DbNull },
       },
       orderBy: { createdAt: 'desc' },
     });
     if (recentDuplicate) return recentDuplicate;
-    return this.db.rsvp.create({ data: { ...dto, eventId: event.id } });
+    return this.db.rsvp.create({
+      data: {
+        eventId: event.id,
+        guestName: dto.guestName,
+        email: dto.email,
+        phone: dto.phone,
+        status: dto.status,
+        guestCount: dto.guestCount,
+        dietary: dto.dietary,
+        message: dto.message,
+        details: details ? details as unknown as Prisma.InputJsonValue : undefined,
+      },
+    });
   }
 
   private assertRateLimit(key: string) {
@@ -154,8 +219,8 @@ export class RsvpController {
       return `"${safe.replace(/"/g, '""')}"`;
     };
     return [
-      'name,email,phone,status,guests,dietary,message',
-      ...rows.map((row) => [row.guestName, row.email, row.phone, row.status, row.guestCount, row.dietary, row.message].map(quote).join(',')),
+      'name,email,phone,status,guests,dietary,message,details,createdAt,updatedAt',
+      ...rows.map((row) => [row.guestName, row.email, row.phone, row.status, row.guestCount, row.dietary, row.message, row.details ? JSON.stringify(row.details) : '', row.createdAt.toISOString(), row.updatedAt.toISOString()].map(quote).join(',')),
     ].join('\n');
   }
 }

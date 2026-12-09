@@ -14,7 +14,7 @@ export async function listEventRsvpPage(eventId: string, page = 1, pageSize = 25
   return data;
 }
 
-export async function submitRsvp(slug: string, payload: Record<string, string | number>) {
+export async function submitRsvp(slug: string, payload: Record<string, unknown>) {
   return api.post(`/rsvp/${slug}`, payload);
 }
 

@@ -778,6 +778,10 @@
       margin-bottom: 18px;
     }
 
+    .field-error { display: block; min-height: 1em; margin-top: 5px; color: #9b3444; font-size: .78rem; }
+    .conditional-rsvp[hidden] { display: none !important; }
+    #rsvpFeedback.error { color: #9b3444; }
+
     .form-row label {
       display: block;
       font-size: 0.85rem;
@@ -927,9 +931,6 @@
     <div class="nav-actions">
       <button class="pill-btn" id="soundBtn" type="button">
         <i class="fa-solid fa-volume-high"></i> <span>Video Sound</span>
-      </button>
-      <button class="pill-btn" id="shareBtn" type="button">
-        <i class="fa-solid fa-share-nodes"></i> <span>Share</span>
       </button>
     </div>
   </nav>
@@ -1140,35 +1141,59 @@
       </div>
 
       <div class="rsvp-container reveal-up">
-        <form id="rsvpForm">
+        <form id="rsvpForm" novalidate>
           <div class="form-row">
             <label for="guestName">Full Name *</label>
-            <input type="text" id="guestName" maxlength="120" placeholder="Enter your full name" required>
+            <input type="text" id="guestName" maxlength="120" placeholder="Enter your full name" required aria-describedby="guestNameError">
+            <span class="field-error" id="guestNameError" aria-live="polite"></span>
           </div>
           <div class="form-row">
-            <label for="guestPhone">WhatsApp / Contact Number *</label>
-            <input type="text" id="guestPhone" maxlength="40" placeholder="+94 7X XXX XXXX" required>
+            <label for="guestEmail">Email (optional)</label>
+            <input type="email" id="guestEmail" maxlength="254" autocomplete="email" placeholder="you@example.com" aria-describedby="guestEmailError">
+            <span class="field-error" id="guestEmailError" aria-live="polite"></span>
+          </div>
+          <div class="form-row">
+            <label for="guestPhone">Phone / WhatsApp (optional)</label>
+            <input type="tel" id="guestPhone" maxlength="32" autocomplete="tel" placeholder="+94 7X XXX XXXX" aria-describedby="guestPhoneError">
+            <span class="field-error" id="guestPhoneError" aria-live="polite"></span>
           </div>
           <div class="form-row">
             <label for="guestStatus">Will You Join Us? *</label>
-            <select id="guestStatus">
+            <select id="guestStatus" required aria-describedby="guestStatusError">
               <option value="ATTENDING">Joyfully Attending</option>
               <option value="MAYBE">Maybe</option>
               <option value="DECLINED">Unable to Attend — Sending Wishes</option>
             </select>
+            <span class="field-error" id="guestStatusError" aria-live="polite"></span>
           </div>
           <div class="form-row">
-            <label for="guestCount">Number of Guests</label>
-            <select id="guestCount">
-              <option value="1">1 Guest</option>
-              <option value="2" selected>2 Guests</option>
-              <option value="3">3 Guests</option>
-              <option value="4">4 Guests</option>
+            <label for="guestCount">Total guests (including you) *</label>
+            <select id="guestCount" required aria-describedby="guestCountError">
+              <option value="1" selected>1 guest</option>
+              <option value="2">2 guests</option>
+              <option value="3">3 guests</option>
+              <option value="4">4 guests</option>
+              <option value="5">5 guests</option><option value="6">6 guests</option><option value="7">7 guests</option><option value="8">8 guests</option>
+              <option value="9">9 guests</option><option value="10">10 guests</option><option value="11">11 guests</option><option value="12">12 guests</option>
+              <option value="13">13 guests</option><option value="14">14 guests</option><option value="15">15 guests</option><option value="16">16 guests</option>
+              <option value="17">17 guests</option><option value="18">18 guests</option><option value="19">19 guests</option><option value="20">20 guests</option>
             </select>
+            <span class="field-error" id="guestCountError" aria-live="polite"></span>
+          </div>
+          <div class="form-row conditional-rsvp" id="partyMembersRow">
+            <label for="partyMembers">Additional guest names (optional)</label>
+            <textarea id="partyMembers" rows="2" maxlength="2280" aria-describedby="partyMembersError" placeholder="One name per line; up to 19 guests"></textarea>
+            <span class="field-error" id="partyMembersError" aria-live="polite"></span>
+          </div>
+          <div class="form-row conditional-rsvp" id="dietaryRow">
+            <label for="guestDietary">Dietary needs or allergies (optional)</label>
+            <textarea id="guestDietary" rows="2" maxlength="500" aria-describedby="guestDietaryError" placeholder="Share any dietary needs (up to 500 characters)"></textarea>
+            <span class="field-error" id="guestDietaryError" aria-live="polite"></span>
           </div>
           <div class="form-row">
-            <label for="guestWish">Blessings for Dr. Kasun &amp; Tharushi</label>
-            <textarea id="guestWish" rows="3" placeholder="Write a message for the couple..."></textarea>
+            <label for="guestWish">Message to the hosts (optional)</label>
+            <textarea id="guestWish" rows="3" maxlength="1000" aria-describedby="guestWishError" placeholder="Write a note for the hosts (up to 1,000 characters)"></textarea>
+            <span class="field-error" id="guestWishError" aria-live="polite"></span>
           </div>
           <button type="submit" class="cta-btn">Send RSVP &amp; Blessing</button>
           <p id="rsvpFeedback" role="status" aria-live="polite"></p>
@@ -1652,15 +1677,6 @@
       });
     });
 
-    document.getElementById('shareBtn').addEventListener('click', async () => {
-      try {
-        await navigator.clipboard.writeText(window.location.href);
-        showToast('Invitation link copied!');
-      } catch {
-        showToast('Copy URL from browser bar to share.');
-      }
-    });
-
     soundBtn.addEventListener('click', () => {
       heroVideo.muted = !heroVideo.muted;
       if (!heroVideo.muted) {
@@ -1723,7 +1739,38 @@
     const rsvpForm = document.getElementById('rsvpForm');
     const rsvpFeedback = document.getElementById('rsvpFeedback');
     const rsvpSubmitButton = rsvpForm.querySelector('button[type="submit"]');
+    const guestStatusInput = document.getElementById('guestStatus');
+    const guestCountInput = document.getElementById('guestCount');
+    const partyMembersInput = document.getElementById('partyMembers');
+    const dietaryInput = document.getElementById('guestDietary');
     let pendingRsvp = null;
+    function clearRsvpErrors() {
+      ['guestName', 'guestEmail', 'guestPhone', 'guestStatus', 'guestCount', 'partyMembers', 'guestDietary', 'guestWish'].forEach((id) => {
+        const input = document.getElementById(id);
+        const error = document.getElementById(id + 'Error');
+        if (input) input.removeAttribute('aria-invalid');
+        if (error) error.textContent = '';
+      });
+      rsvpFeedback.classList.remove('error');
+    }
+    function setRsvpError(id, message) {
+      const input = document.getElementById(id);
+      const error = document.getElementById(id + 'Error');
+      if (input) input.setAttribute('aria-invalid', 'true');
+      if (error) error.textContent = message;
+    }
+    function syncConditionalFields() {
+      const attending = guestStatusInput.value !== 'DECLINED';
+      document.getElementById('partyMembersRow').hidden = !attending || Number(guestCountInput.value) <= 1;
+      document.getElementById('dietaryRow').hidden = !attending;
+      if (!attending) {
+        partyMembersInput.value = '';
+        dietaryInput.value = '';
+      }
+    }
+    guestStatusInput.addEventListener('change', syncConditionalFields);
+    guestCountInput.addEventListener('change', syncConditionalFields);
+    syncConditionalFields();
     function persistWish(name, status, wish) {
       stored.unshift({ name, status, wish });
       saveWishes(stored);
@@ -1731,20 +1778,35 @@
     }
     rsvpForm.addEventListener('submit', (event) => {
       event.preventDefault();
+      if (pendingRsvp) return;
+      clearRsvpErrors();
       const name = document.getElementById('guestName').value.trim();
+      const email = document.getElementById('guestEmail').value.trim();
       const phone = document.getElementById('guestPhone').value.trim();
-      const status = document.getElementById('guestStatus').value;
-      const guestCount = Number.parseInt(document.getElementById('guestCount').value, 10);
+      const status = guestStatusInput.value;
+      const guestCount = Number(guestCountInput.value);
+      const attending = status !== 'DECLINED';
+      const partyMembers = attending ? partyMembersInput.value.split(/[\n,]+/).map((value) => value.trim()).filter(Boolean) : [];
+      const dietary = attending ? dietaryInput.value.trim() : '';
       const wish = document.getElementById('guestWish').value.trim();
-      if (!name || name.length > 120 || !phone || !Number.isInteger(guestCount) || guestCount < 1 || guestCount > 20) {
-        rsvpFeedback.textContent = 'Enter your name, contact number, and a guest count from 1 to 20.';
-        return;
-      }
+      let invalid = false;
+      if (!name || name.length > 120) { setRsvpError('guestName', 'Enter your name (1–120 characters).'); invalid = true; }
+      if (email && (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) { setRsvpError('guestEmail', 'Enter a valid email address (up to 254 characters).'); invalid = true; }
+      if (phone && (!/^[+]?([0-9().\s-]){7,32}$/.test(phone) || phone.replace(/\D/g, '').length < 7)) { setRsvpError('guestPhone', 'Enter a valid phone number (up to 32 characters).'); invalid = true; }
+      if (!['ATTENDING', 'MAYBE', 'DECLINED'].includes(status)) { setRsvpError('guestStatus', 'Choose Attending, Maybe, or Declined.'); invalid = true; }
+      if (!Number.isInteger(guestCount) || guestCount < 1 || guestCount > 20) { setRsvpError('guestCount', 'Choose a total of 1 to 20 guests, including yourself.'); invalid = true; }
+      if (partyMembers.length > Math.max(0, guestCount - 1)) { setRsvpError('partyMembers', 'Additional names cannot exceed the guest count minus your own name.'); invalid = true; }
+      if (partyMembers.some((member) => member.length > 120)) { setRsvpError('partyMembers', 'Each additional guest name must be 120 characters or fewer.'); invalid = true; }
+      if (dietary.length > 500) { setRsvpError('guestDietary', 'Dietary notes must be 500 characters or fewer.'); invalid = true; }
+      if (wish.length > 1000) { setRsvpError('guestWish', 'Your message must be 1,000 characters or fewer.'); invalid = true; }
+      if (invalid) { rsvpFeedback.classList.add('error'); rsvpFeedback.textContent = rsvpFeedback.textContent || 'Please correct the highlighted fields.'; return; }
+      const details = attending && partyMembers.length ? { partyMembers } : undefined;
       if (window.parent !== window) {
         pendingRsvp = { requestId: Date.now().toString(36) + Math.random().toString(36).slice(2), name, status, wish };
         rsvpSubmitButton.disabled = true;
+        rsvpFeedback.classList.remove('error');
         rsvpFeedback.textContent = 'Sending your response...';
-        window.parent.postMessage({ type: 'einvite:html-template-rsvp-submit', requestId: pendingRsvp.requestId, payload: { guestName: name, phone, status, guestCount, message: wish || undefined } }, '*');
+        window.parent.postMessage({ type: 'einvite:html-template-rsvp-submit', requestId: pendingRsvp.requestId, payload: { guestName: name, ...(email ? { email } : {}), ...(phone ? { phone } : {}), status, guestCount, ...(dietary ? { dietary } : {}), ...(wish ? { message: wish } : {}), ...(details ? { details } : {}) } }, '*');
         return;
       }
       persistWish(name, status, wish);
@@ -1761,7 +1823,7 @@
         rsvpForm.reset();
         rsvpFeedback.textContent = 'Thank you. Your RSVP has been received.';
         showToast('Thank you! Your RSVP & blessing are saved.');
-      } else rsvpFeedback.textContent = result.error || 'We could not save your RSVP. Please try again.';
+      } else { rsvpFeedback.classList.add('error'); rsvpFeedback.textContent = result.error || 'We could not save your RSVP. Please try again.'; }
       pendingRsvp = null;
     });
   </script>
