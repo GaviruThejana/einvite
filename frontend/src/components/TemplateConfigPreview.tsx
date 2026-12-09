@@ -244,10 +244,16 @@ export type HtmlRsvpPayload = { guestName: string; status: 'ATTENDING' | 'MAYBE'
 
 export function HtmlTemplatePreview({ htmlCode, eventPreview, focusField, rsvpHref = '#einvite-rsvp', publicView = false, title = 'HTML invitation preview', onRsvpRequest, onRsvpSubmit, soundOn = false }: { htmlCode: string; eventPreview?: TemplateEventPreview; rsvpHref?: string; publicView?: boolean; title?: string; onRsvpRequest?: () => void; onRsvpSubmit?: (payload: HtmlRsvpPayload) => Promise<void>; soundOn?: boolean; focusField?: string }) {
   const iframeRef = useRef<HTMLIFrameElement>(null);
-  const [frameHeight, setFrameHeight] = useState(() => Math.max(360, Math.min(900, window.innerHeight)));
+  // A srcDoc can report a transient zero/short document height before its
+  // styles and fixed opening screen have laid out. Keep a real preview stage
+  // visible until the observers report the fully measured document height.
+  const [frameHeight, setFrameHeight] = useState(() => Math.max(640, Math.min(900, window.innerHeight)));
   const [viewportHeight, setViewportHeight] = useState(() => Math.max(320, window.innerHeight));
   const revision = useMemo(() => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`, [htmlCode, rsvpHref]);
   const srcDoc = useMemo(() => buildHtmlTemplateDocument(htmlCode, eventPreview, rsvpHref, revision), [htmlCode, rsvpHref, revision]);
+  useEffect(() => {
+    setFrameHeight(Math.max(640, Math.min(900, viewportHeight)));
+  }, [revision, viewportHeight]);
   useEffect(() => {
     const resize = () => setViewportHeight(Math.max(320, window.innerHeight));
     window.addEventListener('resize', resize);
@@ -259,7 +265,7 @@ export function HtmlTemplatePreview({ htmlCode, eventPreview, focusField, rsvpHr
       if (event.source !== iframeRef.current?.contentWindow || event.data?.revision !== revision) return;
       if (event.data?.type === 'einvite:html-template-resize') {
         const height = Number(event.data.height);
-        if (Number.isFinite(height)) setFrameHeight(Math.max(360, Math.min(10000, Math.ceil(height))));
+        if (Number.isFinite(height) && height > 0) setFrameHeight(Math.max(640, Math.min(10000, Math.ceil(height))));
       } else if (event.data?.type === 'einvite:html-template-rsvp') onRsvpRequest?.();
       else if (event.data?.type === 'einvite:html-template-rsvp-submit') {
         const frame = iframeRef.current?.contentWindow;
